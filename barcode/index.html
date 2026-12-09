@@ -104,8 +104,17 @@
 
   .opts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px; align-items: center; font-size: 0.88rem; }
   .ctl select { max-width: 100%; }
-  .sheetopts .ctl { gap: 6px; }
+  .sheetopts .ctl { gap: 6px 14px; }
   .sheetopts .ctl input[type="number"] { width: 76px; }
+  /* A value and its unit wrap together, never apart. */
+  .grp { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  @media (max-width: 480px) {
+    /* Phones: each setting's name above its controls, so the controls get the full width. */
+    .sheetopts { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .sheetopts > label { margin-top: 6px; }
+    .sheetopts .ctl input[type="number"] { width: 68px; }
+    .sheetopts select { width: 100%; font-size: 0.88rem; }
+  }
   .opts > label { color: var(--muted); }
   .ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ctl input[type="number"] { width: 84px; }
@@ -282,15 +291,15 @@
           <select id="paper"><option value="a4">A4 (210 × 297 mm)</option><option value="letter">US Letter (8½ × 11 in)</option></select>
         </div>
         <label for="cols">Labels</label>
-        <div class="ctl"><input type="number" id="cols" min="1" max="50" step="1" aria-label="Labels across"> <span class="hex">across ×</span> <input type="number" id="rows" min="1" max="100" step="1" aria-label="Labels down"> <span class="hex">down</span></div>
+        <div class="ctl"><span class="grp"><input type="number" id="cols" min="1" max="50" step="1" aria-label="Labels across"> <span class="hex">across ×</span></span> <span class="grp"><input type="number" id="rows" min="1" max="100" step="1" aria-label="Labels down"> <span class="hex">down</span></span></div>
         <label for="lw">Label size</label>
-        <div class="ctl"><input type="number" id="lw" min="5" step="0.01" aria-label="Label width in mm"> <span class="hex">×</span> <input type="number" id="lh" min="5" step="0.01" aria-label="Label height in mm"> <span class="hex">mm</span></div>
+        <div class="ctl"><span class="grp"><input type="number" id="lw" min="5" step="0.01" aria-label="Label width in mm"> <span class="hex">×</span></span> <span class="grp"><input type="number" id="lh" min="5" step="0.01" aria-label="Label height in mm"> <span class="hex">mm</span></span></div>
         <label for="mt">Page margins</label>
-        <div class="ctl"><span class="hex">top</span> <input type="number" id="mt" min="0" step="0.01" aria-label="Top page margin in mm"> <span class="hex">left</span> <input type="number" id="ml" min="0" step="0.01" aria-label="Left page margin in mm"> <span class="hex">mm</span></div>
+        <div class="ctl"><span class="grp"><span class="hex">top</span> <input type="number" id="mt" min="0" step="0.01" aria-label="Top page margin in mm"></span> <span class="grp"><span class="hex">left</span> <input type="number" id="ml" min="0" step="0.01" aria-label="Left page margin in mm"> <span class="hex">mm</span></span></div>
         <label for="gx">Gaps</label>
-        <div class="ctl"><span class="hex">across</span> <input type="number" id="gx" min="0" step="0.01" aria-label="Gap between labels across, in mm"> <span class="hex">down</span> <input type="number" id="gy" min="0" step="0.01" aria-label="Gap between labels down, in mm"> <span class="hex">mm</span></div>
+        <div class="ctl"><span class="grp"><span class="hex">across</span> <input type="number" id="gx" min="0" step="0.01" aria-label="Gap between labels across, in mm"></span> <span class="grp"><span class="hex">down</span> <input type="number" id="gy" min="0" step="0.01" aria-label="Gap between labels down, in mm"> <span class="hex">mm</span></span></div>
         <label for="copies">Copies</label>
-        <div class="ctl"><input type="number" id="copies" min="1" max="1000" step="1" value="1" aria-label="Copies of each value"> <span class="hex">of each · start at label</span> <input type="number" id="startAt" min="1" step="1" value="1" aria-label="Start at label number"></div>
+        <div class="ctl"><span class="grp"><input type="number" id="copies" min="1" max="1000" step="1" value="1" aria-label="Copies of each value"> <span class="hex">of each</span></span> <span class="grp"><span class="hex">start at label</span> <input type="number" id="startAt" min="1" step="1" value="1" aria-label="Start at label number"></span></div>
         <label>Options</label>
         <div class="ctl">
           <label class="inline"><input type="checkbox" id="skipBad" checked> Skip lines with errors</label>
@@ -742,6 +751,8 @@ var BarcodeCore = (function () {
   defAI('7003', 'EXPIRY TIME', [N(10, 10, { date: 'dt' })]);
   defAI('8003', 'GRAI', [N(1, 1, { zero: true }), N(13, 13, { check: true }), X(0, 16)]);
   defAI('8004', 'GIAI', [X(1, 30)]);
+  defAI('8006', 'ITIP', [N(14, 14, { check: true }), N(2, 2), N(2, 2)]);           // GTIN, piece number, total pieces
+  defAI('8026', 'ITIP CONTENT', [N(14, 14, { check: true }), N(2, 2), N(2, 2)]);
   defAI('8008', 'PROD TIME', [N(8, 8, { date: 'dh' }), N(0, 4, { mmss: true })]);   // YYMMDDHH, then optional MM or MMSS
   defAI('8020', 'REF No.', [X(1, 25)]);
   defAI('90', 'INTERNAL', [X(1, 30)]);
@@ -851,7 +862,7 @@ var BarcodeCore = (function () {
       if (!spec) {
         var pre = GS1_PREDEFINED[ai.slice(0, 2)];
         spec = { title: 'AI ' + ai, parts: pre ? [X(pre - ai.length, pre - ai.length)] : [X(1, 90)] };
-        notes.push({ text: '(' + ai + ') isn’t an AI this page knows, so its data wasn’t checked.' });
+        notes.push({ text: '(' + ai + ') isn’t in this page’s table of GS1 AIs, so its data wasn’t checked; scanners and systems that don’t know it may reject the code.' });
       }
       var r = checkElement(ai, value, spec);
       if (r.error) {
@@ -888,7 +899,7 @@ var BarcodeCore = (function () {
     el.forEach(function (e) { has[e.ai] = true; });
     // GS1 requires these two to appear together: (02) says what's inside, (37) how many.
     if (has['02'] && !has['37']) notes.push({ text: '(02) CONTENT should be used with (37) COUNT, the number of items inside.' });
-    if (has['37'] && !has['02']) notes.push({ text: '(37) COUNT should be used with (02) CONTENT, the GTIN of the items inside.' });
+    if (has['37'] && !has['02'] && !has['8026']) notes.push({ text: '(37) COUNT should be used with (02) CONTENT, the GTIN of the items inside.' });
     notes.unshift(el.map(function (e) { return e.title + ' ' + readable(e); }).join(' · '));
     return { bits: widthsToBits(widths), value: hri, symbols: values.length, dataChars: dataChars, gs1: el,
              notes: notes, text: { kind: 'center', s: hri } };
@@ -1429,13 +1440,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
 
   function batchPlan() {
     var format = state.format, g = sheetGeom(), P = PAPER[g.paper], errors = [], items = [], sz = sizes();
-    var plan = { format: format, g: g, items: items, errors: errors, copies: Math.min(int('copies', 1), MAX_COPIES), start: int('startAt', 1) };
+    // Blocked until every check below has passed; each early return keeps it blocked.
+    var plan = { format: format, g: g, items: items, errors: errors, copies: Math.min(int('copies', 1), MAX_COPIES), start: int('startAt', 1), blocked: true, labels: 0, pages: 0 };
     plan.copiesCapped = int('copies', 1) > MAX_COPIES;
     var bad = ['cols', 'rows', 'lw', 'lh'].some(function (k) { return !(g[k] > 0); }) ||
       ['mt', 'ml', 'gx', 'gy'].some(function (k) { return !(g[k] >= 0); });
     if (bad || g.cols % 1 || g.rows % 1) { plan.geomError = 'Fill in the label layout: numbers of labels, label size, margins and gaps.'; return plan; }
     if (g.ml + g.cols * g.lw + (g.cols - 1) * g.gx > P[0] + 0.5 || g.mt + g.rows * g.lh + (g.rows - 1) * g.gy > P[1] + 0.5) {
-      plan.geomError = 'These labels don’t fit on a ' + (g.paper === 'a4' ? 'A4' : 'Letter') + ' page. Check the numbers, size, margins and gaps.';
+      plan.geomError = 'These labels don’t fit on ' + (g.paper === 'a4' ? 'an A4' : 'a Letter') + ' page. Check the numbers, size, margins and gaps.';
       return plan;
     }
     plan.perPage = g.cols * g.rows;
@@ -1471,32 +1483,36 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     var plan = batchPlan(), msgs = [], status = '';
     var sheetName = $('sheet').value === 'custom' ? 'custom labels' : $('sheet').selectedOptions[0].textContent.split(' · ')[0];
     if (plan.geomError) { msgs.push({ cls: 'err', text: plan.geomError }); status = plan.geomError; }
-    else if (!$('batch').value.trim()) msgs.push({ cls: 'ok', text: 'Type or paste values above to make a sheet of ' + sheetName + ' (' + plan.perPage + ' per page).' });
+    else if (!$('batch').value.trim()) msgs.push({ cls: 'ok', text: 'Type or paste values above to make a sheet of ' + sheetName + ' (' + plan.perPage.toLocaleString('en') + ' per page).' });
     else {
       if (plan.limitError) msgs.push({ cls: 'err', text: plan.limitError });
       else if (plan.labels) {
         msgs.push({ cls: 'ok', text: plural(plan.items.length, 'value', 'values') +
-          (plan.copies > 1 ? ' × ' + plan.copies + ' copies' : '') + ' → ' + plural(plan.labels, 'label', 'labels') +
-          ' on ' + plural(plan.pages, 'page', 'pages') + ' of ' + sheetName + ' (' + plan.perPage + ' per page' +
-          (plan.start > 1 ? ', starting at label ' + plan.start : '') + ').' });
+          (plan.copies > 1 ? ' × ' + plural(plan.copies, 'copy', 'copies') : '') + ' → ' + plural(plan.labels, 'label', 'labels') +
+          ' on ' + plural(plan.pages, 'page', 'pages') + ' of ' + sheetName + ' (' + plan.perPage.toLocaleString('en') + ' per page' +
+          (plan.start > 1 ? ', starting at label ' + plan.start.toLocaleString('en') : '') + ').' });
       }
-      if (plan.copiesCapped) msgs.push({ text: 'Copies are limited to ' + MAX_COPIES.toLocaleString('en') + ' of each value.' });
+      if (plan.copiesCapped) msgs.push({ text: 'Copies are limited to ' + plural(MAX_COPIES, 'copy', 'copies') + ' of each value.' });
       var n = plan.items.length;
       var shrunk = plan.items.filter(function (it) { return it.shrunk; });
       if (shrunk.length) {
         var minx = Math.min.apply(null, shrunk.map(function (it) { return it.x; }));
-        msgs.push({ cls: 'ok', text: shrunk.length + ' of them ' + (shrunk.length === 1 ? 'was' : 'were') + ' made smaller to fit the label (bars down to ' + fmt(minx, 3) + ' mm).' });
+        msgs.push({ cls: 'ok', text: shrunk.length.toLocaleString('en') + ' of them ' + (shrunk.length === 1 ? 'was' : 'were') + ' made smaller to fit the label (bars down to ' + fmt(minx, 3) + ' mm).' });
       }
       var shortened = plan.items.filter(function (it) { return it.shortened; }).length;
-      if (shortened) msgs.push({ cls: 'ok', text: shortened + ' of them ' + (shortened === 1 ? 'has' : 'have') + ' shorter bars than set, to fit the label height.' });
+      if (shortened) msgs.push({ cls: 'ok', text: shortened.toLocaleString('en') + ' of them ' + (shortened === 1 ? 'has' : 'have') + ' shorter bars than set, to fit the label height.' });
       // The same size warnings as the single barcode above.
       if (plan.format === 'gs1128') {
         var thin = plan.items.filter(function (it) { return it.x < 0.495 - 1e-9; }).length;
-        if (thin) msgs.push({ text: thin + ' of them ' + (thin === 1 ? 'has' : 'have') + ' bars under 0.495 mm, the minimum for shipping labels scanned in warehouses.' });
+        if (thin) msgs.push({ text: thin.toLocaleString('en') + ' of them ' + (thin === 1 ? 'has' : 'have') + ' bars under 0.495 mm, the minimum for shipping labels scanned in warehouses.' });
+        var long = plan.items.filter(function (it) { return it.enc.dataChars > 48; }).length;
+        if (long) msgs.push({ text: long.toLocaleString('en') + ' of them ' + (long === 1 ? 'has' : 'have') + ' more than the 48 data characters GS1-128 allows (AIs and separators included). Split the data over two barcodes.' });
+        var wide = plan.items.filter(function (it) { return it.lay.W * it.x > 165; }).length;
+        if (wide) msgs.push({ text: wide.toLocaleString('en') + ' of them ' + (wide === 1 ? 'is' : 'are') + ' wider than the 165 mm GS1-128 allows. Use thinner bars or split the data.' });
       }
       if (F[plan.format].ean) {
         var low = plan.items.filter(function (it) { return it.barH < F[plan.format].h * (it.x / 0.33) * 0.8; }).length;
-        if (low) msgs.push({ text: low + ' of them ' + (low === 1 ? 'has' : 'have') + ' bars shorter than standard for their width; checkout scanners that read at an angle may struggle. A taller label helps.' });
+        if (low) msgs.push({ text: low.toLocaleString('en') + ' of them ' + (low === 1 ? 'has' : 'have') + ' bars shorter than standard for their width; checkout scanners that read at an angle may struggle. A taller label helps.' });
       }
       if (n) colorWarnings(validHex($('fg').value) || '#000000', validHex($('bg').value) || '#ffffff', $('transparent').checked).forEach(function (w) { msgs.push(w); });
       plan.errors.slice(0, 8).forEach(function (e) { msgs.push({ cls: 'err', text: 'Line ' + e.line + ': ' + e.text }); });
@@ -1672,9 +1688,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     $(id).addEventListener('input', function () { $('sheet').value = 'custom'; });
   });
   $('batchPdf').addEventListener('click', function () {
+    // Run the pending check and save now, so a click right after typing uses (and keeps) the latest list.
     clearTimeout(batchTimer);
+    saveBatch();
     var plan = renderBatch(), btn = $('batchPdf'), label = btn.textContent;
-    if (plan.blocked || building) return;
+    if (plan.blocked || building || !plan.labels) return;
     building = true;
     btn.disabled = true;
     batchPdfBlob(plan, function (done, total) {

@@ -212,11 +212,12 @@ written for this page; there's no library.
   one), and dates and times (YYMMDD with 00 for a whole month; HHMM and the
   optional MM or MMSS of (8008)). About 400 AIs are known: the common ones, all
   the 31xx–36xx measures (0 to 5 decimals; others are refused) and the 39xx
-  amounts. Other AIs in valid ranges are accepted with a note, and (02) without
-  (37), or the reverse, gets a reminder. The symbol starts with FNC1, and an
-  FNC1 separator follows every variable-length element except the last, as the
-  specification requires. The page warns when the data passes GS1-128's
-  48-character or 165 mm limits.
+  amounts. Other AIs in valid ranges are accepted with a note that the page
+  can't check their data and scanners may reject them. (02) without (37), or
+  (37) without (02) or (8026), gets a reminder. The symbol starts with FNC1, and
+  an FNC1 separator follows every variable-length element except the last, as
+  the specification requires. The page warns when the data passes GS1-128's
+  48-character or 165 mm limits, for the single barcode and on label sheets.
 - **Size.** Bar width (the X-dimension) and height in mm, with *Standard size*
   for each format (EAN/UPC: 0.33 mm × 22.85 mm, shown as a percentage between
   the allowed 80% and 200%; ITF-14: 1.016 mm × 32 mm). Blank margins (quiet
