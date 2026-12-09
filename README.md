@@ -61,19 +61,32 @@ page without retyping it.
   quote is kept as text. Short rows are padded with empty cells.
 - **Merged cells.** When you paste a table that has merged cells (from a
   spreadsheet or a web page), the page reads the HTML version of the clipboard
-  as well as the text, so the merges survive. This only applies when the paste
-  replaces the whole input; the HTML is parsed into an inert document and only
-  its text is used. Editing the pasted text drops the merges (the info line
-  says so; paste again to get them back). They're kept across reloads.
+  as well as the text, so the merges survive. The HTML is parsed into an inert
+  document and only its text is used, laid out the way browsers do (rowspans
+  stop at the end of their `<thead>`/`<tbody>`, hidden rows are left out, and
+  Excel's text spilling into empty cells isn't a merge). It's only used when
+  the paste replaces the whole input in Auto-detect and the clipboard's plain
+  text holds the same cells (or, for web pages, the same text in the same
+  order); otherwise the text is used and the info line says why. Editing the
+  pasted text drops the merges (the info line says so until the next table
+  arrives; paste again to get them back). They're kept across reloads.
 - **LaTeX input.** `tabular`, `tabular*`, `tabularx`, `longtable` and `array`,
-  with or without a `table` float. The column spec sets the alignments
-  (`l c r`, `p{…}`, `X`, `S`, `*{n}{…}`, `|`, `@{…}`); `\multicolumn` and
-  `\multirow` become merged cells; rules and `%` comments are ignored; the
-  usual escapes (`\&`, `\_`, `\textbackslash{}`, `~`, …) are undone, and other
-  commands are kept as text and listed in the info line. A pasted LaTeX table
-  also sets the LaTeX options it was written with (style, `siunitx`, float,
-  caption, label), so the page's own LaTeX output converts back unchanged.
-  `longtable`'s repeated head and "continued" foot are left out.
+  with or without a `table` float, detected when `\begin{…}` starts a line (or
+  follows other commands on it) and has its `\end{…}`. The column spec sets the
+  alignments (`l c r`, `p{…}`, `X`, `S`, `w{…}{…}`, `*{n}{…}`, `|`, `@{…}`);
+  `\multicolumn` and `\multirow` become merged cells; a `tabular` or
+  `minipage` nested in a cell stays in that cell; rules and `%` comments are
+  ignored; the usual escapes (`\&`, `\_`, `\textbackslash{}`, `~`, …) are
+  undone, and other commands are kept as text and listed in the info line. The
+  rows above the first `\midrule` (or above an `\hline` that only rules off
+  the header) are the header. `longtable`'s repeated head and "continued" foot
+  are left out.
+- **Guesses from the input** (whether there's a header row; a LaTeX table's
+  style, `siunitx`, float, caption and label, so the page's own LaTeX output
+  converts back unchanged) apply when a table arrives: pasted, opened, or the
+  input turning into LaTeX. After that the checkbox and options are yours.
+- Tables over 1,000 columns or 2 million cells get a message instead of a
+  conversion.
 - **Preview** of the parsed table, merged cells included. Columns of numbers
   are right-aligned automatically; the button above each column cycles
   left / center / right.
@@ -81,8 +94,9 @@ page without retyping it.
   - `booktabs` rules or a full `\hline` grid.
   - Merged cells as `\multicolumn` and `\multirow` (the note lists the
     `multirow` package), with `\cline` / `\cmidrule` instead of full rules
-    where a `\multirow` crosses them, and booktabs-style `\cmidrule`s under
-    group headings when merged cells spread the header over several rows.
+    where a `\multirow` crosses them. Headings spanning columns are centered,
+    and a header of several rows gets booktabs-style `\cmidrule(lr)`s under
+    its group headings.
   - Special characters (`& % $ # _ { } ~ ^ \ < > |`) are escaped; switch this
     off when cells already contain LaTeX such as `$x^2$`.
   - *Align numbers on the decimal point* turns columns of plain numbers into
@@ -100,13 +114,16 @@ page without retyping it.
   quoted, quotes doubled), **TSV** (quoted the way Excel and Google Sheets
   copy, so it pastes back cleanly) and **JSON** (with a header row, an array of
   objects keyed by column name, empty names becoming `Column N` and repeats
-  `name (2)`; without one, an array of arrays; values stay text, so `007`
-  keeps its zeros).
+  `name (2)`; keys stay in column order even when they're numbers like `2024`;
+  without a header row, an array of arrays; values stay text, so `007` keeps
+  its zeros).
 - Markdown, CSV, TSV and JSON can't merge cells: a merged cell's text goes in
   its top-left cell and the cells it covered are left empty (JSON keys join
   header rows, e.g. `Group / A`). The note under the output says so.
 - **Copy** or **Download** (`table.tex`, `.md`, `.html`, `.csv`, `.tsv`,
-  `.json`).
+  `.json`); both use the generated text, so CSV keeps its CRLF line ends.
+- The output tabs work with the arrow keys, and merged headings carry
+  `scope="col"` / `"colgroup"` in the preview and the HTML output.
 - **Remembers your work** (input and settings) in `localStorage` under
   `quick-tools:table`. There's no share link, since tables are often private.
 
