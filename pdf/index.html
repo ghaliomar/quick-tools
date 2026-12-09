@@ -1216,7 +1216,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // { fields: [{ name, label, type, value, options: [{ value, label }], readOnly, required,
   //   multiline, password, comb, maxLength, editable, multiSelect, da, align, signed,
   //   widgets: [{ page, rect, hidden, rotate, state, label }], _terms, _widgets }], acro, signed,
-  //   signaturesExist (the form's /SigFlags says it holds signatures) }
+  //   signaturesExist (the form's /SigFlags has SignaturesExist and AppendOnly, as signing
+  //   tools set them; SignaturesExist alone only means there's a signature field) }
   // Types: text, checkbox, radio, dropdown, listbox, signature, button, unknown.
   function readForm(PDFLib, doc) {
     var H = helpers(PDFLib, doc), N = H.N;
@@ -1339,7 +1340,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
           var nameParts = [];
           for (var dd = node, kk = 0; H.isDict(dd) && kk < 32; kk++) { var tt = H.str(dd.get(N.of('T'))); if (tt != null) nameParts.unshift(tt); dd = H.L(dd.get(N.of('Parent'))); }
           var sname = nameParts.join('.'), sf = byName.get(sname);
-          if (!sf) { sf = newField(node, sname); byName.set(sname, sf); out.push(sf); }
+          // A different field with the same name (a malformed file) mustn't take the signature in.
+          if (!sf || sf.type !== 'signature') { sf = newField(node, sname); if (!byName.has(sname)) byName.set(sname, sf); out.push(sf); }
           sf._terms.push(node);
           if (sf.type === 'signature') sf.signed = true;
         }
@@ -1348,7 +1350,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       }
     }
     var sigFlags = acro ? H.num(acro.get(N.of('SigFlags')), 0) : 0;
-    return { fields: out, acro: acro, signed: out.some(function (f) { return f.signed; }), signaturesExist: !!(sigFlags & 1) };
+    return { fields: out, acro: acro, signed: out.some(function (f) { return f.signed; }), signaturesExist: (sigFlags & 3) === 3 };
   }
   function readFields(PDFLib, doc) { return readForm(PDFLib, doc).fields; }
 
@@ -1617,6 +1619,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         if (f.type === 'text' || f.type === 'dropdown' || f.type === 'listbox') {
           var empty = f.value == null || f.value === '' || (Array.isArray(f.value) && !f.value.length);
           var bare = f._widgets.some(function (w) { return !currentAppearance(PDFLib, H, w); });
+          // A password field's saved look is its mask; its value is never kept, so a redraw
+          // would blank it.
+          if (f.password && !bare) continue;
           if (!(redraw || (bare && !empty))) continue;
           var sv = shownValue(f, f.value);
           warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, sv[0], sv[1], opts, sv[2]));
@@ -1625,7 +1630,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
             var wi = f.widgets[k], on = f.value != null && wi.state === f.value, state = on ? wi.state : 'Off';
             var ap = H.L(w.get(N.of('AP'))), nd = H.isDict(ap) ? H.L(ap.get(N.of('N'))) : null;
             var has = H.isDict(nd) && !(nd instanceof PDFLib.PDFStream) && H.L(nd.get(N.of(state))) instanceof PDFLib.PDFStream;
-            if (has || nd instanceof PDFLib.PDFStream) return;
+            if (nd instanceof PDFLib.PDFStream) return;
+            // The look exists but may not be selected (hyperref radios have no /AS): flattening
+            // draws the one /AS names.
+            if (has) { w.set(N.of('AS'), N.of(state)); return; }
             if (!H.isDict(ap)) { ap = H.ctx.obj({}); w.set(N.of('AP'), ap); }
             if (!H.isDict(nd) || nd instanceof PDFLib.PDFStream) { nd = H.ctx.obj({}); ap.set(N.of('N'), nd); }
             nd.set(N.of(state), markAppearance(PDFLib, doc, H, f, wi, w, on));
