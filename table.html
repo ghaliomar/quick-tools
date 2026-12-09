@@ -277,8 +277,29 @@ var TableCore = (function () {
     return rows.filter(function (r) { return r.quoted || !(r.length === 1 && r[0].trim() === ''); });
   }
 
-  var MD_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
-  function isMdSep(line) { return line.indexOf('|') !== -1 && MD_SEP.test(line); }
+  // A separator line such as `| :--- | ---: |`: cells of dashes with optional colons. Checked
+  // cell by cell (a single regex for the whole line backtracks badly on long runs of spaces).
+  function isMdSep(line) {
+    if (line.indexOf('|') === -1) return false;
+    var s = line.trim();
+    if (s[0] === '|') s = s.slice(1);
+    if (s[s.length - 1] === '|') s = s.slice(0, -1);
+    return s.split('|').every(function (c) { return /^:?-+:?$/.test(c.trim()); });
+  }
+
+  // <br> in a Markdown cell is a line break; written after an odd number of backslashes it's
+  // the text "<br>" (as Markdown's \< reads), and each pair of backslashes before it is one.
+  function mdBreaks(c) {
+    var re = /<br\s*\/?>/gi, out = '', last = 0, m;
+    while ((m = re.exec(c))) {
+      var k = m.index;
+      while (k > last && c[k - 1] === '\\') k--;
+      var n = m.index - k;
+      out += c.slice(last, k) + repeat('\\', n >> 1) + (n % 2 ? m[0] : '\n');
+      last = m.index + m[0].length;
+    }
+    return out + c.slice(last);
+  }
 
   function splitMdRow(line) {
     var s = line.trim();
@@ -291,7 +312,7 @@ var TableCore = (function () {
       cur += s[i];
     }
     cells.push(cur);
-    return cells.map(function (c) { return c.trim().replace(/<br\s*\/?>/gi, '\n'); });
+    return cells.map(function (c) { return mdBreaks(c.trim()); });
   }
 
   function looksLikeMarkdown(text) {
@@ -427,13 +448,20 @@ var TableCore = (function () {
   // Lay out rows of { text, cs, rs } cells on a grid the way HTML tables do: each cell takes the
   // next free slot in its row, and row/column spans reserve the slots they cover. With
   // `placeholders` (LaTeX), rows below a \multirow still write an (empty) cell where it hangs
-  // down, so a cell landing on a reserved slot is that placeholder and is skipped instead.
+  // down, so an empty cell landing on a reserved slot is that placeholder and is skipped
+  // instead. A cell with text there (LaTeX prints it over the \multirow) keeps its slot and
+  // its text, and the \multirow ends above it.
   // A negative row span (LaTeX's \multirow{-n}) hangs upwards from the row it's written in.
   // opts.groups[r]: the row group (thead, tbody, tfoot) of row r; a rowspan stops at the end of
   // its group, as in browsers, and rowspan="0" runs to it. opts.hidden[r]: a row the browser
   // doesn't show; it's removed after layout, shortening the spans that cross it.
   // A cell's `blk` (whether it starts or ends with block content, for HTML) is kept in
   // `blocks` at the cell's top-left slot.
+  // A placeholder prints nothing: it's empty, or only commands such as \cellcolor{gray} (which
+  // tables write under a \multirow to color the cells it covers).
+  var PLACEHOLDER = /^(\s*\\(cellcolor|color|columncolor|hfill|null|relax|strut|phantom|vphantom)(?![A-Za-z])(\[[^\]]*\])?(\{[^{}]*\})?)*\s*$/;
+  function isPlaceholder(s) { return s === '' || (s.length < 200 && PLACEHOLDER.test(s)); }
+
   function layoutCells(cellRows, placeholders, opts) {
     opts = opts || {};
     var h = cellRows.length, occ = [], grid = [], merges = [], up = [], marks = 0, blocks = [];
@@ -445,30 +473,54 @@ var TableCore = (function () {
       cellRows[r].forEach(function (cell) {
         if ((cell.cs || 1) > MAX_SPAN) throw tooBig('span', cell.cs);
         var cs = Math.max(1, cell.cs || 1);
-        if (placeholders && occ[r][c]) { c += cs; return; }
+        if (placeholders && occ[r][c]) {
+          if (isPlaceholder(cell.text)) { c += cs; return; }
+          // Text under a \multirow: end each \multirow it lands on above this row.
+          if (c + cs > MAX_COLS) throw tooBig('cols', c + cs);
+          for (var j0 = c; j0 < c + cs; j0++) {
+            var o = occ[r][j0];
+            if (o && o !== true && o.r < r) {
+              for (var i0 = r; i0 < o.r + o.rs; i0++) for (var j1 = o.c; j1 < o.c + o.cs; j1++) occ[i0][j1] = null;
+              o.rs = r - o.r;
+            }
+          }
+        }
         while (occ[r][c]) c++;
         if (c + cs > MAX_COLS) throw tooBig('cols', c + cs);
         var rs = cell.rs == null ? 1 : cell.rs;
-        if (rs < 0) { up.push({ r: r, c: c, rs: Math.min(-rs, r + 1), cs: cs, text: cell.text }); rs = 1; }
+        if (rs < 0) {
+          var urs = Math.min(-rs, r + 1);
+          if ((marks += urs * cs) > MAX_CELLS) throw tooBig('cells', marks);
+          up.push({ r: r, c: c, rs: urs, cs: cs, text: cell.text });
+          rs = 1;
+        }
         else if (rs === 0) rs = end[r] - r + 1;   // HTML rowspan="0": to the end of its row group
         rs = Math.max(1, Math.min(rs, end[r] - r + 1));
         if ((marks += rs * cs) > MAX_CELLS) throw tooBig('cells', marks);
-        for (var i = r; i < r + rs; i++) for (var j = c; j < c + cs; j++) { occ[i][j] = true; grid[i][j] = ''; }
+        var span = rs > 1 || cs > 1 ? { r: r, c: c, rs: rs, cs: cs } : null;
+        for (var i = r; i < r + rs; i++) for (var j = c; j < c + cs; j++) { occ[i][j] = span || true; grid[i][j] = ''; }
         grid[r][c] = cell.text;
         if (cell.blk) blocks[r][c] = cell.blk;
-        if (rs > 1 || cs > 1) merges.push({ r: r, c: c, rs: rs, cs: cs });
+        if (span) merges.push(span);
         c += cs;
       });
     }
-    up.forEach(function (u) {
-      var top = u.r - u.rs + 1;
-      // Rows above held placeholders for this cell (possibly \multicolumn{n}{..}{} ones).
-      merges = merges.filter(function (m) { return !(m.c === u.c && m.r >= top && m.r < u.r); });
-      merges = merges.filter(function (m) { return !(m.r === u.r && m.c === u.c); });
-      for (var i = top; i <= u.r; i++) for (var j = u.c; j < u.c + u.cs; j++) grid[i][j] = '';
-      grid[top][u.c] = u.text;
-      merges.push({ r: top, c: u.c, rs: u.rs, cs: u.cs });
-    });
+    if (up.length) {
+      // Merges by top-left slot, so each upward \multirow replaces the ones it lands on at once.
+      var at = Object.create(null);
+      merges.forEach(function (m) { at[m.r + ',' + m.c] = m; });
+      up.forEach(function (u) {
+        var top = u.r - u.rs + 1;
+        // Rows above held placeholders for this cell (possibly \multicolumn{n}{..}{} ones).
+        for (var i = top; i <= u.r; i++) {
+          delete at[i + ',' + u.c];
+          for (var j = u.c; j < u.c + u.cs; j++) grid[i][j] = '';
+        }
+        grid[top][u.c] = u.text;
+        at[top + ',' + u.c] = { r: top, c: u.c, rs: u.rs, cs: u.cs };
+      });
+      merges = Object.keys(at).map(function (k) { return at[k]; });
+    }
     var w = 0;
     grid.forEach(function (row) { if (row.length > w) w = row.length; });
     if (h * w > MAX_GRID) throw tooBig('grid', h * w);
@@ -773,7 +825,8 @@ var TableCore = (function () {
   // A cell's text and spans: \multicolumn{n}{spec}{…} and \multirow{n}[…]{width}[…]{…}, in either
   // nesting, and outer braces (siunitx columns need non-numbers braced) unwrapped.
   function parseLatexCell(raw, macros) {
-    var s = raw.trim(), cs = 1, rs = 1;
+    // An empty group before [ or * only keeps them from a \\ or rule before the cell (see toLatex).
+    var s = raw.trim().replace(/^\{\}(?=[*[])/, ''), cs = 1, rs = 1;
     for (var pass = 0; pass < 6; pass++) {
       var m, b = group(s, 0);
       if (b && b.end === s.length) { s = b.text.trim(); continue; }
@@ -846,11 +899,11 @@ var TableCore = (function () {
     // longtable: rows before \endfirsthead (or, without one, before \endhead) are the head;
     // the repeated head and the "continued" foot are dropped; the last foot goes at the end.
     var top = [], mid = [], bottom = [], prev = null;
+    var nextMarker = [];   // the first marker after each item, found in one pass from the end
+    for (var q = items.length - 1, nm = null; q >= 0; q--) { nextMarker[q] = nm; if (items[q].marker) nm = items[q].marker; }
     items.forEach(function (it, k) {
       if (it.marker) { prev = it.marker; return; }
-      var next = null;
-      for (var j = k + 1; j < items.length; j++) if (items[j].marker) { next = items[j].marker; break; }
-      var zone;
+      var next = nextMarker[k], zone;
       if (!prev) zone = next === 'endfirsthead' || next === 'endhead' ? 'top' : 'mid';
       else if (prev === 'endfirsthead') zone = 'drop';
       else if (prev === 'endhead') zone = next === 'endfoot' ? 'drop' : next === 'endlastfoot' ? 'bottom' : 'mid';
@@ -874,15 +927,18 @@ var TableCore = (function () {
     var has = function (k, names) { return (rulesBefore[k] || []).some(function (r) { return names.indexOf(r) !== -1; }); };
     for (var k = 1; k < n && !headCount; k++) if (has(k, ['midrule'])) headCount = k;
     // A boundary inside a \multirow has no rule of its own: that says nothing about a header.
-    var crossed = function (k) { return g.merges.some(function (m) { return m.r < k && k <= m.r + m.rs - 1; }); };
+    // crossed[k]: the boundary above row k is inside one.
+    var crossed = [];
+    g.merges.forEach(function (m) { for (var i = m.r + 1; i < m.r + m.rs; i++) crossed[i] = true; });
     for (k = 1; k < n - 1 && !headCount; k++) {
-      if (has(k, ['hline']) && !has(k + 1, ['hline', 'cline', 'cmidrule']) && !crossed(k + 1)) headCount = k;
+      if (has(k, ['hline']) && !has(k + 1, ['hline', 'cline', 'cmidrule']) && !crossed[k + 1]) headCount = k;
     }
+    var allRules = [];
+    rulesBefore.forEach(function (rs) { rs.forEach(function (r) { allRules.push(r); }); });
     if (headCount) header = true;
     // booktabs without a \midrule: no header, unless group \cmidrules show a header that fills
     // the whole table.
-    else if (n > 1 && has(0, ['toprule']) && ![].concat.apply([], rulesBefore).some(function (r) { return r === 'cmidrule'; })) header = false;
-    var allRules = [].concat.apply([], rulesBefore);
+    else if (n > 1 && has(0, ['toprule']) && allRules.indexOf('cmidrule') === -1) header = false;
     var style = allRules.indexOf('toprule') !== -1 || allRules.indexOf('midrule') !== -1 ? 'booktabs'
       : (allRules.indexOf('hline') !== -1 || /\|/.test(specText) ? 'grid' : null);
     return {
@@ -1018,6 +1074,9 @@ var TableCore = (function () {
           c++;
         }
       }
+      // After \\, \toprule or \midrule, LaTeX reads a [ (even on the next line) as their optional
+      // argument and \\ takes a * too: an empty group first keeps them in the cell.
+      if (outCells.length && /^[*[]/.test(outCells[0].text)) outCells[0].text = '{}' + outCells[0].text;
       return outCells;
     });
     var cw = [];
@@ -1027,13 +1086,18 @@ var TableCore = (function () {
       return ind + r.map(function (x, i) { return i === r.length - 1 || x.span > 1 ? x.text : pad(x.text, cw[x.c] || 0, 'l'); })
         .join(' & ').replace(/\s+$/, '') + ' \\\\';
     }
+    // crossedAt[i][j]: a \multirow crosses the boundary between rows i and i+1 in column j.
+    var crossedAt = [];
+    merges.forEach(function (m) {
+      for (var i = m.r; i < m.r + m.rs - 1; i++) {
+        var row = crossedAt[i] || (crossedAt[i] = []);
+        for (var j = m.c; j < m.c + m.cs; j++) row[j] = true;
+      }
+    });
     // A rule between row i and i+1: full width, or only the column ranges no \multirow crosses.
     function ruleAfter(i, full, part) {
-      var crossed = [];
-      merges.forEach(function (m) {
-        if (m.r <= i && i < m.r + m.rs - 1) for (var j = m.c; j < m.c + m.cs; j++) crossed[j] = true;
-      });
-      if (!crossed.length) return ind + full;
+      var crossed = crossedAt[i];
+      if (!crossed) return ind + full;
       var segs = [], start = -1;
       for (var j = 0; j <= w; j++) {
         var open = j < w && !crossed[j];
@@ -1054,10 +1118,15 @@ var TableCore = (function () {
       // booktabs: a header spread over several rows by merged cells gets a \cmidrule under each
       // group heading (a cell merged across columns) and the \midrule after its last row.
       rule(ind + '\\toprule');
+      var endsAt = [];   // the merges across columns that end in each header row
+      merges.forEach(function (m) {
+        var last = m.r + m.rs - 1;
+        if (m.cs > 1 && last < hr - 1) (endsAt[last] || (endsAt[last] = [])).push(m);
+      });
       cells.forEach(function (r, i) {
         body.push(line(r));
         if (i < hr - 1) {
-          var groups = merges.filter(function (m) { return m.cs > 1 && m.r + m.rs - 1 === i; })
+          var groups = (endsAt[i] || []).slice()
             .sort(function (a, b) { return a.c - b.c; })
             .map(function (m) { return '\\cmidrule(lr){' + (m.c + 1) + '-' + (m.c + m.cs) + '}'; });
           if (groups.length) rule(ind + groups.join(' '));
@@ -1071,7 +1140,9 @@ var TableCore = (function () {
     if (opt.float) {
       out.push('\\begin{table}[htbp]', '  \\centering');
       if (opt.caption) out.push('  \\caption{' + esc(opt.caption) + '}');
-      if (opt.label) out.push('  \\label{' + opt.label + '}');
+      // A label can't hold \ { } % or # (they break \label and \ref): left out while escaping.
+      var label = opt.escape === false ? opt.label : (opt.label || '').replace(/[\\{}%#]/g, '');
+      if (label) out.push('  \\label{' + label + '}');
     }
     out.push(tind + '\\begin{tabular}{' + spec + '}');
     out = out.concat(body);
@@ -1084,7 +1155,19 @@ var TableCore = (function () {
     return { text: out.join('\n') + '\n', packages: packages, siCols: si };
   }
 
-  function escMd(s) { return s.replace(/\|/g, '\\|').replace(/\n/g, '<br>'); }
+  // Pipes escaped; line breaks as <br>, and text that reads as a <br> tag escaped as \<br>, with
+  // the backslashes right before either doubled (see mdBreaks).
+  function escMd(s) {
+    s = s.replace(/\|/g, '\\|');
+    var re = /<br[^\S\n]*\/?>|\n/gi, out = '', last = 0, m;
+    while ((m = re.exec(s))) {
+      var k = m.index;
+      while (k > last && s[k - 1] === '\\') k--;
+      out += s.slice(last, m.index) + s.slice(k, m.index) + (m[0] === '\n' ? '<br>' : '\\' + m[0]);
+      last = m.index + m[0].length;
+    }
+    return out + s.slice(last);
+  }
 
   function toMarkdown(model) {
     var w = width(model);
@@ -1397,9 +1480,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
     var tookOptions = false, took = [], whole = arrived;
     if (res.format === 'latex' && res.rows.length) {
       var guess = { style: res.style || null, si: !!res.siunitx, float: !!res.float, caption: res.caption || '', label: res.label || '' };
-      var last = lastOptionGuess || {};
+      var last = lastOptionGuess;
+      // When the text first becomes LaTeX by editing, only what it says (a caption, a float…)
+      // is taken: options it's silent about stay as they are.
       var take = function (k, name) {
-        if (restoring || !(arrived || guess[k] !== last[k])) return false;
+        if (restoring || !(arrived || (last ? guess[k] !== last[k] : guess[k]))) return false;
         took.push(name); tookOptions = true;
         return true;
       };

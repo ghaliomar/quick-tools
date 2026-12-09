@@ -80,8 +80,10 @@ page without retyping it.
   `A = \left(\begin{array}…`), unless it's quoted in a cell of CSV or
   tab-separated data. The column spec sets the
   alignments (`l c r`, `p{…}`, `X`, `S`, `w{…}{…}`, `*{n}{…}`, `|`, `@{…}`);
-  `\multicolumn` and `\multirow` become merged cells; a `tabular` or
-  `minipage` nested in a cell stays in that cell; rules and `%` comments are
+  `\multicolumn` and `\multirow` become merged cells (text written under a
+  `\multirow`, where it expects an empty cell, is kept and ends it); a
+  `tabular` or `minipage` nested in a cell stays in that cell; rules and `%`
+  comments are
   ignored; the usual escapes (`\&`, `\_`, `\textbackslash{}`, `~`, …) are
   undone, and other commands are kept as text and listed in the info line. The
   rows above the first `\midrule` (or above an `\hline` that only rules off
@@ -91,9 +93,10 @@ page without retyping it.
   style, `siunitx`, float, caption and label, so the page's own LaTeX output
   converts back unchanged) apply when a table arrives (pasted, opened, the
   example) and, one by one, when what the input says changes: editing
-  `\caption{…}` in the input updates the caption. Otherwise the checkbox and
-  options are yours, also while an edit briefly breaks the LaTeX or when you
-  switch the format and back.
+  `\caption{…}` in the input updates the caption (and when typing or editing
+  turns the input into LaTeX, only the options it states are taken).
+  Otherwise the checkbox and options are yours, also while an edit briefly
+  breaks the LaTeX or when you switch the format and back.
 - Up to 16,384 columns (as many as a spreadsheet) and 2 million cells, or 4
   million once short rows are filled out; a merged cell spans at most 1,000
   columns. Bigger tables get a message instead of a
@@ -115,10 +118,14 @@ page without retyping it.
   - *Align numbers on the decimal point* turns columns of plain numbers into
     `siunitx` `S` columns with a matching `table-format`, and braces the header
     cells.
-  - Optional `table` float with caption and label.
+  - Optional `table` float with caption and label (while escaping is on, the
+    label drops `\ { } % #`, which `\label` can't hold).
+  - A row starting with `[` or `*` gets an empty `{}` first, so LaTeX doesn't
+    read it as an argument of the `\\` or rule before it.
   - The note under the output lists the packages to load.
 - **Markdown** (GitHub style) with alignment colons and padded columns. Pipes
-  are escaped and line breaks become `<br>`. Markdown needs a header row, so an
+  are escaped and line breaks become `<br>` (text that reads as a `<br>` tag is
+  written `\<br>`, so it stays text). Markdown needs a header row, so an
   empty one is added if the table has none.
 - **HTML**: a `<table>` with `<thead>`, `colspan` / `rowspan` for merged cells
   (the head grows to include every row its merged cells reach), and inline
