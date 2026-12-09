@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barcode Generator</title>
+<meta name="description" content="Code 128, EAN-13, EAN-8, UPC-A, Code 39 and ITF-14 barcodes at print-accurate sizes, as SVG, PNG, PDF or EPS.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233a5fcd'/%3E%3Cpath fill='%23fff' d='M6 7h2v18H6zM10 7h1v18h-1zM13 7h3v18h-3zM18 7h1v18h-1zM21 7h2v18h-2zM25 7h1v18h-1z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #222;
+    --muted: #777;
+    --line: #ddd;
+    --accent: #3a5fcd;
+    --bg: #fafafa;
+    --panel: #ffffff;
+    --warn: #b26a00;
+    --err: #c0392b;
+    --check: #e9e9ee;
+    --on-accent: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e6e6e6;
+      --muted: #999;
+      --line: #3a3a3a;
+      --accent: #7b9cff;
+      --bg: #1b1b1d;
+      --panel: #242427;
+      --warn: #f0b45a;
+      --err: #ff7b6b;
+      --check: #34343a;
+      --on-accent: #16171a;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 40px; }
+  .back { display: inline-block; margin-bottom: 10px; color: var(--accent); text-decoration: none; font-size: 0.85rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .tagline { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+  @media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  section.panel { padding: 14px; margin-bottom: 16px; }
+  h2 {
+    font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); margin: 0 0 10px;
+  }
+
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: -2px 0 12px; }
+  .tabs button {
+    flex: none; font: inherit; font-size: 0.88rem;
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--bg); color: var(--ink); cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); min-width: 0; }
+  input[type="text"], input[type="number"], select {
+    font: inherit; font-size: 0.95rem; color: var(--ink);
+    padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg); width: 100%; min-width: 0;
+  }
+  #data { font: 17px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.02em; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input:disabled { opacity: 0.5; }
+  .inline { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+  .hint { font-size: 0.8rem; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+  .formatopts { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+  .formatopts:empty { display: none; }
+
+  .opts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 14px; align-items: center; font-size: 0.88rem; }
+  .opts > label { color: var(--muted); }
+  .ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ctl input[type="number"] { width: 84px; }
+  .ctl select { width: auto; }
+  input[type="color"] { width: 40px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: none; cursor: pointer; }
+  .hex { font: 0.8rem ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); }
+  .small { font: inherit; font-size: 0.8rem; padding: 4px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .small:hover { border-color: var(--accent); }
+
+  .side { position: sticky; top: 16px; }
+  @media (max-width: 800px) { .side { position: static; } }
+  .preview {
+    min-height: 220px; display: flex; align-items: center; justify-content: center;
+    padding: 16px; overflow: hidden;
+  }
+  .preview.transparent {
+    background-color: var(--panel);
+    background-image:
+      linear-gradient(45deg, var(--check) 25%, transparent 25%, transparent 75%, var(--check) 75%),
+      linear-gradient(45deg, var(--check) 25%, transparent 25%, transparent 75%, var(--check) 75%);
+    background-size: 16px 16px; background-position: 0 0, 8px 8px;
+  }
+  .preview svg { width: 100%; height: auto; max-height: 340px; display: block; }
+  .preview .placeholder { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 20px; }
+  .info { font-size: 0.82rem; color: var(--muted); margin: 8px 2px 0; min-height: 1.2em; line-height: 1.45; }
+  .msgs { list-style: none; margin: 6px 0 0; padding: 0; font-size: 0.82rem; }
+  .msgs li { margin: 4px 0; padding-left: 18px; position: relative; color: var(--warn); line-height: 1.4; }
+  .msgs li::before { content: "\26A0"; position: absolute; left: 0; }
+  .msgs li.err { color: var(--err); }
+  .msgs li.err::before { content: "\2717"; }
+  .msgs li.ok { color: var(--muted); }
+  .msgs li.ok::before { content: "\2139"; }
+  .msgs li button { margin-left: 6px; }
+
+  .exports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .exports button {
+    font: inherit; font-size: 0.88rem; padding: 8px 6px;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .exports button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .exports button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .exports button.primary:hover:not(:disabled) { color: var(--on-accent); filter: brightness(1.08); }
+  .exports button:disabled { opacity: 0.45; cursor: default; }
+  .exportnote { font-size: 0.75rem; color: var(--muted); margin: 8px 2px 0; line-height: 1.45; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    padding: 8px 14px; border-radius: 6px; background: var(--ink); color: var(--bg);
+    font-size: 0.85rem; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+  .foot { margin-top: 28px; color: var(--muted); font-size: 0.75rem; text-align: center; }
+  .foot a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">&larr; Quick Tools</a>
+  <h1>Barcode Generator</h1>
+  <p class="tagline">Everything happens in your browser. Sizes follow each format's specification, so printed codes come out at the intended scale.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel" aria-label="Barcode">
+        <div class="tabs" role="tablist" id="tabs">
+          <button type="button" role="tab" data-format="code128">Code 128</button>
+          <button type="button" role="tab" data-format="ean13">EAN-13</button>
+          <button type="button" role="tab" data-format="ean8">EAN-8</button>
+          <button type="button" role="tab" data-format="upca">UPC-A</button>
+          <button type="button" role="tab" data-format="code39">Code 39</button>
+          <button type="button" role="tab" data-format="itf14">ITF-14</button>
+        </div>
+        <label class="field">Content
+          <input type="text" id="data" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </label>
+        <p class="hint" id="hint"></p>
+        <div class="formatopts" id="formatopts">
+          <label class="inline" id="c39checkwrap"><input type="checkbox" id="c39check"> Add a mod 43 check character</label>
+          <label class="inline" id="bearerwrap"><input type="checkbox" id="bearer" checked> Bearer bars (frame)</label>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Options">
+        <h2>Size and look</h2>
+        <div class="opts">
+          <label for="xdim">Bar width (X)</label>
+          <div class="ctl">
+            <input type="number" id="xdim" min="0.05" max="5" step="0.01"> <span class="hex">mm</span>
+            <span class="hex" id="mag"></span>
+          </div>
+
+          <label for="height">Bar height</label>
+          <div class="ctl">
+            <input type="number" id="height" min="1" max="500" step="0.1"> <span class="hex">mm</span>
+            <button type="button" class="small" id="stdSize" title="Use this format's standard bar width and height">Standard size</button>
+          </div>
+
+          <label>Text</label>
+          <div class="ctl">
+            <label class="inline"><input type="checkbox" id="showText" checked> Show the digits or text</label>
+          </div>
+
+          <label>Margins</label>
+          <div class="ctl">
+            <label class="inline"><input type="checkbox" id="quiet" checked> Include the blank margins scanners need</label>
+          </div>
+
+          <label for="fg">Colors</label>
+          <div class="ctl">
+            <input type="color" id="fg" value="#000000" title="Bars">
+            <span class="hex" id="fghex"></span>
+            <input type="color" id="bg" value="#ffffff" title="Background">
+            <span class="hex" id="bghex"></span>
+            <button type="button" class="small" id="resetColors" title="Black on white">Reset</button>
+            <label class="inline"><input type="checkbox" id="transparent"> Transparent background</label>
+          </div>
+
+          <label for="dpi">PNG resolution</label>
+          <div class="ctl">
+            <select id="dpi">
+              <option value="96">96 dpi (screen)</option>
+              <option value="300" selected>300 dpi</option>
+              <option value="600">600 dpi</option>
+              <option value="1200">1200 dpi</option>
+            </select>
+            <span class="hex" id="pxinfo"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="side">
+      <div class="panel preview" id="preview"><span class="placeholder">Your barcode will show up here.</span></div>
+      <div class="info" id="info"></div>
+      <ul class="msgs" id="msgs" aria-live="polite"></ul>
+
+      <div class="exports">
+        <button type="button" class="primary" data-export="svg" title="Download a vector SVG at the print size">SVG</button>
+        <button type="button" class="primary" data-export="png" title="Download a PNG at the chosen resolution">PNG</button>
+        <button type="button" data-export="copy" title="Copy the PNG to the clipboard">Copy image</button>
+        <button type="button" data-export="pdf" title="Download a one-page vector PDF at the print size">PDF</button>
+        <button type="button" data-export="eps" title="Download vector EPS at the print size">EPS</button>
+        <button type="button" data-export="copytext" title="Copy the encoded value, including any check digit">Copy value</button>
+      </div>
+      <p class="exportnote">SVG, PDF and EPS come out at the exact print size; print them at 100% (no "fit to page"). Settings are remembered in this browser.</p>
+    </div>
+  </div>
+
+  <p class="foot">Print a test and scan it with the device you'll use before printing many.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- encoders (no DOM; also loaded by tests) ----------
+var BarcodeCore = (function () {
+  'use strict';
+
+  // Code 128 symbol widths (bar, space, bar, space, bar, space), values 0-106; 106 is STOP.
+  var C128 = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 ' +
+    '221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 ' +
+    '221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 ' +
+    '212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 ' +
+    '231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 ' +
+    '231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 ' +
+    '314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 ' +
+    '112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 ' +
+    '111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 ' +
+    '214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 ' +
+    '114131 311141 411131 211412 211214 211232 2331112').split(' ');
+  var START = [103, 104, 105], SHIFT = 98, TO = [101, 100, 99];   // TO[set]: switch to A, B, C
+
+  var EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+  var EAN_R = EAN_L.map(function (p) { return p.replace(/./g, function (b) { return b === '0' ? '1' : '0'; }); });
+  var EAN_G = EAN_R.map(function (p) { return p.split('').reverse().join(''); });
+  var EAN_PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLG', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+
+  // Code 39: 9 elements (bar, space, ...), 1 = wide.
+  var C39_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
+  var C39 = {
+    '0': '000110100', '1': '100100001', '2': '001100001', '3': '101100000', '4': '000110001',
+    '5': '100110000', '6': '001110000', '7': '000100101', '8': '100100100', '9': '001100100',
+    'A': '100001001', 'B': '001001001', 'C': '101001000', 'D': '000011001', 'E': '100011000',
+    'F': '001011000', 'G': '000001101', 'H': '100001100', 'I': '001001100', 'J': '000011100',
+    'K': '100000011', 'L': '001000011', 'M': '101000010', 'N': '000010011', 'O': '100010010',
+    'P': '001010010', 'Q': '000000111', 'R': '100000110', 'S': '001000110', 'T': '000010110',
+    'U': '110000001', 'V': '011000001', 'W': '111000000', 'X': '010010001', 'Y': '110010000',
+    'Z': '011010000', '-': '010000101', '.': '110000100', ' ': '011000100', '*': '010010100',
+    '$': '010101000', '/': '010100010', '+': '010001010', '%': '000101010'
+  };
+
+  // Interleaved 2 of 5: 5 elements per digit, 1 = wide.
+  var I25 = ['00110', '10001', '01001', '11000', '00101', '10100', '01100', '00011', '10010', '01010'];
+  var WIDE = 3;   // wide:narrow ratio for Code 39 and ITF (both allow 2:1 to 3:1)
+
+  var FORMATS = {
+    code128: { name: 'Code 128', qz: [10, 10], x: 0.33, h: 15, text: 9 },
+    ean13:   { name: 'EAN-13', qz: [11, 7], x: 0.33, h: 22.85, text: 9, ean: true },
+    ean8:    { name: 'EAN-8', qz: [7, 7], x: 0.33, h: 18.23, text: 9, ean: true },
+    upca:    { name: 'UPC-A', qz: [9, 9], x: 0.33, h: 22.85, text: 9, ean: true },
+    code39:  { name: 'Code 39', qz: [10, 10], x: 0.33, h: 15, text: 9 },
+    itf14:   { name: 'ITF-14', qz: [10, 10], x: 1.016, h: 32, text: 6 }
+  };
+
+  // GS1 check digit: weights 3, 1, 3, ... starting from the rightmost data digit.
+  function gs1Check(digits) {
+    var s = 0;
+    for (var i = digits.length - 1, w = 3; i >= 0; i--, w = 4 - w) s += (+digits[i]) * w;
+    return (10 - s % 10) % 10;
+  }
+
+  function widthsToBits(widths) {
+    var bits = '';
+    widths.forEach(function (w, i) { bits += new Array(w + 1).join(i % 2 ? '0' : '1'); });
+    return bits;
+  }
+
+  // ----- Code 128 with the fewest symbols (dynamic programming over code sets A, B, C) -----
+  function inSet(set, code) {
+    if (set === 0) return code < 96;
+    if (set === 1) return code >= 32 && code < 128;
+    return false;
+  }
+  function valueIn(set, code) { return set === 0 ? (code < 32 ? code + 64 : code - 32) : code - 32; }
+  function isDigit(c) { return c >= 48 && c <= 57; }
+
+  function code128Values(s) {
+    var codes = [];
+    for (var i = 0; i < s.length; i++) codes.push(s.charCodeAt(i));
+    var n = codes.length, INF = 1e9;
+    // f[i][set]: fewest symbols for codes[i..] when currently in `set`.
+    var f = [], how = [];
+    for (i = 0; i <= n; i++) { f.push([INF, INF, INF]); how.push([null, null, null]); }
+    f[n] = [0, 0, 0];
+    function stay(i, set) {   // encode the next char(s) without switching: [cost, step]
+      if (set === 2) return i + 1 < n && isDigit(codes[i]) && isDigit(codes[i + 1]) ? [1 + f[i + 2][2], 'C'] : [INF];
+      var best = inSet(set, codes[i]) ? [1 + f[i + 1][set], 'char'] : [INF];
+      var other = 1 - set;   // Shift: one character from the other of A/B
+      if (inSet(other, codes[i]) && 2 + f[i + 1][set] < best[0]) best = [2 + f[i + 1][set], 'shift'];
+      return best;
+    }
+    for (i = n - 1; i >= 0; i--) {
+      var st = [stay(i, 0), stay(i, 1), stay(i, 2)];
+      for (var set = 0; set < 3; set++) {
+        var best = [st[set][0], st[set][1], set];
+        for (var t = 0; t < 3; t++) if (t !== set && 1 + st[t][0] < best[0]) best = [1 + st[t][0], st[t][1], t];
+        f[i][set] = best[0];
+        how[i][set] = best;
+      }
+    }
+    var start = 0;
+    for (set = 1; set < 3; set++) if (f[0][set] < f[0][start]) start = set;
+    if (f[0][start] >= INF) return null;
+    var values = [START[start]], cur = start;
+    i = 0;
+    while (i < n) {
+      var h = how[i][cur];
+      if (h[2] !== cur) { values.push(TO[h[2]]); cur = h[2]; }
+      if (h[1] === 'C') { values.push((codes[i] - 48) * 10 + codes[i + 1] - 48); i += 2; }
+      else if (h[1] === 'shift') { values.push(SHIFT, valueIn(1 - cur, codes[i])); i++; }
+      else { values.push(valueIn(cur, codes[i])); i++; }
+    }
+    var sum = values[0];
+    for (i = 1; i < values.length; i++) sum += values[i] * i;
+    values.push(sum % 103, 106);
+    return values;
+  }
+
+  function code128(input) {
+    if (!input) return { error: 'Type the text to encode.' };
+    var chars = Array.from(input);   // whole code points, so an emoji is quoted intact
+    for (var i = 0; i < chars.length; i++) {
+      if (chars[i].codePointAt(0) > 127) return { error: 'Code 128 holds only basic ASCII characters (no accents, symbols such as € or emoji). "' + chars[i] + '" can’t be encoded.' };
+    }
+    var values = code128Values(input);
+    var widths = [];
+    values.forEach(function (v) { C128[v].split('').forEach(function (d) { widths.push(+d); }); });
+    return {
+      bits: widthsToBits(widths), value: input, symbols: values.length,
+      text: { kind: 'center', s: input.replace(/[\x00-\x1f\x7f]/g, ' ') }
+    };
+  }
+
+  // ----- Code 39 -----
+  function code39(input, opts) {
+    if (!input) return { error: 'Type the text to encode.' };
+    // Only a-z is capitalized: toUpperCase() would also turn e.g. ß into SS and change the text.
+    var s = input.replace(/[a-z]/g, function (c) { return c.toUpperCase(); }), notes = [];
+    if (s !== input) notes.push('Converted to capitals: Code 39 has no lowercase letters.');
+    var chars = Array.from(s);
+    for (var i = 0; i < chars.length; i++) {
+      if (chars[i] === '*' || C39_CHARS.indexOf(chars[i]) === -1) {
+        return { error: 'Code 39 can hold capital letters A–Z, digits, space and - . $ / + %. "' + chars[i] + '" can’t be encoded.' };
+      }
+    }
+    var full = s;
+    if (opts && opts.c39check) {
+      var sum = 0;
+      for (i = 0; i < s.length; i++) sum += C39_CHARS.indexOf(s[i]);
+      full += C39_CHARS[sum % 43];
+    }
+    var widths = [];
+    ('*' + full + '*').split('').forEach(function (ch, k) {
+      if (k) widths.push(1);   // narrow gap between characters
+      C39[ch].split('').forEach(function (b) { widths.push(b === '1' ? WIDE : 1); });
+    });
+    // widths alternate bar/space; the gaps keep the alternation because each character has 9 elements.
+    return { bits: widthsToBits(widths), value: full, notes: notes, text: { kind: 'center', s: full } };
+  }
+
+  // ----- numeric formats -----
+  function digitsOnly(input, name) {
+    var s = input.replace(/[\s-]/g, '');
+    if (!s) return { error: 'Type the digits to encode.' };
+    if (!/^\d+$/.test(s)) return { error: name + ' holds digits only.' };
+    return { s: s };
+  }
+
+  // Takes data with or without its check digit; returns full value or an error.
+  function withCheck(s, dataLen, name) {
+    if (s.length === dataLen) return { full: s + gs1Check(s), added: true };
+    if (s.length === dataLen + 1) {
+      var want = gs1Check(s.slice(0, dataLen));
+      if (+s[dataLen] !== want) {
+        return { error: 'The check digit (the last one) should be ' + want + ', not ' + s[dataLen] + '. A scanner would reject this code.',
+                 fix: s.slice(0, dataLen) + want };
+      }
+      return { full: s };
+    }
+    return { error: name + ' needs ' + dataLen + ' digits, or ' + (dataLen + 1) + ' including the check digit. You have ' + s.length + '.' };
+  }
+
+  function eanBits(digits, parity) {   // left half with given parity (L/G), right half R
+    var half = digits.length / 2, bits = '101';
+    for (var i = 0; i < half; i++) bits += (parity && parity[i] === 'G' ? EAN_G : EAN_L)[+digits[i]];
+    bits += '01010';
+    for (i = half; i < digits.length; i++) bits += EAN_R[+digits[i]];
+    return bits + '101';
+  }
+
+  // Modules whose bars run long: the guard patterns (and, for UPC-A, the first and last digit).
+  function eanTall(len, half, upc) {
+    var tall = [];
+    for (var m = 0; m < len; m++) {
+      var guard = m < 3 || (m >= 3 + 7 * half && m < 8 + 7 * half) || m >= len - 3;
+      if (upc && (m < 10 || m >= len - 10)) guard = true;
+      tall.push(guard);
+    }
+    return tall;
+  }
+
+  function ean13(input) {
+    var notes = [];
+    var raw = input.replace(/[\s-]/g, '');
+    if (/^\d{9}[\dXx]$/.test(raw)) {   // ISBN-10: becomes 978 + first nine digits + new check digit
+      var sum = 0;
+      for (var i = 0; i < 10; i++) sum += (10 - i) * (raw[i] === 'X' || raw[i] === 'x' ? 10 : +raw[i]);
+      var full = '978' + raw.slice(0, 9);
+      full += gs1Check(full);
+      notes.push('ISBN-10 ' + raw.toUpperCase() + ' converted to its EAN-13 form, ' + full + '.' +
+        (sum % 11 ? ' Its own check digit looks wrong, so double-check the ISBN.' : ''));
+      return eanResult(full, notes, 13);
+    }
+    var d = digitsOnly(input, 'EAN-13');
+    if (d.error) return d;
+    var c = withCheck(d.s, 12, 'EAN-13');
+    if (c.error) return c;
+    if (c.added) notes.push('Check digit ' + c.full[12] + ' added.');
+    // 12 digits ending in a valid UPC-A check digit may be a UPC-A code, whose EAN-13 form is
+    // 0 + the 12 digits; read as 12 EAN-13 data digits they'd become a different product code.
+    // About 1 in 10 arbitrary inputs pass that check by chance, so this is a hint, not a warning,
+    // and it's skipped for ISBN/ISSN prefixes (977-979), which are never UPC-A codes.
+    if (c.added && !/^97[789]/.test(d.s) && gs1Check(d.s.slice(0, 11)) === +d.s[11]) {
+      notes.push({ cls: 'ok', text: 'If these 12 digits are a UPC-A code (US and Canadian products), its EAN-13 form is 0' + d.s + '.', fix: '0' + d.s });
+    }
+    if (/^97[89]/.test(c.full)) notes.push('This is an ISBN (books).');
+    return eanResult(c.full, notes, 13);
+  }
+
+  function eanResult(full, notes, kind) {
+    if (kind === 13) {
+      return { bits: eanBits(full.slice(1), EAN_PARITY[+full[0]]), tall: eanTall(95, 6), value: full, notes: notes,
+               text: { kind: 'ean13', s: full } };
+    }
+    return { bits: eanBits(full), tall: eanTall(67, 4), value: full, notes: notes, text: { kind: 'ean8', s: full } };
+  }
+
+  function ean8(input) {
+    var d = digitsOnly(input, 'EAN-8');
+    if (d.error) return d;
+    var c = withCheck(d.s, 7, 'EAN-8');
+    if (c.error) return c;
+    return eanResult(c.full, c.added ? ['Check digit ' + c.full[7] + ' added.'] : [], 8);
+  }
+
+  function upca(input) {
+    var d = digitsOnly(input, 'UPC-A');
+    if (d.error) return d;
+    var c = withCheck(d.s, 11, 'UPC-A');
+    if (c.error) return c;
+    return { bits: eanBits(c.full), tall: eanTall(95, 6, true), value: c.full,
+             notes: c.added ? ['Check digit ' + c.full[11] + ' added.'] : [], text: { kind: 'upca', s: c.full } };
+  }
+
+  function itf14(input) {
+    var d = digitsOnly(input, 'ITF-14');
+    if (d.error) return d;
+    var c = withCheck(d.s, 13, 'ITF-14');
+    if (c.error) return c;
+    var widths = [1, 1, 1, 1];   // start: narrow bar, space, bar, space
+    for (var i = 0; i < 14; i += 2) {
+      var bars = I25[+c.full[i]], spaces = I25[+c.full[i + 1]];
+      for (var k = 0; k < 5; k++) widths.push(bars[k] === '1' ? WIDE : 1, spaces[k] === '1' ? WIDE : 1);
+    }
+    widths.push(WIDE, 1, 1);    // stop: wide bar, narrow space, narrow bar
+    var v = c.full;
+    return { bits: widthsToBits(widths), value: v, bearer: true,
+             notes: c.added ? ['Check digit ' + v[13] + ' added.'] : [],
+             text: { kind: 'center', s: v[0] + ' ' + v.slice(1, 3) + ' ' + v.slice(3, 8) + ' ' + v.slice(8, 13) + ' ' + v[13] } };
+  }
+
+  var ENCODERS = { code128: code128, ean13: ean13, ean8: ean8, upca: upca, code39: code39, itf14: itf14 };
+
+  function encode(format, input, opts) { return ENCODERS[format](input, opts || {}); }
+
+  // ----- layout: bars and text in module units, y downwards -----
+  // opts: { height (modules), showText, quiet, bearer }
+  function layout(format, enc, opts) {
+    var F = FORMATS[format], fs = F.text, H = opts.height;
+    var len = enc.bits.length;
+    var qz = opts.quiet ? F.qz.slice() : [0, 0];
+    var kind = enc.text.kind, show = opts.showText;
+    // Digits printed outside the bars need room even without quiet zones.
+    if (show && kind === 'ean13') qz[0] = Math.max(qz[0], 8);
+    if (show && kind === 'upca') { qz[0] = Math.max(qz[0], 6); qz[1] = Math.max(qz[1], 6); }
+    var bearer = enc.bearer && opts.bearer ? 5 : 0;
+    // The bearer frame encloses the quiet zones; bars touching the frame would merge with it.
+    if (bearer) { qz[0] = Math.max(qz[0], F.qz[0]); qz[1] = Math.max(qz[1], F.qz[1]); }
+    var x0 = qz[0] + bearer, y0 = bearer;
+    var ext = F.ean && show ? 5 : 0;        // guard bars run 5 modules into the digits
+    var rects = [];
+    for (var m = 0; m < len;) {
+      if (enc.bits[m] !== '1') { m++; continue; }
+      var start = m, tall = enc.tall ? enc.tall[m] : false;
+      while (m < len && enc.bits[m] === '1' && (enc.tall ? enc.tall[m] : false) === tall) m++;
+      rects.push([x0 + start, y0, m - start, H + (tall ? ext : 0)]);
+    }
+    var W = qz[0] + len + qz[1] + 2 * bearer;
+    if (bearer) {   // frame around the symbol and its quiet zones
+      var innerH = H;
+      rects.push([0, 0, W, bearer], [0, bearer + innerH, W, bearer], [0, bearer, bearer, innerH], [W - bearer, bearer, bearer, innerH]);
+    }
+    var texts = [], total = y0 + H + bearer;
+    if (show) {
+      var cap = 0.72 * fs;
+      if (F.ean) {
+        var base = y0 + H + 1 + cap, s = enc.text.s;
+        var digit = function (ch, cx, size, anchor) { texts.push({ s: ch, x: cx, y: base, size: size || fs, anchor: anchor || 'middle' }); };
+        var leftAt = function (j) { return x0 + 3 + 7 * j + 3.5; };
+        var rightAt = function (j, half) { return x0 + 3 + 7 * half + 5 + 7 * j + 3.5; };
+        if (kind === 'ean13') {
+          digit(s[0], x0 - 1, fs, 'end');
+          for (var j = 0; j < 6; j++) { digit(s[1 + j], leftAt(j)); digit(s[7 + j], rightAt(j, 6)); }
+        } else if (kind === 'ean8') {
+          for (j = 0; j < 4; j++) { digit(s[j], leftAt(j)); digit(s[4 + j], rightAt(j, 4)); }
+        } else {
+          digit(s[0], x0 - 1, fs * 0.75, 'end');
+          for (j = 1; j < 6; j++) digit(s[j], leftAt(j));
+          for (j = 0; j < 5; j++) digit(s[6 + j], rightAt(j, 6));
+          digit(s[11], x0 + len + 1, fs * 0.75, 'start');
+        }
+        total = base + 1.5;
+      } else {
+        var b2 = y0 + H + bearer + 0.35 * fs + cap;
+        texts.push({ s: enc.text.s, x: W / 2, y: b2, size: fs, anchor: 'middle' });
+        total = b2 + 0.3 * fs;
+      }
+    }
+    return { W: W, H: total, rects: rects, texts: texts, len: len, qz: qz };
+  }
+
+  return { FORMATS: FORMATS, C128: C128, C39: C39, EAN_L: EAN_L, EAN_G: EAN_G, EAN_R: EAN_R, I25: I25,
+           gs1Check: gs1Check, code128Values: code128Values, encode: encode, layout: layout };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCore;
+</script>
+
+<script>
+// ---------- page ----------
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+
+  var STORE_KEY = 'quick-tools:barcode';
+  var F = BarcodeCore.FORMATS;
+  var FONT = 'Helvetica, Arial, sans-serif';
+  var HINTS = {
+    code128: 'Letters, digits and symbols (basic ASCII). The everyday choice for shipping labels, inventory and asset tags. The shortest encoding is picked automatically.',
+    ean13: '12 digits (the check digit is added) or all 13. Retail products worldwide. An ISBN-10 or ISBN-13 for a book works too.',
+    ean8: '7 digits (the check digit is added) or all 8. Small retail packages.',
+    upca: '11 digits (the check digit is added) or all 12. Retail products in the US and Canada.',
+    code39: 'Capital letters, digits, space and - . $ / + %. Older industrial, library and ID-badge systems.',
+    itf14: '13 digits (the check digit is added) or all 14. Outer shipping cartons (GTIN-14).'
+  };
+  var EXAMPLES = { code128: 'ABC-12345', ean13: '590123412345', ean8: '9638507', upca: '03600029145', code39: 'CODE 39', itf14: '1540014128876' };
+
+  function $(id) { return document.getElementById(id); }
+
+  var state = { format: 'code128', data: {}, sizes: {} };
+  var current = null;   // { format, enc, lay, x (mm), fg, bg (null = transparent) }
+
+  // ---------- helpers ----------
+
+  var toastTimer;
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+  function download(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function hexToRgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function luminance(hex) { var c = hexToRgb(hex).map(lin); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function validHex(h) { return /^#[0-9a-f]{6}$/i.test(h) ? h.toLowerCase() : null; }
+  function num(x) { return String(Math.round(x * 10000) / 10000); }
+  function fmt(x, d) { return String(Math.round(x * Math.pow(10, d)) / Math.pow(10, d)); }
+  // Escapes for HTML/SVG, and drops control characters that XML 1.0 doesn't allow (they'd make the SVG file invalid).
+  function esc(s) {
+    return s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '')
+      .replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+
+  function sizes() {
+    var s = state.sizes[state.format];
+    return s || { x: F[state.format].x, h: F[state.format].h };
+  }
+
+  function baseName() {
+    if (!current) return 'barcode';
+    var slug = current.enc.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+    return 'barcode-' + current.format + (slug ? '-' + slug : '');
+  }
+
+  // ---------- update ----------
+
+  var lastMsgs = '';
+  function setMessages(list) {
+    var ul = $('msgs');
+    var key = JSON.stringify(list.map(function (m) { return [m.cls, m.text, m.fix]; }));
+    if (key === lastMsgs) return;   // unchanged: don't make screen readers repeat it
+    lastMsgs = key;
+    ul.replaceChildren();
+    list.forEach(function (m) {
+      var li = document.createElement('li');
+      li.textContent = m.text;
+      if (m.cls) li.className = m.cls;
+      if (m.fix) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'small'; b.textContent = 'Use ' + m.fix;
+        b.addEventListener('click', function () { $('data').value = m.fix; changed(); });
+        li.appendChild(b);
+      }
+      ul.appendChild(li);
+    });
+  }
+
+  function svgMarkup(c, forFile) {
+    var L = c.lay, d = '';
+    L.rects.forEach(function (r) { d += 'M' + num(r[0]) + ' ' + num(r[1]) + 'h' + num(r[2]) + 'v' + num(r[3]) + 'h' + num(-r[2]) + 'z'; });
+    var size = forFile ? ' width="' + num(L.W * c.x) + 'mm" height="' + num(L.H * c.x) + 'mm"' : '';
+    var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + num(L.W) + ' ' + num(L.H) + '"' + size +
+      ' role="img" aria-label="' + esc(F[c.format].name + ' barcode ' + c.enc.value.replace(/[\x00-\x1f\x7f]/g, ' ')) + '">';
+    if (c.bg) out += '<rect width="' + num(L.W) + '" height="' + num(L.H) + '" fill="' + c.bg + '"/>';
+    out += '<path d="' + d + '" fill="' + c.fg + '" shape-rendering="crispEdges"/>';
+    L.texts.forEach(function (t) {
+      out += '<text x="' + num(t.x) + '" y="' + num(t.y) + '" font-family="' + FONT + '" font-size="' + num(t.size) +
+        '" text-anchor="' + t.anchor + '" fill="' + c.fg + '">' + esc(t.s) + '</text>';
+    });
+    return out + '</svg>';
+  }
+
+  function pxPerModule(c) { return Math.max(1, Math.round(c.x / 25.4 * +$('dpi').value)); }
+
+  function update() {
+    var format = state.format;
+    var input = $('data').value;
+    state.data[format] = input;
+    var sz = sizes();
+    var x = parseFloat($('xdim').value), h = parseFloat($('height').value);
+    if (!(x > 0)) x = sz.x;
+    if (!(h > 0)) h = sz.h;
+    state.sizes[format] = { x: x, h: h };
+
+    var fg = validHex($('fg').value) || '#000000';
+    var bgHex = validHex($('bg').value) || '#ffffff';
+    var transparent = $('transparent').checked;
+    $('fghex').textContent = fg;
+    $('bghex').textContent = transparent ? 'none' : bgHex;
+    $('bg').disabled = transparent;
+    $('preview').classList.toggle('transparent', transparent);
+    $('c39checkwrap').hidden = format !== 'code39';
+    $('bearerwrap').hidden = format !== 'itf14';
+
+    var msgs = [];
+    current = null;
+    // Code 128 keeps spaces as typed; the other formats ignore spaces around the value.
+    var enc = input ? BarcodeCore.encode(format, format === 'code128' ? input : input.trim(), { c39check: $('c39check').checked }) : null;
+    if (enc && enc.error) {
+      msgs.push({ cls: 'err', text: enc.error, fix: enc.fix });
+    } else if (enc) {
+      var lay = BarcodeCore.layout(format, enc, { height: h / x, showText: $('showText').checked, quiet: $('quiet').checked, bearer: $('bearer').checked });
+      current = { format: format, enc: enc, lay: lay, x: x, fg: fg, bg: transparent ? null : bgHex };
+      (enc.notes || []).forEach(function (t) { msgs.push(typeof t === 'string' ? { cls: 'ok', text: t } : { cls: t.cls, text: t.text, fix: t.fix }); });
+    }
+
+    // Magnification note for EAN/UPC, whose sizes are defined relative to 0.33 mm.
+    $('mag').textContent = F[format].ean ? '= ' + Math.round(x / 0.33 * 100) + '% of the standard size' : '';
+
+    if (current) {
+      $('preview').innerHTML = svgMarkup(current);
+      var L = current.lay;
+      $('info').textContent = F[format].name + ' · ' + current.enc.value + ' · ' +
+        fmt(L.W * x, 1) + ' × ' + fmt(L.H * x, 1) + ' mm' + ($('quiet').checked || (format === 'itf14' && $('bearer').checked) ? ' including margins' : '');
+      var ppm = pxPerModule(current);
+      var pw = Math.round(L.W * ppm), ph = Math.round(L.H * ppm);
+      // Browsers can't draw canvases larger than this (Chrome and Firefox: 32,767 px a side and
+      // about 268 million pixels), so the PNG export would fail.
+      current.pngTooBig = pw > 32767 || ph > 32767 || pw * ph > 268435456;
+      if (current.pngTooBig) msgs.push({ text: 'At ' + $('dpi').value + ' dpi the PNG would be ' + pw + ' \u00d7 ' + ph + ' px, more than some browsers can draw. Use SVG or PDF, or a lower PNG resolution.' });
+      $('pxinfo').textContent = '→ ' + Math.round(L.W * ppm) + ' × ' + Math.round(L.H * ppm) + ' px, ' + ppm + ' px per bar module' +
+        (Math.abs(ppm / +$('dpi').value * 25.4 - x) > 0.005 ? ' (prints at ' + fmt(ppm / +$('dpi').value * 25.4, 3) + ' mm)' : '');
+
+      // Scannability warnings
+      var bgC = transparent ? '#ffffff' : bgHex;
+      var lf = luminance(fg), lb = luminance(bgC);
+      var ratio = (Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05);
+      if (!transparent && lf > lb) msgs.push({ text: 'Light bars on a dark background don’t scan on most scanners. Use dark bars on a light background.' });
+      else if (ratio < 3) msgs.push({ text: 'Low contrast between the colors (' + ratio.toFixed(1) + ':1). Black on white scans best.' });
+      // Most scanners read with red light, so what matters is the difference in the red channel
+      // (black on white: 1; red bars, or a green, cyan or mid-gray background: much less).
+      var rf = lin(hexToRgb(fg)[0]), rb = lin(hexToRgb(bgC)[0]);
+      // Warn on low relative contrast (red bars on white) or low absolute contrast (dark bars on a
+      // background with little red, such as green or cyan).
+      if (lf <= lb && ((rb > 0 && (rb - rf) / rb < 0.6) || rb - rf < 0.4)) {
+        msgs.push({ text: 'Scanners read with red light, and in red light these bars and this background look too alike (red, orange or yellow bars, or a green, blue or gray background). Black or dark blue bars on white are safest.' });
+      }
+      if (!$('quiet').checked && !(format === 'itf14' && $('bearer').checked)) {
+        msgs.push({ text: 'No blank margins. Leave at least ' + fmt(F[format].qz[0] * x, 1) + ' mm of empty space on each side wherever you place it.' });
+      }
+      if (F[format].ean) {
+        var pct = x / 0.33 * 100;
+        if (pct < 80 || pct > 200) msgs.push({ text: F[format].name + ' bars should be 80–200% of the standard 0.33 mm (0.264 to 0.66 mm).' });
+        if (h < F[format].h * (x / 0.33) * 0.8) msgs.push({ text: 'Shorter than standard for this bar width. Checkout scanners that read at an angle may struggle.' });
+      }
+      if (format === 'itf14' && (x < 0.495 || x > 1.016)) msgs.push({ text: 'ITF-14 bars should be 0.495 to 1.016 mm wide (GS1). Carton scanners may not read other sizes.' });
+      if (x < 0.19) msgs.push({ text: 'Bars this thin need a high-resolution printer and a close scan.' });
+      if (format === 'code128' && current.enc.symbols > 50) msgs.push({ text: 'That’s a long code. A QR code may be easier to scan for this much text.' });
+    } else {
+      $('preview').innerHTML = '<span class="placeholder">Your barcode will show up here.</span>';
+      $('info').textContent = '';
+      $('pxinfo').textContent = '';
+    }
+    setMessages(msgs);
+    $('data').setAttribute('aria-invalid', enc && enc.error ? 'true' : 'false');
+    document.querySelectorAll('[data-export]').forEach(function (b) {
+      b.disabled = !current || (current.pngTooBig && (b.dataset.export === 'png' || b.dataset.export === 'copy'));
+    });
+  }
+
+  // ---------- exports ----------
+
+  // Text width in module units, measured with the browser's Helvetica/Arial (metric-compatible).
+  var measureCtx = null;
+  function textWidth(s, size) {
+    if (!measureCtx) { measureCtx = document.createElement('canvas').getContext('2d'); measureCtx.font = '1000px ' + FONT; }
+    return measureCtx.measureText(s).width / 1000 * size;
+  }
+
+  var CRC_TABLE = null;
+  function crc32(bytes) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = [];
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        CRC_TABLE.push(c >>> 0);
+      }
+    }
+    var crc = 0xffffffff;
+    for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  // Add a pHYs chunk so the PNG carries its resolution and prints at the intended size.
+  function tagDpi(blob, dpi) {
+    return blob.arrayBuffer().then(function (buf) {
+      var src = new Uint8Array(buf), ppm = Math.round(dpi / 0.0254);
+      var chunk = new Uint8Array(21), dv = new DataView(chunk.buffer);
+      dv.setUint32(0, 9);
+      chunk.set([112, 72, 89, 115], 4);   // "pHYs"
+      dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+      dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+      var out = new Uint8Array(src.length + 21);
+      out.set(src.subarray(0, 33), 0);    // signature + IHDR
+      out.set(chunk, 33);
+      out.set(src.subarray(33), 54);
+      return new Blob([out], { type: 'image/png' });
+    });
+  }
+
+  function pngBlob() {
+    var c = current, L = c.lay, s = pxPerModule(c);
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.round(L.W * s); canvas.height = Math.round(L.H * s);
+    var g = canvas.getContext('2d');
+    if (c.bg) { g.fillStyle = c.bg; g.fillRect(0, 0, canvas.width, canvas.height); }
+    g.fillStyle = c.fg;
+    L.rects.forEach(function (r) { g.fillRect(r[0] * s, Math.round(r[1] * s), r[2] * s, Math.round(r[3] * s)); });
+    L.texts.forEach(function (t) {
+      g.font = (t.size * s) + 'px ' + FONT;
+      g.textAlign = t.anchor === 'middle' ? 'center' : t.anchor === 'end' ? 'right' : 'left';
+      g.textBaseline = 'alphabetic';
+      g.fillText(t.s, t.x * s, t.y * s);
+    });
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('PNG encoding failed')); }, 'image/png');
+    }).then(function (b) { return tagDpi(b, +$('dpi').value); });
+  }
+
+  function rgbTriple(hex) { return hexToRgb(hex).map(function (v) { return num(v / 255); }).join(' '); }
+  function psString(s) { return '(' + s.replace(/[\\()]/g, '\\$&') + ')'; }
+
+  function pdfBlob() {
+    var c = current, L = c.lay, s = c.x / 25.4 * 72;
+    var body = 'q\n' + num(s) + ' 0 0 ' + num(s) + ' 0 0 cm\n';
+    if (c.bg) body += rgbTriple(c.bg) + ' rg\n0 0 ' + num(L.W) + ' ' + num(L.H) + ' re f\n';
+    body += rgbTriple(c.fg) + ' rg\n';
+    L.rects.forEach(function (r) { body += num(r[0]) + ' ' + num(L.H - r[1] - r[3]) + ' ' + num(r[2]) + ' ' + num(r[3]) + ' re\n'; });
+    body += 'f\n';
+    L.texts.forEach(function (t) {
+      var w = textWidth(t.s, t.size);
+      var tx = t.anchor === 'middle' ? t.x - w / 2 : t.anchor === 'end' ? t.x - w : t.x;
+      body += 'BT /F1 ' + num(t.size) + ' Tf 1 0 0 1 ' + num(tx) + ' ' + num(L.H - t.y) + ' Tm ' + psString(t.s) + ' Tj ET\n';
+    });
+    body += 'Q\n';
+    var Wpt = L.W * s, Hpt = L.H * s;
+    var objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + num(Wpt) + ' ' + num(Hpt) + '] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+      '<< /Length ' + body.length + ' >>\nstream\n' + body + 'endstream',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+      '<< /Producer (quick-tools Barcode Generator) >>'
+    ];
+    // Everything is ASCII, so string length equals byte length for the xref offsets.
+    var out = '%PDF-1.4\n', offsets = [];
+    objs.forEach(function (o, i) { offsets.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+    var xref = out.length;
+    out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+    offsets.forEach(function (off) { out += String(off).padStart(10, '0') + ' 00000 n \n'; });
+    out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R /Info 6 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    return new Blob([out], { type: 'application/pdf' });
+  }
+
+  function epsBlob() {
+    var c = current, L = c.lay, s = c.x / 25.4 * 72, Wpt = L.W * s, Hpt = L.H * s;
+    var out = '%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: quick-tools Barcode Generator\n' +
+      '%%BoundingBox: 0 0 ' + Math.ceil(Wpt) + ' ' + Math.ceil(Hpt) + '\n' +
+      '%%HiResBoundingBox: 0 0 ' + num(Wpt) + ' ' + num(Hpt) + '\n' +
+      '%%LanguageLevel: 2\n' + (L.texts.length ? '%%DocumentNeededResources: font Helvetica\n' : '') + '%%EndComments\n' +
+      'gsave\n' + num(s) + ' ' + num(s) + ' scale\n';
+    if (c.bg) out += rgbTriple(c.bg) + ' setrgbcolor\n0 0 ' + num(L.W) + ' ' + num(L.H) + ' rectfill\n';
+    out += rgbTriple(c.fg) + ' setrgbcolor\n';
+    L.rects.forEach(function (r) { out += num(r[0]) + ' ' + num(L.H - r[1] - r[3]) + ' ' + num(r[2]) + ' ' + num(r[3]) + ' rectfill\n'; });
+    L.texts.forEach(function (t) {
+      out += '/Helvetica findfont ' + num(t.size) + ' scalefont setfont\n' + num(t.x) + ' ' + num(L.H - t.y) + ' moveto ' + psString(t.s) +
+        (t.anchor === 'middle' ? ' dup stringwidth pop 2 div neg 0 rmoveto' : t.anchor === 'end' ? ' dup stringwidth pop neg 0 rmoveto' : '') + ' show\n';
+    });
+    out += 'grestore\nshowpage\n%%EOF\n';
+    return new Blob([out], { type: 'application/postscript' });
+  }
+
+  var exporters = {
+    svg: function () {
+      var xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgMarkup(current, true) + '\n';
+      download(new Blob([xml], { type: 'image/svg+xml' }), baseName() + '.svg');
+    },
+    png: function () { pngBlob().then(function (b) { download(b, baseName() + '.png'); }, function (e) { toast(e.message); }); },
+    copy: function () {
+      if (!navigator.clipboard || !window.ClipboardItem) { toast('Copying images isn’t supported in this browser'); return; }
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]).then(
+        function () { toast('Image copied'); },
+        function () { toast('Couldn’t copy the image. Try the PNG download.'); }
+      );
+    },
+    pdf: function () { download(pdfBlob(), baseName() + '.pdf'); },
+    eps: function () { download(epsBlob(), baseName() + '.eps'); },
+    copytext: function () {
+      navigator.clipboard.writeText(current.enc.value).then(
+        function () { toast('Value copied'); }, function () { toast('Clipboard unavailable'); });
+    }
+  };
+
+  // ---------- state ----------
+
+  function setFormat(format, focus) {
+    if (!F[format]) format = 'code128';
+    state.format = format;
+    document.querySelectorAll('#tabs [data-format]').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.format === format));
+    });
+    $('hint').textContent = HINTS[format];
+    $('data').placeholder = 'e.g. ' + EXAMPLES[format];
+    $('data').value = state.data[format] != null ? state.data[format] : EXAMPLES[format];
+    $('data').inputMode = format === 'code128' || format === 'code39' ? 'text' : 'numeric';
+    var sz = sizes();
+    $('xdim').value = sz.x;
+    $('height').value = sz.h;
+    if (focus) $('data').focus();
+  }
+
+  var SAVED = ['showText', 'quiet', 'fg', 'bg', 'transparent', 'dpi', 'c39check', 'bearer'];
+  function save() {
+    var fields = {};
+    SAVED.forEach(function (id) { var el = $(id); fields[id] = el.type === 'checkbox' ? el.checked : el.value; });
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ format: state.format, data: state.data, sizes: state.sizes, fields: fields }));
+    } catch (e) { /* storage blocked: fine */ }
+  }
+
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
+    if (s) {
+      if (s.data && typeof s.data === 'object') state.data = s.data;
+      if (s.sizes && typeof s.sizes === 'object') state.sizes = s.sizes;
+      Object.keys(s.fields || {}).forEach(function (id) {
+        var el = $(id);
+        if (!el || SAVED.indexOf(id) === -1) return;
+        if (el.type === 'checkbox') el.checked = !!s.fields[id]; else el.value = s.fields[id];
+      });
+    }
+    setFormat(s && s.format);
+  }
+
+  var pending = false;
+  function changed() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () { pending = false; update(); save(); });
+  }
+
+  document.addEventListener('input', changed);
+  document.addEventListener('change', changed);
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-format]');
+    if (b) { setFormat(b.dataset.format, true); changed(); }
+  });
+  $('stdSize').addEventListener('click', function () {
+    delete state.sizes[state.format];
+    $('xdim').value = F[state.format].x;
+    $('height').value = F[state.format].h;
+    changed();
+  });
+  $('resetColors').addEventListener('click', function () {
+    $('fg').value = '#000000'; $('bg').value = '#ffffff'; $('transparent').checked = false; changed();
+  });
+  document.querySelector('.exports').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-export]');
+    if (b && current) exporters[b.dataset.export]();
+  });
+
+  load();
+  update();
+  if (window.matchMedia('(min-width: 801px)').matches) $('data').focus();
+})();
+</script>
+</body>
+</html>

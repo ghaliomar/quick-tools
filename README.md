@@ -13,6 +13,7 @@ GitHub Pages or from a file saved to disk.
 | [LaTeX Scratchpad](./latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
 | [Table Converter](./table.html) | Paste cells from a spreadsheet, CSV or Markdown and get a LaTeX, Markdown or HTML table. | Works fully offline |
 | [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
+| [Barcode Generator](./barcode/) | Code 128, EAN-13, EAN-8, UPC-A, Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS. | Works fully offline |
 | [QR Code Generator](./qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
 | [Diff Checker](./diff/) | Compare two texts or files side by side or unified, with changed words highlighted; export a `.patch`. | Works fully offline |
 
@@ -105,6 +106,49 @@ A copy of Kevin MacLeod's
 The file and the PDFs it produces are released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain).
 For newer versions, see the [upstream page](https://incompetech.com/graphpaper/).
+
+### Barcode Generator — [`barcode/`](./barcode/)
+
+One-dimensional barcodes for labels, products and cartons, drawn to each
+format's specification so they print at the intended size. The encoders are
+written for this page; there's no library.
+
+- **Formats** (tabs), each remembering its own value:
+
+  | Format | Holds | Typical use |
+  | --- | --- | --- |
+  | Code 128 | Basic ASCII text | Shipping labels, inventory, asset tags |
+  | EAN-13 | 12 digits + check digit | Retail products; books (ISBN) |
+  | EAN-8 | 7 digits + check digit | Small retail packages |
+  | UPC-A | 11 digits + check digit | Retail products in the US and Canada |
+  | Code 39 | Capitals, digits, space, `- . $ / + %` | Older industrial, library and ID systems |
+  | ITF-14 | 13 digits + check digit | Outer shipping cartons (GTIN-14) |
+
+- **Check digits** are added when left off, and checked when given; a wrong one
+  is reported with a button that puts in the right one. An ISBN-10 typed into
+  EAN-13 is converted to its 978 form, and 12 digits that could be a UPC-A
+  code get a hint with a button for their EAN-13 form (a leading 0). Code 128 picks the
+  shortest mix of its character sets automatically; Code 39 can add a mod 43
+  check character and converts a–z to capitals; ITF-14 can draw bearer bars
+  (the frame), which always enclose its margins.
+- **Size.** Bar width (the X-dimension) and height in mm, with *Standard size*
+  for each format (EAN/UPC: 0.33 mm × 22.85 mm, shown as a percentage between
+  the allowed 80% and 200%; ITF-14: 1.016 mm × 32 mm). Blank margins (quiet
+  zones) follow each specification, and EAN/UPC digits are laid out the
+  standard way, with the guard bars extending into them.
+- **Warnings** for low contrast, light bars on dark, colors that red-light
+  scanners can't tell apart (red, orange or yellow bars, or a green, blue or
+  gray background), missing margins, EAN/UPC and ITF-14 sizes outside the
+  specification, and PNGs too large for some browsers to draw (use SVG or PDF
+  then).
+- **Exports.** SVG, PDF and EPS are vector and come out at the exact print
+  size (SVG sets its width and height in mm). PNG is rendered at 96, 300, 600
+  or 1200 dpi with whole pixels per bar, and tagged with its resolution so it
+  prints at the right size; the page shows when rounding to whole pixels
+  changes the bar width slightly. *Copy image* puts the PNG on the clipboard
+  and *Copy value* copies the encoded digits, check digit included.
+- **Remembers** formats, values, sizes and options in `localStorage` under
+  `quick-tools:barcode`.
 
 ### QR Code Generator — [`qr/`](./qr/)
 
