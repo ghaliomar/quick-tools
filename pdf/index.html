@@ -179,12 +179,16 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .fbar .sm { display: none; }
   /* Phones: one compact row (scrolls sideways if it must); short screens don't keep it stuck. */
+  .zsel { display: none; }
+  /* Phones: short labels and one zoom menu keep the bar to a row; if it still doesn't fit, it
+     wraps rather than hiding anything. */
   @media (max-width: 600px) {
-    .fbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .fbar .lg { display: none; }
     .fbar .sm { display: inline; }
     .fbar > *, .fdocbits > * { flex: none; }
-    #fPagePick { order: 1; } .pagepick { order: 1; } #fAddSig { order: 2; } #fAddText { order: 3; } .zoom { order: 4; }
+    .fbar .zoom { display: none; }
+    .fbar .zsel { display: inline-block; }
+    .pagepick { order: 1; } #fAddSig { order: 2; } #fAddText { order: 3; } .zsel { order: 4; }
   }
   @media (max-height: 460px) { .fbar { position: static; } }
   .skip { position: absolute; left: -9999px; top: auto; }
@@ -365,6 +369,10 @@
             <button type="button" id="fZoomFit" title="Fit pages to the width">Fit</button>
             <button type="button" id="fZoomIn" aria-label="Zoom in" title="Zoom in">+</button>
           </span>
+          <select id="fZoomSel" class="zsel" aria-label="Zoom">
+            <option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option>
+            <option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option>
+          </select>
           <label class="pagepick"><span class="lg">Page</span> <select id="fPagePick" aria-label="Page to place signatures and text on (follows the page in view)"></select></label>
           <button type="button" id="fAddSig" title="Place your signature on the chosen page" aria-label="Add signature"><span class="lg">Add signature</span><span class="sm" aria-hidden="true">Sign</span></button>
           <button type="button" id="fAddText" title="Place the text from the Text panel on the chosen page" aria-label="Add text"><span class="lg">Add text</span><span class="sm" aria-hidden="true">Text</span></button>
@@ -1173,7 +1181,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         var name = parts.join('.');
         var f = byName.get(name);
         if (!f) { f = newField(term, name); byName.set(name, f); out.push(f); }
-        if (f._terms.indexOf(term) === -1) f._terms.push(term);
+        if (f._terms.indexOf(term) === -1) {
+          f._terms.push(term);
+          // Same-named fields: the field counts as signed if any of them holds a signature.
+          if (f.type === 'signature' && H.isDict(H.inherit(term, 'V'))) f.signed = true;
+        }
         if (f._widgets.indexOf(w) !== -1) continue;
         var flags = H.num(w.get(N.of('F')), 0), rect = H.L(w.get(N.of('Rect'))), r = [0, 0, 0, 0];
         if (rect instanceof PDFLib.PDFArray && rect.size() >= 4) {
@@ -1230,7 +1242,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       var asciiOnly = /^[\x20-\x26\x28-\x5f\x61-\x7e\n]*$/.test(text) && !enc;
       var std = null;
       STD_BY_NAME.forEach(function (p) {
-        if (!std && p[0].test(base)) {
+        // Narrow and condensed cuts have different widths: alignment would come out wrong.
+        if (!std && p[0].test(base) && !/narrow|condensed|compressed|cond\b/i.test(base.replace(/[,-](Bold|Italic|Oblique|BoldItalic|BoldOblique)$/i, ''))) {
           var bold = /bold/i.test(base), ital = /oblique|italic/i.test(base);
           std = p[1] === 'Helvetica' ? (bold ? (ital ? 'HelveticaBoldOblique' : 'HelveticaBold') : ital ? 'HelveticaOblique' : 'Helvetica')
             : p[1] === 'Courier' ? (bold ? (ital ? 'CourierBoldOblique' : 'CourierBold') : ital ? 'CourierOblique' : 'Courier')
@@ -1467,19 +1480,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     }
     if (opts.flatten) {
       flattenWidgets(PDFLib, doc, null);
-      // Flattened fields leave no data behind (their dictionaries stay in the file, unreachable).
+      // Flattened fields leave no data behind; signed signature fields (decided per field
+      // dictionary, as same-named fields can differ) keep theirs.
+      var signedTerms = [], signed = [];
       form.fields.forEach(function (f) {
-        if (f.type === 'signature' && f.signed) return;
-        f._terms.forEach(function (t) { t.delete(N.of('V')); t.delete(N.of('DV')); t.delete(N.of('I')); });
+        f._terms.forEach(function (t) {
+          if (H.inherit(t, 'FT') === N.of('Sig') && H.isDict(H.inherit(t, 'V'))) { signedTerms.push(t); if (signed.indexOf(f) === -1) signed.push(f); }
+          else { t.delete(N.of('V')); t.delete(N.of('DV')); t.delete(N.of('I')); }
+        });
       });
-      var signed = form.fields.filter(function (f) { return f.type === 'signature' && f.signed; });
       if (!signed.length || !form.acro) doc.catalog.delete(N.of('AcroForm'));
       else {
         // Digital signatures stay real signature fields: the form keeps just those.
-        keepOnlyFields(PDFLib, H, form.acro, signed);
+        keepOnlyFields(PDFLib, H, form.acro, signedTerms);
         ['XFA', 'NeedAppearances', 'CO'].forEach(function (k) { form.acro.delete(N.of(k)); });
         var many = signed.length > 1;
-        warnings.push('The form was flattened, except its digital signature' + (many ? 's' : '') + ' (' + signed.map(function (f) { return '“' + f.label + '”'; }).join(', ') + '), which ' +
+        warnings.push('The form was flattened, except its digital signature' + (many ? 's' : '') + ' (' + signed.map(function (f) { return '“' + f.name + '”'; }).join(', ') + '), which ' +
           (many ? 'stay signature fields' : 'stays a signature field') + '; saving changes makes ' + (many ? 'them' : 'it') + ' invalid.');
       }
     }
@@ -1487,13 +1503,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   }
 
   // Reduce the field tree to the given fields (and the parents leading to them).
-  function keepOnlyFields(PDFLib, H, acro, fields) {
+  function keepOnlyFields(PDFLib, H, acro, termList) {
     var N = H.N, keep = new Set(), terms = new Set();
-    fields.forEach(function (f) {
-      f._terms.forEach(function (t) {
-        terms.add(t);
-        for (var d = t, k = 0; H.isDict(d) && k < 32; k++) { keep.add(d); d = H.L(d.get(N.of('Parent'))); }
-      });
+    termList.forEach(function (t) {
+      terms.add(t);
+      for (var d = t, k = 0; H.isDict(d) && k < 32; k++) { keep.add(d); d = H.L(d.get(N.of('Parent'))); }
     });
     function prune(arr, parent) {
       var out = [];
@@ -1641,8 +1655,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // Objects nothing points to any more (a flattened field's old value and appearances, a removed
   // XFA form, leftovers of earlier edits) would still be written to the file. Replace them with
   // null so they don't carry old data along. Returns how many were dropped.
+  // Objects pdf-lib couldn't parse are kept as raw bytes (PDFInvalidObject) and written back as
+  // they were; references inside them are found by scanning those bytes. If such an object
+  // still names something that doesn't exist, nothing is dropped (the file is too odd to be sure).
   function dropUnreachable(PDFLib, doc) {
-    var ctx = doc.context, seen = new Set(), stack = [], t = ctx.trailerInfo || {};
+    var ctx = doc.context, seen = new Set(), stack = [], t = ctx.trailerInfo || {}, odd = false;
+    var exists = new Set();
+    ctx.enumerateIndirectObjects().forEach(function (e) { exists.add(e[0].toString()); });
     ['Root', 'Info', 'ID', 'Encrypt'].forEach(function (k) { if (t[k]) stack.push(t[k]); });
     while (stack.length) {
       var v = stack.pop();
@@ -1655,19 +1674,72 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       } else if (v instanceof PDFLib.PDFDict) v.entries().forEach(function (e) { stack.push(e[1]); });
       else if (v instanceof PDFLib.PDFArray) v.asArray().forEach(function (x) { stack.push(x); });
       else if (v instanceof PDFLib.PDFStream) stack.push(v.dict);
+      else if (PDFLib.PDFInvalidObject && v instanceof PDFLib.PDFInvalidObject) {
+        var raw = '', data = v.data || new Uint8Array(0);
+        for (var k = 0; k < data.length; k += 0x8000) raw += String.fromCharCode.apply(null, data.subarray(k, k + 0x8000));
+        var re = /(\d+)\s+(\d+)\s+R(?![A-Za-z])/g, m;
+        while ((m = re.exec(raw))) {
+          var r = PDFLib.PDFRef.of(+m[1], +m[2]);
+          if (!exists.has(r.toString())) odd = true;
+          stack.push(r);
+        }
+      }
     }
+    if (odd) return 0;
+    // An object number used twice (an update that reused it with a new generation): the copy
+    // nothing reaches is removed outright, so the file doesn't list the number twice.
+    var reachedNums = new Set();
+    seen.forEach(function (k) { reachedNums.add(k.split(' ')[0]); });
     var dropped = 0;
     ctx.enumerateIndirectObjects().forEach(function (e) {
-      if (!seen.has(e[0].toString()) && e[1] !== PDFLib.PDFNull) { ctx.assign(e[0], PDFLib.PDFNull); dropped++; }
+      var key = e[0].toString();
+      if (seen.has(key)) return;
+      if (reachedNums.has(key.split(' ')[0])) { ctx.delete(e[0]); dropped++; }
+      else if (e[1] !== PDFLib.PDFNull) { ctx.assign(e[0], PDFLib.PDFNull); dropped++; }
     });
     return dropped;
+  }
+
+  // pdf-lib can lose the document information dictionary (/Info: title, author…) of linearized
+  // files with cross-reference streams. Find it again from the file's trailers or, without the
+  // original bytes, as the one unreferenced dictionary that looks like it.
+  function recoverInfo(PDFLib, doc, bytes) {
+    var ctx = doc.context;
+    if (!ctx.trailerInfo || ctx.trailerInfo.Info) return false;
+    // An information dictionary: text strings under the usual keys, and only strings or names as
+    // values (outline items and role maps also have a /Title, but with references or names).
+    var isText = function (v) { return v instanceof PDFLib.PDFString || v instanceof PDFLib.PDFHexString; };
+    var isInfo = function (o) {
+      if (!(o instanceof PDFLib.PDFDict) || o.get(PDFLib.PDFName.of('Type'))) return false;
+      var vals = o.entries().map(function (e) { return e[1]; });
+      return vals.length > 0 && vals.every(function (v) { return isText(v) || v instanceof PDFLib.PDFName; }) &&
+        ['Title', 'Author', 'Producer', 'Creator', 'CreationDate', 'ModDate', 'Subject', 'Keywords'].some(function (k) { return isText(o.get(PDFLib.PDFName.of(k))); });
+    };
+    var found = null;
+    if (bytes) {
+      var text = '';
+      for (var k = 0; k < bytes.length; k += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+      var re = /\/Info\s+(\d+)\s+(\d+)\s+R/g, m;
+      while ((m = re.exec(text))) {
+        var r = PDFLib.PDFRef.of(+m[1], +m[2]);
+        if (isInfo(ctx.lookup(r))) found = r;   // the last one is the newest
+      }
+    }
+    if (!found) {
+      var cands = [];
+      ctx.enumerateIndirectObjects().forEach(function (e) { if (isInfo(e[1])) cands.push(e[0]); });
+      if (cands.length === 1) found = cands[0];
+    }
+    if (found) ctx.trailerInfo.Info = found;
+    return !!found;
   }
 
   // Things a full re-save breaks, handled before saving: Adobe Reader extensions (/Perms /UR3,
   // which stop working and make Reader complain once the file changes) are removed, and existing
   // digital signatures are reported, since any change makes them invalid.
-  function prepareSave(PDFLib, doc) {
+  function prepareSave(PDFLib, doc, bytes) {
     var H = helpers(PDFLib, doc), N = H.N, warnings = [];
+    recoverInfo(PDFLib, doc, bytes);
     if (readForm(PDFLib, doc).signed) warnings.push('This PDF has a digital signature. Saving changes here makes that signature invalid (it will show as altered); keep the original if the signature matters.');
     var perms = H.L(doc.catalog.get(N.of('Perms')));
     if (H.isDict(perms) && (perms.get(N.of('UR3')) || perms.get(N.of('UR')))) {
@@ -1700,7 +1772,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
             return p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y;
           });
           if (!hit) return;
-          if (signedSigWidget(PDFLib, H, f._widgets[i])) { if (sigLabels.indexOf(f.label) === -1) sigLabels.push(f.label); return; }
+          if (signedSigWidget(PDFLib, H, f._widgets[i])) { if (sigLabels.indexOf(f.name) === -1) sigLabels.push(f.name); return; }
           covered.add(f._widgets[i]);
           if (coveredLabels.indexOf(f.label) === -1) coveredLabels.push(f.label);
         });
@@ -1742,7 +1814,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
               viewRectToDrawing: viewRectToDrawing, viewPointToPdf: viewPointToPdf, isWinAnsi: isWinAnsi, normalizeText: normalizeText,
               xfaKind: xfaKind, readableName: readableName, optionLabel: optionLabel, autoFontSize: autoFontSize, parseDA: parseDA,
               readForm: readForm, readFields: readFields, fillForm: fillForm, flattenWidgets: flattenWidgets, countQ: countQ,
-              balanceContent: balanceContent, prepareSave: prepareSave, drawPlacements: drawPlacements, dropUnreachable: dropUnreachable,
+              balanceContent: balanceContent, prepareSave: prepareSave, drawPlacements: drawPlacements, dropUnreachable: dropUnreachable, recoverInfo: recoverInfo,
               TEXT_HEIGHT: TEXT_HEIGHT, TEXT_BASELINE: TEXT_BASELINE };
   Object.keys(api).forEach(function (k) { core[k] = api[k]; });
 })(typeof PdfCore !== 'undefined' ? PdfCore : module.exports);
@@ -2590,7 +2662,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         var view = C.pageView(pg), rot = C.pageRotation(PDFLib, pg);
         return { index: i, view: view, rotate: rot, vm: C.viewMatrix(view, rot, 1), scale: 1, el: null, rendered: 0, live: false };
       });
-      var early = xfa === 'dynamic' ? [] : C.prepareSave(PDFLib, lib);   // what saving will mean (signatures, Reader extensions)
+      var early = xfa === 'dynamic' ? [] : C.prepareSave(PDFLib, lib, bytes);   // what saving will mean (signatures, Reader extensions)
       closeDoc();
       lastPage = 0;
       var values = new Map();
@@ -2793,12 +2865,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     keepPlace(function () { zoom = z == null ? null : Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z)); layout(); });
     var s = Math.round(doc.pages[currentPage()].scale * 100);
     $('fZoomFit').textContent = zoom == null ? 'Fit' : s + '%';
+    syncZoomMenu();
     $('fZoomFit').setAttribute('aria-label', 'Zoom ' + s + '%' + (zoom == null ? ', fitted to the width' : '') + '. Fit to width');
     announce('Zoom ' + s + '%');
   }
   $('fZoomIn').onclick = function () { setZoom(doc.pages[currentPage()].scale * 1.25); };
   $('fZoomOut').onclick = function () { setZoom(doc.pages[currentPage()].scale / 1.25); };
   $('fZoomFit').onclick = function () { setZoom(null); };
+  $('fZoomSel').addEventListener('change', function () { setZoom(this.value === 'fit' ? null : +this.value); });
+  function syncZoomMenu() {
+    var sel = $('fZoomSel'), want = zoom == null ? 'fit' : String(Math.round(zoom * 100) / 100);
+    var custom = sel.querySelector('option[data-custom]');
+    if (!Array.prototype.some.call(sel.options, function (o) { return o.value === want && !o.dataset.custom; })) {
+      if (!custom) { custom = document.createElement('option'); custom.dataset.custom = '1'; sel.appendChild(custom); }
+      custom.value = want; custom.textContent = Math.round(zoom * 100) + '%';
+    } else if (custom) custom.remove();
+    sel.value = want;
+  }
 
   // The page most in view; with none in view (say, reading the side panel on a phone), the last
   // one that was.
@@ -3648,7 +3731,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       d.values.forEach(function (v, k) { vals.set(k, copy(v)); });
       var items = placements.map(function (p) { return { page: p.page, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, png: p.png, text: p.text, size: p.size, color: p.color }; });
       var lib = await PDFLib.PDFDocument.load(d.bytes, { updateMetadata: false });
-      var warnings = C.prepareSave(PDFLib, lib);
+      var warnings = C.prepareSave(PDFLib, lib, d.bytes);
       var changed = new Map();
       d.fields.forEach(function (f) { if (!f.readOnly && !same(vals.get(f.name), f.value)) changed.set(f.name, vals.get(f.name)); });
       var flatten = $('fFlatten').checked && !$('fFlattenRow').hidden;
