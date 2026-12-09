@@ -104,8 +104,9 @@ they stay in the browser.
   moving cancels, and a quick swipe still scrolls as usual. On phones and small
   tablets the page toolbar stays at the top of the screen. Screen readers hear
   where moved pages ended up. Each page also has its own rotate and delete
-  buttons (on small touch screens, on the selected page). *Undo* (<kbd>Ctrl/⌘+Z</kbd>) steps back through
-  every change; removing a file's chip removes its pages.
+  buttons (on small touch screens, on the selected page). *Undo*
+  (<kbd>Ctrl/⌘+Z</kbd>) steps back through every change; removing a file's chip
+  removes its pages.
 - **Save** everything as one PDF, or only the selected pages.
 - **Split** into one file per page, every N pages, or ranges such as
   `1-3, 4, 5-` (page numbers follow the order on screen), downloaded as a ZIP.

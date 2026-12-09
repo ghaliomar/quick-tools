@@ -84,7 +84,8 @@
     .toolbar > * { flex: none; }
     /* The page count stays visible at the right end, in short form. */
     .toolbar .count { position: sticky; right: -10px; margin-left: auto; padding: 0 10px 0 8px; align-self: stretch; display: flex; align-items: center; background: var(--panel); white-space: nowrap; }
-    .toolbar .count .full { display: none; }
+    /* Visually hidden but still read by screen readers (the short form is aria-hidden). */
+    .toolbar .count .full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .toolbar .count .short { display: inline; }
     .card { scroll-margin-top: 84px; }
   }
@@ -735,6 +736,7 @@ var PdfCore = (function () {
   function dropBeforeId(ids, movingIds, targetId, before) {
     if (before) return targetId;
     var moving = new Set(movingIds), at = ids.indexOf(targetId);
+    if (at < 0) return null;
     for (var i = at + 1; i < ids.length; i++) if (!moving.has(ids[i])) return ids[i];
     return null;
   }
@@ -816,7 +818,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     var full = statusText || (n ? n + (n === 1 ? ' page' : ' pages') + (nSel ? ' · ' + nSel + ' selected' : '') : '');
     var c = $('count');
     c.querySelector('.full').textContent = full;
-    c.querySelector('.short').textContent = statusText ? 'Reading…' : n ? (nSel ? nSel + ' of ' + n : String(n)) : '';
+    c.querySelector('.short').textContent = statusText ? 'Working…' : n ? (nSel ? nSel + ' of ' + n : String(n)) : '';
     c.title = full;
   }
   function download(bytes, name, type) {
@@ -1011,7 +1013,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       // Bring the first new page into view if it landed off screen (e.g. added while the
       // list was scrolled far down).
       var added = pages.filter(function (p) { return !before.has(p.id); });
-      if (added.length && before.size) revealPages(added);
+      if (added.length && before.size && !(touch && touch.dragging)) revealPages(added);   // not under a dragging finger
     });
   }
 
@@ -1333,10 +1335,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   $('delBtn').onclick = function () { remove(selected()); };
   // After a toolbar move, the moved pages are brought into view (on a phone they may be far
   // from where the list was scrolled).
-  $('moveFirst').onclick = function () { var l = selected(); moveTo(l, 'start'); revealPages(l); };
-  $('moveEarlier').onclick = function () { var l = selected(); if (moveBy(l, -1)) revealPages(l); };
-  $('moveLater').onclick = function () { var l = selected(); if (moveBy(l, 1)) revealPages(l); };
-  $('moveLast').onclick = function () { var l = selected(); moveTo(l, 'end'); revealPages(l); };
+  // A button that disables itself (the pages reached the edge) would drop keyboard focus to
+  // the page body, so focus then goes to the first moved page instead.
+  function afterMove(btn, l) {
+    revealPages(l);
+    if (btn.disabled && (document.activeElement === btn || document.activeElement === document.body)) {
+      var c = l.length && cards.get(l[0].id);
+      if (c) c.focus({ preventScroll: true });
+    }
+  }
+  $('moveFirst').onclick = function () { var l = selected(); moveTo(l, 'start'); afterMove(this, l); };
+  $('moveEarlier').onclick = function () { var l = selected(); if (moveBy(l, -1)) afterMove(this, l); };
+  $('moveLater').onclick = function () { var l = selected(); if (moveBy(l, 1)) afterMove(this, l); };
+  $('moveLast').onclick = function () { var l = selected(); moveTo(l, 'end'); afterMove(this, l); };
   $('selAll').onclick = function () { pages.forEach(function (p) { p.selected = true; }); render(); };
   $('undoBtn').onclick = undo;
   $('saveAll').onclick = function () { saveList(pages); };
@@ -1668,6 +1679,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // cancel the pointer). This listener has to exist before the touch starts to be able to
   // stop it, so it's always there and only acts during a drag.
   grid.addEventListener('touchmove', function (e) { if (touch && touch.dragging && e.cancelable) e.preventDefault(); }, { passive: false });
+  // A touch that lands while the page is still coasting from a swipe can't stop it scrolling
+  // (its events aren't cancelable), so it mustn't turn into a long-press pickup either.
+  grid.addEventListener('touchstart', function (e) { if (touch && !touch.dragging && !e.cancelable) endTouch(false); }, { passive: true });
   // A long press opens a context menu on some phones, and lifting the finger fires a click.
   function swallowing() { return suppressClick && Date.now() - suppressClick < 1000; }
   grid.addEventListener('contextmenu', function (e) { if (touch || swallowing()) e.preventDefault(); });
