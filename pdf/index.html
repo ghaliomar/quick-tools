@@ -75,21 +75,33 @@
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; margin-bottom: 12px; }
   .toolbar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
   .toolbar .count { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
-  /* Phones: the page toolbar stays at the top in one row that scrolls sideways, so the move
-     buttons are always at hand while working far down the list. */
-  @media (max-width: 600px) {
-    .toolbar { position: sticky; top: 0; z-index: 5; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 0 0 8px 8px; }
+  .toolbar .count .short { display: none; }
+  /* Phones, landscape phones and small tablets: the page toolbar stays at the top in one row
+     that scrolls sideways, so the move buttons are at hand while working far down the list. */
+  @media (max-width: 600px), (pointer: coarse) and (max-width: 1024px), (pointer: coarse) and (max-height: 500px) {
+    .toolbar { position: sticky; top: 0; z-index: 5; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .toolbar.stuck { border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
     .toolbar > * { flex: none; }
-    .toolbar .long { display: none; }                 /* "Add" instead of "Add PDFs or images" */
-    #addBtn { order: -2; }
-    #moveEarlier, #moveLater { order: -1; }           /* the step moves first, in view */
-    .toolbar .count { margin-left: 4px; white-space: nowrap; }
+    /* The page count stays visible at the right end, in short form. */
+    .toolbar .count { position: sticky; right: -10px; margin-left: auto; padding: 0 10px 0 8px; align-self: stretch; display: flex; align-items: center; background: var(--panel); white-space: nowrap; }
+    .toolbar .count .full { display: none; }
+    .toolbar .count .short { display: inline; }
     .card { scroll-margin-top: 84px; }
+  }
+  @media (max-width: 600px) {
+    .toolbar .long { display: none; }                 /* "Add" instead of "Add PDFs or images" */
   }
   @media (pointer: coarse) {
     .toolbar button { min-height: 44px; padding: 8px 14px; }
-    .ctools button { width: 36px; height: 36px; }
-    .ctools svg { width: 18px; height: 18px; }
+    .card .ctools button { width: 36px; height: 36px; }
+    .card .ctools svg { width: 18px; height: 18px; }
+  }
+  /* Small touch screens: a card's own buttons would cover most of it, so they show only on
+     the selected card, stacked down its right edge, at full 44 px finger size. */
+  @media (pointer: coarse) and (max-width: 600px) {
+    .card:not([aria-selected=true]) .ctools { display: none; }
+    .card .ctools { flex-direction: column; gap: 4px; }
+    .card .ctools button { width: 44px; height: 44px; }
   }
   .files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
   .files li {
@@ -196,17 +208,18 @@
       <div class="panel toolbar" id="toolbar" role="toolbar" aria-label="Pages">
         <button type="button" class="primary" id="addBtn" aria-label="Add PDFs or images">Add<span class="long"> PDFs or images</span></button>
         <span class="sep"></span>
+        <button type="button" id="moveEarlier" title="Move selected pages one place earlier (Alt/&#8997;+&larr; on a focused page)" disabled>Move earlier</button>
+        <button type="button" id="moveLater" title="Move selected pages one place later (Alt/&#8997;+&rarr; on a focused page)" disabled>Move later</button>
+        <button type="button" id="moveFirst" title="Move selected pages to the start" disabled>Move to start</button>
+        <button type="button" id="moveLast" title="Move selected pages to the end" disabled>Move to end</button>
+        <span class="sep"></span>
         <button type="button" id="rotL" title="Rotate selected pages left (Shift+R)" disabled>Rotate left</button>
         <button type="button" id="rotR" title="Rotate selected pages right (R)" disabled>Rotate right</button>
         <button type="button" id="delBtn" title="Delete selected pages (Delete)" disabled>Delete</button>
-        <button type="button" id="moveFirst" title="Move selected pages to the start" disabled>Move to start</button>
-        <button type="button" id="moveEarlier" title="Move selected pages one place earlier (Alt/&#8997;+&larr; on a focused page)" disabled>Move earlier</button>
-        <button type="button" id="moveLater" title="Move selected pages one place later (Alt/&#8997;+&rarr; on a focused page)" disabled>Move later</button>
-        <button type="button" id="moveLast" title="Move selected pages to the end" disabled>Move to end</button>
         <span class="sep"></span>
         <button type="button" id="selAll" title="Select all pages (Ctrl/&#8984;+A)" disabled>Select all</button>
         <button type="button" id="undoBtn" title="Undo (Ctrl/&#8984;+Z)" disabled>Undo</button>
-        <span class="count" id="count"></span>
+        <span class="count" id="count"><span class="full"></span><span class="short" aria-hidden="true"></span></span>
       </div>
       <input type="file" id="file" accept=".pdf,application/pdf,image/*,.heic,.heif" multiple hidden>
       <ul class="notices" id="notices"></ul>
@@ -770,14 +783,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   var cards = new Map();   // page id -> card element
 
   var toastTimer;
-  function toast(text) {
+  function toast(text, ms) {
     var t = $('toast');
     t.textContent = text;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2200);
   }
-  function setStatus(text) { $('status').textContent = text || ''; }
+  // The status line sits above the pages; while it says something, the toolbar's page count
+  // (which stays on screen on phones) says it too.
+  var statusText = '';
+  function setStatus(text) {
+    statusText = text || '';
+    $('status').textContent = statusText;
+    updateCount();
+  }
+  // Notices sit above the pages too, so each one is also shown as a toast, in case the list
+  // is scrolled far down.
   function notice(text) {
     var li = document.createElement('li');
     li.textContent = text;
@@ -786,6 +808,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     b.onclick = function () { li.remove(); };
     li.appendChild(b);
     $('notices').appendChild(li);
+    if ($('notices').getBoundingClientRect().top < 0) toast(text, 6000);
+  }
+  function updateCount() {
+    var n = pages.length, nSel = 0;
+    pages.forEach(function (p) { if (p.selected) nSel++; });
+    var full = statusText || (n ? n + (n === 1 ? ' page' : ' pages') + (nSel ? ' · ' + nSel + ' selected' : '') : '');
+    var c = $('count');
+    c.querySelector('.full').textContent = full;
+    c.querySelector('.short').textContent = statusText ? 'Reading…' : n ? (nSel ? nSel + ' of ' + n : String(n)) : '';
+    c.title = full;
   }
   function download(bytes, name, type) {
     var url = URL.createObjectURL(new Blob([bytes], { type: type }));
@@ -966,6 +998,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     var files = Array.prototype.slice.call(list);
     if (!files.length) return;
     adding = adding.then(async function () {
+      var before = new Set(pages.map(function (p) { return p.id; }));
       for (var i = 0; i < files.length; i++) {
         setStatus('Reading ' + files[i].name + '…');
         try {
@@ -975,6 +1008,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         render();
       }
       setStatus('');
+      // Bring the first new page into view if it landed off screen (e.g. added while the
+      // list was scrolled far down).
+      var added = pages.filter(function (p) { return !before.has(p.id); });
+      if (added.length && before.size) revealPages(added);
     });
   }
 
@@ -1103,7 +1140,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
 
     var nSel = selected().length, n = pages.length;
     $('empty').hidden = n > 0;
-    $('count').textContent = n ? n + (n === 1 ? ' page' : ' pages') + (nSel ? ' · ' + nSel + ' selected' : '') : '';
+    updateCount();
     ['rotL', 'rotR', 'delBtn'].forEach(function (id) { $(id).disabled = !nSel; });
     // Move buttons are only enabled when they would change the order.
     var sel = selected(), selIds = sel.map(function (p) { return p.id; }), allIds = ids();
@@ -1111,7 +1148,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     $('moveLast').disabled = !nSel || !PdfCore.moveIdsBefore(allIds, selIds, null);
     $('moveEarlier').disabled = !nSel || !shiftOrder(sel, -1);
     $('moveLater').disabled = !nSel || !shiftOrder(sel, 1);
-    $('toolbar').classList.toggle('has-sel', nSel > 0);
     $('selAll').disabled = !n;
     $('undoBtn').disabled = !undoStack.length;
     $('saveAll').disabled = busy || !n;
@@ -1430,17 +1466,37 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     dragIds = null;
   });
   function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') !== -1; }
+  // Where the visible part of the page starts: below the toolbar while it's stuck at the top
+  // (phones and small tablets), else the top of the window.
+  function toolbarBottom() {
+    var tb = $('toolbar'), r = tb.getBoundingClientRect();
+    return getComputedStyle(tb).position === 'sticky' && r.top <= 1 && window.scrollY > 0 ? r.bottom : 0;
+  }
+  // Square top corners and a shadow while the toolbar is stuck.
+  var stuckRaf = 0;
+  window.addEventListener('scroll', function () {
+    if (stuckRaf) return;
+    stuckRaf = requestAnimationFrame(function () { stuckRaf = 0; $('toolbar').classList.toggle('stuck', toolbarBottom() > 0); });
+  }, { passive: true });
   // The card nearest the pointer, and which side of it the pages would go. Used everywhere in
   // the workspace, so a drop in the gap between cards lands where the insert line shows.
   // First the row nearest the pointer vertically, then the nearest card in that row, so a drop
   // past the end of a short last row goes after its last card.
+  // Cards hidden behind the toolbar (stuck at the top on phones) are left out: the insert line
+  // must be where it can be seen.
   function nearestCard(x, y) {
-    var list = [], rowDy = Infinity;
+    var list = [], rowDy = Infinity, top = toolbarBottom();
     cards.forEach(function (c) {
       var r = c.getBoundingClientRect();
-      var dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
-      list.push({ c: c, r: r, dy: dy });
-      if (dy < rowDy) rowDy = dy;
+      list.push({ c: c, r: r });
+    });
+    if (top > 0) {
+      var visible = list.filter(function (o) { return o.r.bottom > top + 8; });
+      if (visible.length) list = visible;
+    }
+    list.forEach(function (o) {
+      o.dy = y < o.r.top ? o.r.top - y : y > o.r.bottom ? y - o.r.bottom : 0;
+      if (o.dy < rowDy) rowDy = o.dy;
     });
     var best = null, bestDx = Infinity;
     list.forEach(function (o) {
@@ -1507,6 +1563,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     cards.forEach(function (c) { c.classList.remove('dragging'); });
     clearDrop();
     // Lifting the finger without having moved it is "never mind", not a drop.
+    // A press that only selected a page, lifted in place, is just a selection: no message.
+    if (drop && !t.moved && t.selectedIt) { announce(''); return; }
     if (!drop || !t.moved) { announce('Move cancelled.'); return; }
     if (!dropAt(nearestCard(t.x, t.y), t.ids)) announce(t.ids.length === 1 ? 'Page not moved.' : 'Pages not moved.');
   }
@@ -1543,6 +1601,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   function startTouchDrag() {
     var t = touch, p = pageById(+t.card.dataset.id);
     if (!p) { endTouch(false); return; }
+    t.selectedIt = !p.selected;   // the press selected this page (so lifting in place just selects)
     if (!p.selected) { selectOnly(p); anchor = p.id; render(); }
     t.dragging = true;
     t.moved = false;
@@ -1563,8 +1622,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       var dt = t.last && ts ? Math.min(50, ts - t.last) : 0;
       t.last = ts || 0;
       if (t.moved && dt) {
-        var h = window.innerHeight, ez = edgeZone();
-        var depth = t.y < ez ? -(ez - t.y) / ez : t.y > h - ez ? (t.y - (h - ez)) / ez : 0;
+        // The top zone starts below the toolbar while it's stuck there, so it can be reached.
+        var h = window.innerHeight, ez = edgeZone(), top = toolbarBottom();
+        var depth = t.y < top + ez ? -(top + ez - t.y) / ez : t.y > h - ez ? (t.y - (h - ez)) / ez : 0;
         if (depth) {
           depth = Math.max(-1, Math.min(1, depth));
           window.scrollBy(0, Math.round(depth * 1200 * dt / 1000));   // up to 1200 px/s at the very edge

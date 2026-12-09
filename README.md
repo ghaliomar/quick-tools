@@ -99,10 +99,12 @@ they stay in the browser.
   place earlier or later (<kbd>Alt/⌥+←</kbd> / <kbd>→</kbd> on a focused page;
   <kbd>↑</kbd> / <kbd>↓</kbd> move by a row). Separate selected runs each step
   past their neighbour and keep their order. On touch screens, press and hold a
-  page (or the selection) for a moment to pick it up, then drag it; holding
-  near the top or bottom edge scrolls, and a quick swipe still scrolls as usual.
-  Screen readers hear where moved pages ended up. Each page also has its own
-  rotate and delete buttons. *Undo* (<kbd>Ctrl/⌘+Z</kbd>) steps back through
+  page (or the selection) for a moment to pick it up, then drag it; moving the
+  finger into the top or bottom edge of the screen scrolls, lifting it without
+  moving cancels, and a quick swipe still scrolls as usual. On phones and small
+  tablets the page toolbar stays at the top of the screen. Screen readers hear
+  where moved pages ended up. Each page also has its own rotate and delete
+  buttons (on small touch screens, on the selected page). *Undo* (<kbd>Ctrl/⌘+Z</kbd>) steps back through
   every change; removing a file's chip removes its pages.
 - **Save** everything as one PDF, or only the selected pages.
 - **Split** into one file per page, every N pages, or ranges such as
