@@ -113,27 +113,40 @@ they stay in the browser.
     maximum length, comb and password fields included), check boxes, radio
     buttons, drop-downs (editable ones too) and list boxes (multi-select too).
     Read-only fields are shown locked and required ones marked; a field list
-    in the side panel names each field (by its tooltip when it has one) and
-    jumps to it. Values are written into the form with fresh appearances, or
-    flattened into the page on request. Text the standard PDF fonts can't
-    show (Greek, Chinese, symbols…) is saved as a picture of the text in the
-    field, with a note saying so. Forms that also carry an XFA (Adobe
-    LiveCycle) version have it removed on saving, so readers show the values;
-    dynamic XFA-only forms are recognized and explained, since only Adobe
-    software can display them.
+    in the side panel names each field (by its tooltip when it has one), gives
+    its page and jumps to it. Choices show their display names and save their
+    export values. Text fields get fresh appearances in the field's own font
+    when it can show the text (Helvetica otherwise); check boxes and radio
+    buttons keep the form's own look, and fields sharing a name are all
+    updated. Password fields save only asterisks, never the password. On
+    request the form is flattened into the page (hidden fields stay hidden,
+    buttons and existing signatures keep their look). Text the standard PDF
+    fonts can't show (Greek, Chinese, symbols…) is saved as a picture of the
+    text in the field, with a note saying so. Forms that also carry an XFA
+    (Adobe LiveCycle) version have it removed on saving, so readers show the
+    values; dynamic XFA-only forms are recognized and explained, since only
+    Adobe software can display them. Saving a PDF that already carries a
+    digital signature invalidates it (you're warned), and Adobe Reader
+    extensions, which any change breaks, are removed with a note.
   - *Signatures.* Draw one with a mouse, pen or finger (smoothed, with undo),
     type your name in a handwriting font from your system, or use an image
     (a paper-white background can be made transparent). Drag it onto a page,
-    or press *Sign here* on a signature field; move it by dragging or with the
-    arrow keys, resize it from the corners or with <kbd>+</kbd> / <kbd>−</kbd>
-    (proportions kept), and place as many as needed. The page says plainly
+    press *Sign here* on a signature field, or use *Add signature* to place it
+    on the page chosen in the toolbar; move it by dragging or with the arrow
+    keys, to another page with <kbd>Page Up</kbd> / <kbd>Page Down</kbd>,
+    resize it from the corners or with <kbd>+</kbd> / <kbd>−</kbd>
+    (proportions kept), and place as many as needed. Form fields under a
+    signature or text are flattened so they can't cover it. The page says plainly
     that this is a picture of a signature, not a cryptographic digital
     signature.
   - *Text*, such as a name or today's date in your locale's format, in any
     size and color. It's real text (Helvetica) when the standard fonts can
     show it, and a picture otherwise.
-  - Positions are exact on rotated pages and on pages whose visible area
-    (CropBox) doesn't start at the corner. Nothing typed, drawn or uploaded is
+  - Zoom in and out or fit pages to the width; on small screens the toolbar
+    stays at the top and pages keep a readable minimum size.
+  - Positions are exact on rotated pages, on pages whose visible area
+    (CropBox) doesn't start at the corner and on pages whose drawing
+    instructions leave the graphics state changed. Nothing typed, drawn or uploaded is
     stored; only the typed-signature style and ink color are remembered, under
     `quick-tools:pdf:sign`.
   - *Limits.* Encrypted PDFs (even ones that open without a password but

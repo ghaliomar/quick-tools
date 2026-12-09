@@ -152,8 +152,9 @@
   .modes { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
   .modes button {
     border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
-    padding: 8px 14px; color: var(--muted); font-size: 0.92rem; margin-bottom: -1px;
+    padding: 8px 14px; color: #5f5f5f; font-size: 0.92rem; margin-bottom: -1px;
   }
+  @media (prefers-color-scheme: dark) { .modes button { color: #b0b0b0; } }
   .modes button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
   .modes button:hover { color: var(--ink); }
 
@@ -163,27 +164,47 @@
   #fillMode .side { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
   @media (max-width: 860px) { #fillMode .side { max-height: none; overflow: visible; } }
   .fviewer { min-height: 320px; padding: 14px; position: relative; overflow-x: auto; }
+  /* The document bar stays in reach while scrolling long documents. */
+  .fbar { position: sticky; top: 0; z-index: 6; }
+  .fdocbits { display: contents; }
+  .zoom { display: inline-flex; gap: 2px; }
+  .zoom button { min-width: 34px; padding: 6px 8px; }
+  .pagepick { font-size: 0.85rem; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+  .pagepick select { padding: 5px 6px; }
+  @media (max-width: 600px) {
+    .fbar { padding: 6px; gap: 5px; border-radius: 0 0 8px 8px; }
+    .fbar .sep, #fCount { display: none; }
+    .fbar button { padding: 6px 8px; font-size: 0.82rem; }
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .fviewer.drag { border-color: var(--accent); border-style: dashed; }
-  .fpages { display: flex; flex-direction: column; align-items: center; gap: 24px; padding-top: 18px; }
-  .fpage { position: relative; background: var(--sheet); box-shadow: 0 1px 6px rgba(0,0,0,0.25); flex: none; }
+  .fpages { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding-top: 18px; }
+  .fpage { position: relative; background: var(--sheet); box-shadow: 0 1px 6px rgba(0,0,0,0.25); flex: none; margin: 0 auto; }
   .fpage canvas.fcanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .fpage .flayer { position: absolute; inset: 0; }
   .fpage .fpnum { position: absolute; left: -2px; top: -20px; font-size: 0.72rem; color: var(--muted); }
   .fpage.droptarget { outline: 2px dashed var(--accent); outline-offset: 3px; }
   .fpage .fw { position: absolute; margin: 0; padding: 0 2px; border: 1px solid rgba(58,95,205,0.45); border-radius: 2px;
-        background: rgba(214,226,255,0.72); color: #111; font-family: Helvetica, Arial, sans-serif; box-sizing: border-box; min-width: 0; }
+        background: rgba(214,226,255,0.72); color: #111; font-family: Helvetica, Arial, sans-serif; box-sizing: border-box; min-width: 0; font-size: var(--fs, 12px); }
   /* Fields sit on the (always light) paper, so they keep light colors in dark mode too. */
   .fpage .fw:focus { outline: 2px solid #3a5fcd; outline-offset: 0; background: rgba(214,226,255,0.95); box-shadow: none; }
   /* pdf.js still paints read-only fields, so their boxes are opaque to avoid showing it twice. */
-  .fpage .fw[disabled] { background: #ececec; border-color: rgba(0,0,0,0.15); color: #333; opacity: 1; }
+  .fpage .fw.ro { background: #ececec; border-color: rgba(0,0,0,0.15); color: #333; }
   .fpage .fw.req { border-color: rgba(192,57,43,0.75); }
+  .fpage .reqmark { position: absolute; transform: translate(-45%, -55%); color: #b0261a; font: 700 13px/1 system-ui, sans-serif; pointer-events: none; }
+  /* Phones zoom the page into inputs with text under 16 px. */
+  .fpage .fw.touchfocus:focus { font-size: max(16px, var(--fs, 12px)); }
+  @media (pointer: coarse) { .fpage .fw:focus { font-size: max(16px, var(--fs, 12px)); } }
+  .fbox { position: absolute; display: flex; align-items: center; justify-content: center; margin: 0; cursor: pointer; }
+  .fbox input.fw { position: static; flex: none; }
+  .fbox input.fw.ro { background: none; }
   textarea.fw { resize: none; line-height: 1.2; padding-top: 1px; }
   input.fw[type=checkbox], input.fw[type=radio] { appearance: auto; -webkit-appearance: auto; accent-color: #3a5fcd; background: none; border: 0; }
   select.fw { padding: 0 1px; }
   .fw.comb { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
   .fsig { position: absolute; border: 1.5px dashed rgba(58,95,205,0.8); background: rgba(214,226,255,0.35); display: flex; align-items: center; justify-content: center; }
   .fsig button { font-size: 0.72rem; padding: 2px 6px; background: #fff; color: #3a5fcd; border-color: #3a5fcd; }
-  .place { position: absolute; cursor: move; touch-action: none; outline: 1px dashed transparent; }
+  .place { position: absolute; cursor: move; touch-action: none; outline: 1px dashed transparent; z-index: 2; }
   .place:hover, .place.sel, .place:focus { outline: 1px dashed #3a5fcd; }
   .place:focus { outline-width: 2px; outline-style: solid; }
   .place img, .place canvas { width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; -webkit-user-select: none; }
@@ -197,6 +218,13 @@
                 background: #fff; color: #c0392b; border: 1px solid #c0392b; font-size: 0.9rem; line-height: 1; }
   .place.sel .del, .place:focus .del { display: block; }
   @media (hover: none) { .place .hdl { width: 20px; height: 20px; } .place .hdl.nw, .place .hdl.sw { left: -10px; } .place .hdl.ne, .place .hdl.se { right: -10px; } .place .hdl.nw, .place .hdl.ne { top: -10px; } .place .hdl.sw, .place .hdl.se { bottom: -10px; } }
+  @media (pointer: coarse) {
+    .modes button, .stabs button, .zoom button, .fbar button, .fbar select { min-height: 44px; }
+    .zoom button { min-width: 44px; }
+    .place .hdl::before, .place .del::before { content: ""; position: absolute; inset: -12px; }
+    .place .del { width: 26px; height: 26px; top: -36px; }
+    .flist button { min-height: 44px; }
+  }
   .ghost { position: fixed; z-index: 20; pointer-events: none; opacity: 0.85; }
   .ghost img, .ghost canvas { width: 100%; height: 100%; display: block; }
 
@@ -217,7 +245,7 @@
            display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; overflow: hidden; }
   .sprev.empty-prev { cursor: default; color: #888; font-size: 0.8rem; }
   .sprev img { max-width: 92%; max-height: 62px; pointer-events: none; }
-  .sigwarn { border-left: 3px solid var(--warn); padding-left: 8px; }
+  .sigwarn { border-left: 3px solid var(--warn); padding-left: 8px; color: var(--ink); font-weight: 500; }
   #tColor { width: 38px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: none; }
 </style>
 </head>
@@ -306,12 +334,24 @@
   <!-- Fill & sign: one PDF at a time, saved whole (form, links and pages kept). -->
   <div class="layout" id="fillMode" role="tabpanel" aria-labelledby="tabFill" hidden>
     <div>
-      <div class="panel toolbar" role="toolbar" aria-label="Document">
+      <div class="panel toolbar fbar" role="toolbar" aria-label="Document">
         <button type="button" class="primary" id="fOpen">Open a PDF</button>
+        <span class="fdocbits" id="fDocBits" hidden>
+          <span class="sep"></span>
+          <span class="zoom" role="group" aria-label="Zoom">
+            <button type="button" id="fZoomOut" aria-label="Zoom out" title="Zoom out">&minus;</button>
+            <button type="button" id="fZoomFit" title="Fit pages to the width">Fit</button>
+            <button type="button" id="fZoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+          </span>
+          <label class="pagepick">Page <select id="fPagePick" aria-label="Page to place signatures and text on (follows the page in view)"></select></label>
+          <button type="button" id="fAddSig" title="Place your signature on the chosen page">Add signature</button>
+          <button type="button" id="fAddText" title="Place the text from the Text panel on the chosen page">Add text</button>
+        </span>
         <span class="count" id="fCount"></span>
       </div>
       <input type="file" id="fFile" accept=".pdf,application/pdf" hidden>
-      <ul class="notices" id="fNotices"></ul>
+      <div class="sr" id="fLive" aria-live="polite"></div>
+      <ul class="notices" id="fNotices" aria-live="assertive"></ul>
       <p class="status" id="fStatus" aria-live="polite"></p>
       <div class="panel fviewer" id="fViewer">
         <div class="empty" id="fEmpty">
@@ -372,7 +412,7 @@
           <span class="spacer"></span>
           <button type="button" class="primary" id="tPlace">Place text</button>
         </div>
-        <p class="hint">Drag placed items to move them; the corner handles resize. Selected items also move with the arrow keys (<kbd>Shift</kbd> for bigger steps), resize with <kbd>+</kbd> / <kbd>&minus;</kbd> and go with <kbd>Delete</kbd>.</p>
+        <p class="hint">Drag placed items to move them; the corner handles resize. Selected items also move with the arrow keys (<kbd>Shift</kbd> for bigger steps), resize with <kbd>+</kbd> / <kbd>&minus;</kbd>, change page with <kbd>Page Up</kbd> / <kbd>Page Down</kbd> and go with <kbd>Delete</kbd>.</p>
       </section>
 
       <section class="panel" id="fSavePanel" hidden>
@@ -830,7 +870,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // The visible area of a page as pdf.js shows it: the CropBox clipped to the MediaBox.
   function pageView(page) {
     function norm(b) { return [Math.min(b.x, b.x + b.width), Math.min(b.y, b.y + b.height), Math.max(b.x, b.x + b.width), Math.max(b.y, b.y + b.height)]; }
-    var mb = norm(page.getMediaBox()), cb;
+    var mb, cb;
+    try { mb = norm(page.getMediaBox()); } catch (e) { mb = [0, 0, 612, 792]; }   // none: Letter, as pdf.js does
     try { cb = norm(page.getCropBox()); } catch (e) { cb = mb; }
     var v = [Math.max(cb[0], mb[0]), Math.max(cb[1], mb[1]), Math.min(cb[2], mb[2]), Math.min(cb[3], mb[3])];
     return v[2] > v[0] && v[3] > v[1] ? v : mb;
@@ -889,17 +930,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // A point that appears at (vx, vy) in the view, and the text angle there.
   function viewPointToPdf(m, vx, vy) { return apply(invert(m), vx, vy); }
 
-  // Characters the 14 standard PDF fonts (WinAnsi encoding) can show.
-  var WINANSI_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+  // ---------- text ----------
+
+  // Text pdf-lib's standard fonts can encode (WinAnsi as pdf-lib implements it: 0x20-0x7E,
+  // 0xA0-0xFF and these). Line breaks are allowed (multi-line text is drawn line by line);
+  // tabs and other control characters aren't.
+  var STD_EXTRA = '–—‘’‚“”„†‡•…‰‹›€™';
   function isWinAnsi(text) {
     for (var i = 0; i < text.length; i++) {
       var c = text.charCodeAt(i);
-      if (c === 9 || c === 10 || c === 13) continue;
+      if (c === 10) continue;
       if ((c >= 0x20 && c <= 0x7e) || (c >= 0xa0 && c <= 0xff)) continue;
-      if (WINANSI_EXTRA.indexOf(text[i]) !== -1) continue;
+      if (STD_EXTRA.indexOf(text[i]) !== -1) continue;
       return false;
     }
     return true;
+  }
+  // What a field can hold: single-line fields get no tabs or line breaks; multi-line ones keep
+  // line breaks (as \n) but no tabs.
+  function normalizeText(s, multiline) {
+    s = String(s == null ? '' : s).replace(/\r\n?/g, '\n');
+    return multiline ? s.replace(/\t/g, '    ') : s.replace(/[\t\n]+/g, ' ');
   }
 
   // 'none', 'hybrid' (XFA plus a normal AcroForm, which can be filled once the XFA is removed)
@@ -943,182 +994,579 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     }).join(' ');
   }
 
-  // The form as a plain model: [{ name, label, type, value, options, readOnly, required, multiline,
-  // password, comb, maxLength, editable, multiSelect, widgets: [{ page, rect, option }] }].
+  // Font size the page and the saved appearance both use when the field says "auto" (0).
+  function autoFontSize(h, multiline) {
+    return multiline ? Math.max(4, Math.min(10, h * 0.6)) : Math.max(4, Math.min(14, h * 0.62));
+  }
+
+  // ---------- reading the form ----------
+
+  var FF = { readOnly: 1, required: 2, multiline: 4096, password: 8192, radio: 32768, push: 65536, combo: 131072,
+             edit: 262144, multiSelect: 2097152, comb: 16777216, unison: 33554432 };
+
+  function helpers(PDFLib, doc) {
+    var N = PDFLib.PDFName, ctx = doc.context;
+    var H = {
+      N: N, ctx: ctx,
+      L: function (v) { return v instanceof PDFLib.PDFRef ? ctx.lookup(v) : v; },
+      str: function (v) {
+        v = H.L(v);
+        if (v instanceof PDFLib.PDFString || v instanceof PDFLib.PDFHexString || v instanceof PDFLib.PDFName) return v.decodeText();
+        return null;
+      },
+      num: function (v, d) { v = H.L(v); return v instanceof PDFLib.PDFNumber ? v.asNumber() : d; },
+      isDict: function (v) { return v instanceof PDFLib.PDFDict; },
+      dictOf: function (v) { v = H.L(v); return v instanceof PDFLib.PDFStream ? v.dict : v; },
+      inherit: function (d, key) {
+        for (var k = 0; d instanceof PDFLib.PDFDict && k < 32; k++) {
+          var v = d.get(N.of(key));
+          if (v !== undefined) return H.L(v);
+          d = H.L(d.get(N.of('Parent')));
+        }
+        return undefined;
+      }
+    };
+    return H;
+  }
+
+  // The normal appearance a widget shows now: the stream itself, or for check boxes and radio
+  // buttons the one named by /AS. Returns { stream, ref } or null.
+  function currentAppearance(PDFLib, H, w) {
+    var ap = H.L(w.get(H.N.of('AP')));
+    if (!H.isDict(ap)) return null;
+    var nRaw = ap.get(H.N.of('N')), n = H.L(nRaw);
+    if (n instanceof PDFLib.PDFStream) return { stream: n, ref: nRaw };
+    if (!H.isDict(n)) return null;
+    var as = H.L(w.get(H.N.of('AS')));
+    if (!(as instanceof PDFLib.PDFName)) return null;
+    var sRaw = n.get(as), s = H.L(sRaw);
+    return s instanceof PDFLib.PDFStream ? { stream: s, ref: sRaw } : null;
+  }
+
+  function onState(PDFLib, H, w) {
+    var ap = H.L(w.get(H.N.of('AP'))), n = H.isDict(ap) ? H.L(ap.get(H.N.of('N'))) : null;
+    if (H.isDict(n)) {
+      var keys = n.keys().map(function (k) { return k.decodeText(); }).filter(function (k) { return k !== 'Off'; });
+      if (keys.length) return keys[0];
+    }
+    var as = H.str(w.get(H.N.of('AS')));
+    return as && as !== 'Off' ? as : 'Yes';
+  }
+
+  function parseDA(s) {
+    var da = { font: 'Helv', size: 0, color: '0 g' };
+    if (!s) return da;
+    var m = /\/([^\s\/\[\]()<>]+)\s+([-+.\d]+)\s+Tf/.exec(s);
+    if (m) { da.font = m[1]; da.size = Math.max(0, parseFloat(m[2]) || 0); }
+    var c = /((?:[-+.\d]+\s+){0,3}[-+.\d]+)\s+(g|rg|k)(?![A-Za-z])/.exec(s.replace(/\/[^\s]+\s+[-+.\d]+\s+Tf/, ''));
+    if (c) da.color = c[1] + ' ' + c[2];
+    return da;
+  }
+
+  // The form as a plain model, found through the widgets on the pages (so widgets missing from
+  // /Fields count, and fields with no widget on any page don't). Fields that share a fully
+  // qualified name are one field, as the PDF specification says.
+  // { fields: [{ name, label, type, value, options: [{ value, label }], readOnly, required,
+  //   multiline, password, comb, maxLength, editable, multiSelect, da, align, signed,
+  //   widgets: [{ page, rect, hidden, rotate, state, label }], _terms, _widgets }], acro, signed }
   // Types: text, checkbox, radio, dropdown, listbox, signature, button, unknown.
-  function readFields(PDFLib, doc) {
-    var form;
-    try { form = doc.getForm(); } catch (e) { return []; }
-    var N = PDFLib.PDFName, pages = doc.getPages(), out = [];
-    form.getFields().forEach(function (fld) {
-      var f = { name: fld.getName(), type: 'unknown', value: null, options: null, readOnly: false, required: false };
-      try { f.readOnly = fld.isReadOnly(); f.required = fld.isRequired(); } catch (e) {}
-      var tu = fld.acroField.dict.lookup(N.of('TU'));
-      f.label = tu && tu.decodeText && tu.decodeText().trim() ? tu.decodeText().trim() : readableName(f.name);
-      try {
-        if (fld instanceof PDFLib.PDFTextField) {
-          f.type = 'text'; f.value = fld.getText() || '';
-          f.multiline = fld.isMultiline(); f.password = fld.isPassword(); f.comb = fld.isCombed();
-          f.maxLength = fld.getMaxLength();
-        } else if (fld instanceof PDFLib.PDFCheckBox) { f.type = 'checkbox'; f.value = fld.isChecked(); }
-        else if (fld instanceof PDFLib.PDFRadioGroup) { f.type = 'radio'; f.options = fld.getOptions(); f.value = fld.getSelected() || null; }
-        else if (fld instanceof PDFLib.PDFDropdown) { f.type = 'dropdown'; f.options = fld.getOptions(); f.value = fld.getSelected(); f.editable = fld.isEditable(); f.multiSelect = fld.isMultiselect(); }
-        else if (fld instanceof PDFLib.PDFOptionList) { f.type = 'listbox'; f.options = fld.getOptions(); f.value = fld.getSelected(); f.multiSelect = fld.isMultiselect(); }
-        else if (fld instanceof PDFLib.PDFSignature) f.type = 'signature';
-        else if (fld instanceof PDFLib.PDFButton) f.type = 'button';
-      } catch (e) { f.type = 'unknown'; f.error = String(e && e.message || e); }
-      f.widgets = [];
-      fld.acroField.getWidgets().forEach(function (w, i) {
-        var flags = w.dict.lookup(N.of('F'));
-        if (flags instanceof PDFLib.PDFNumber && (flags.asNumber() & 2)) return;   // hidden
-        var pi = -1;
-        try { pi = pages.indexOf(form.findWidgetPage(w)); } catch (e) { pi = -1; }
-        if (pi < 0) return;
-        var r = w.getRectangle();
-        f.widgets.push({ page: pi, rect: [r.x, r.y, r.x + r.width, r.y + r.height], option: f.type === 'radio' && f.options ? f.options[i] : null });
+  function readForm(PDFLib, doc) {
+    var H = helpers(PDFLib, doc), N = H.N;
+    var acro = H.L(doc.catalog.get(N.of('AcroForm')));
+    if (!H.isDict(acro)) acro = null;
+    var acroDA = acro ? H.str(acro.get(N.of('DA'))) : null, acroQ = acro ? H.num(acro.get(N.of('Q')), 0) : 0;
+    var byName = new Map(), out = [];
+
+    function newField(term, name) {
+      var ff = H.num(H.inherit(term, 'Ff'), 0), ft = H.inherit(term, 'FT');
+      ft = ft instanceof PDFLib.PDFName ? ft.decodeText() : null;
+      var tu = H.str(term.get(N.of('TU')));
+      var f = {
+        name: name, label: tu && tu.trim() ? tu.trim() : readableName(name), type: 'unknown', value: null, options: null,
+        readOnly: !!(ff & FF.readOnly), required: !!(ff & FF.required), multiline: false, password: false, comb: false,
+        maxLength: null, editable: false, multiSelect: false, signed: false,
+        da: parseDA(H.str(H.inherit(term, 'DA')) || acroDA), align: H.num(H.inherit(term, 'Q'), acroQ),
+        widgets: [], _terms: [], _widgets: []
+      };
+      var v = H.inherit(term, 'V');
+      if (ft === 'Tx') {
+        f.type = 'text';
+        f.multiline = !!(ff & FF.multiline); f.password = !!(ff & FF.password);
+        var ml = H.num(H.inherit(term, 'MaxLen'), null);
+        f.maxLength = ml != null && ml >= 0 ? ml : null;
+        f.comb = !!(ff & FF.comb) && f.maxLength > 0 && !f.multiline && !f.password;
+        f.value = (H.str(v) || '').replace(/\r\n?/g, '\n');   // PDF line breaks are often \r
+      } else if (ft === 'Btn') {
+        f.type = ff & FF.push ? 'button' : ff & FF.radio ? 'radio' : 'checkbox';
+        var s = v instanceof PDFLib.PDFName ? v.decodeText() : null;
+        f.value = s && s !== 'Off' ? s : null;
+        f.unison = !!(ff & FF.unison);
+      } else if (ft === 'Ch') {
+        f.type = ff & FF.combo ? 'dropdown' : 'listbox';
+        f.editable = f.type === 'dropdown' && !!(ff & FF.edit);
+        f.multiSelect = !!(ff & FF.multiSelect);
+        var opt = H.inherit(term, 'Opt');
+        f.options = [];
+        if (opt instanceof PDFLib.PDFArray) {
+          for (var i = 0; i < opt.size(); i++) {
+            var o = H.L(opt.get(i));
+            if (o instanceof PDFLib.PDFArray && o.size() >= 2) f.options.push({ value: H.str(o.get(0)) || '', label: H.str(o.get(1)) || '' });
+            else { var t = H.str(o); if (t != null) f.options.push({ value: t, label: t }); }
+          }
+        }
+        if (v instanceof PDFLib.PDFArray) { f.value = []; for (var j = 0; j < v.size(); j++) { var x = H.str(v.get(j)); if (x != null) f.value.push(x); } }
+        else { var one = H.str(v); f.value = one != null && one !== '' ? [one] : []; }
+      } else if (ft === 'Sig') {
+        f.type = 'signature';
+        f.signed = H.isDict(v);
+      }
+      return f;
+    }
+
+    doc.getPages().forEach(function (page, pi) {
+      var annots;
+      try { annots = H.L(page.node.get(N.of('Annots'))); } catch (e) { annots = null; }
+      if (!(annots instanceof PDFLib.PDFArray)) return;
+      for (var i = 0; i < annots.size(); i++) {
+        var w = H.L(annots.get(i));
+        if (!H.isDict(w) || H.L(w.get(N.of('Subtype'))) !== N.of('Widget')) continue;
+        // The field: the widget itself when it has a name, else the parent it belongs to.
+        var term = w, par = H.L(w.get(N.of('Parent')));
+        if (!w.get(N.of('T')) && H.isDict(par)) term = par;
+        var parts = [], d = term;
+        for (var k = 0; H.isDict(d) && k < 32; k++) {
+          var t = H.str(d.get(N.of('T')));
+          if (t != null) parts.unshift(t);
+          d = H.L(d.get(N.of('Parent')));
+        }
+        var name = parts.join('.');
+        var f = byName.get(name);
+        if (!f) { f = newField(term, name); byName.set(name, f); out.push(f); }
+        if (f._terms.indexOf(term) === -1) f._terms.push(term);
+        if (f._widgets.indexOf(w) !== -1) continue;
+        var flags = H.num(w.get(N.of('F')), 0), rect = H.L(w.get(N.of('Rect'))), r = [0, 0, 0, 0];
+        if (rect instanceof PDFLib.PDFArray && rect.size() >= 4) {
+          var a = [0, 1, 2, 3].map(function (j) { return H.num(rect.get(j), 0); });
+          r = [Math.min(a[0], a[2]), Math.min(a[1], a[3]), Math.max(a[0], a[2]), Math.max(a[1], a[3])];
+        }
+        var mk = H.L(w.get(N.of('MK'))), rot = H.isDict(mk) ? H.num(mk.get(N.of('R')), 0) : 0;
+        rot = ((Math.round(rot / 90) * 90) % 360 + 360) % 360;
+        var wi = { page: pi, rect: r, hidden: !!(flags & 2) || !!(flags & 32), rotate: rot, state: null, label: null };
+        if (f.type === 'checkbox' || f.type === 'radio') {
+          wi.state = onState(PDFLib, H, w);
+          // Acrobat names the states of duplicate choices by index into /Opt.
+          var opt2 = H.inherit(term, 'Opt'), idx = /^\d+$/.test(wi.state) ? +wi.state : -1;
+          wi.label = opt2 instanceof PDFLib.PDFArray && idx >= 0 && idx < opt2.size() ? (H.str(opt2.get(idx)) || wi.state) : optionLabel(wi.state);
+        }
+        f.widgets.push(wi);
+        f._widgets.push(w);
+      }
+    });
+    out.forEach(function (f) {
+      if (f.type === 'checkbox' || f.type === 'radio') {
+        var seen = new Set();
+        f.options = [];
+        f.widgets.forEach(function (w) { if (!seen.has(w.state)) { seen.add(w.state); f.options.push({ value: w.state, label: w.label }); } });
+        if (f.value != null && !seen.has(f.value)) f.value = null;   // a /V no widget can show
+      }
+    });
+    return { fields: out, acro: acro, signed: out.some(function (f) { return f.signed; }) };
+  }
+  function readFields(PDFLib, doc) { return readForm(PDFLib, doc).fields; }
+
+  // ---------- appearances ----------
+
+  var ROT_MATRIX = { 0: function () { return [1, 0, 0, 1, 0, 0]; }, 90: function (W) { return [0, 1, -1, 0, W, 0]; },
+                     180: function (W, H) { return [-1, 0, 0, -1, W, H]; }, 270: function (W, H) { return [0, -1, 1, 0, 0, H]; } };
+  var STD_BY_NAME = [[/^(Helvetica|Arial|Helv)(-?Bold)?(-?(Oblique|Italic))?/i, 'Helvetica'], [/^Times|^TiRo/i, 'TimesRoman'], [/^Cour/i, 'Courier']];
+
+  // The font to draw a field's text with: the font its /DA names when /DR has it as a standard
+  // font that can encode the text, else Helvetica, added to /DR. Null if the text can't be
+  // encoded by any standard font (then the text is drawn as a picture).
+  async function fieldFont(PDFLib, doc, H, acro, f, text) {
+    if (!isWinAnsi(text)) return null;
+    var N = H.N;
+    var dr = acro ? H.L(acro.get(N.of('DR'))) : null, fonts = H.isDict(dr) ? H.L(dr.get(N.of('Font'))) : null;
+    var raw = H.isDict(fonts) ? fonts.get(N.of(f.da.font)) : undefined, fd = H.L(raw);
+    if (H.isDict(fd)) {
+      var base = (H.str(fd.get(N.of('BaseFont'))) || '').replace(/^[A-Z]{6}\+/, ''), enc = H.L(fd.get(N.of('Encoding')));
+      var winAnsi = enc === N.of('WinAnsiEncoding') || (H.isDict(enc) && H.L(enc.get(N.of('BaseEncoding'))) === N.of('WinAnsiEncoding') && !enc.get(N.of('Differences')));
+      var asciiOnly = /^[\x20-\x7e\n]*$/.test(text) && !enc;
+      var std = null;
+      STD_BY_NAME.forEach(function (p) {
+        if (!std && p[0].test(base)) {
+          var bold = /bold/i.test(base), ital = /oblique|italic/i.test(base);
+          std = p[1] === 'Helvetica' ? (bold ? (ital ? 'HelveticaBoldOblique' : 'HelveticaBold') : ital ? 'HelveticaOblique' : 'Helvetica')
+            : p[1] === 'Courier' ? (bold ? (ital ? 'CourierBoldOblique' : 'CourierBold') : ital ? 'CourierOblique' : 'Courier')
+            : (bold ? (ital ? 'TimesRomanBoldItalic' : 'TimesRomanBold') : ital ? 'TimesRomanItalic' : 'TimesRoman');
+        }
       });
-      out.push(f);
+      if (std && (winAnsi || asciiOnly) && H.L(fd.get(N.of('Subtype'))) === N.of('Type1')) {
+        return { name: f.da.font, ref: raw, emb: PDFLib.StandardFontEmbedder.for(PDFLib.StandardFonts[std]) };
+      }
+    }
+    if (!doc.__qtHelv) doc.__qtHelv = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+    if (acro) {
+      var drd = H.L(acro.get(N.of('DR')));
+      if (!H.isDict(drd)) { drd = H.ctx.obj({}); acro.set(N.of('DR'), drd); }
+      var fl = H.L(drd.get(N.of('Font')));
+      if (!H.isDict(fl)) { fl = H.ctx.obj({}); drd.set(N.of('Font'), fl); }
+      fl.set(N.of('QTHelv'), doc.__qtHelv.ref);
+    }
+    return { name: 'QTHelv', ref: doc.__qtHelv.ref, emb: PDFLib.StandardFontEmbedder.for(PDFLib.StandardFonts.Helvetica), changesDA: true };
+  }
+
+  function wrapLines(emb, text, size, width) {
+    var out = [];
+    text.split('\n').forEach(function (para) {
+      var line = '';
+      para.split(/( +)/).forEach(function (word) {
+        if (!word) return;
+        var t = line + word;
+        if (line && emb.widthOfTextAtSize(t.replace(/ +$/, ''), size) > width) {
+          out.push(line.replace(/ +$/, ''));
+          line = word.replace(/^ +/, '');
+          while (line && emb.widthOfTextAtSize(line, size) > width && line.length > 1) {   // a word wider than the box
+            var k = line.length - 1;
+            while (k > 1 && emb.widthOfTextAtSize(line.slice(0, k), size) > width) k--;
+            out.push(line.slice(0, k)); line = line.slice(k);
+          }
+        } else line = t;
+      });
+      out.push(line.replace(/ +$/, ''));
     });
     return out;
   }
+  function n4(x) { return String(Math.round(x * 1000) / 1000); }
 
-  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  // A form XObject for a widget: box w x h, turned by /MK /R so it lands upright in the rectangle.
+  function appearanceStream(H, wi, content, resources) {
+    var W = wi.rect[2] - wi.rect[0], Hh = wi.rect[3] - wi.rect[1], turned = wi.rotate % 180 !== 0;
+    var bw = turned ? Hh : W, bh = turned ? W : Hh;
+    var dict = { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, bw, bh], Matrix: ROT_MATRIX[wi.rotate](W, Hh), Resources: resources || {} };
+    return H.ctx.register(H.ctx.flateStream(content, dict));
+  }
+  function boxOf(wi) { var W = wi.rect[2] - wi.rect[0], Hh = wi.rect[3] - wi.rect[1]; return wi.rotate % 180 ? [Hh, W] : [W, Hh]; }
 
-  // Set the values that changed, make appearances, optionally flatten. `values` is
-  // { name: value } (text: string, checkbox: boolean, radio: option or null, dropdown/listbox:
-  // array). opts.textImage(text, width, height, multiline) -> Promise<PNG bytes> draws text the
-  // standard fonts can't encode. Returns { warnings: [] }.
+  // Draw text into a widget box. lines: array of strings (one for single-line fields).
+  function textOps(font, f, lines, bw, bh, size, mode, selected) {
+    var emb = font.emb, ops = ['/Tx BMC', 'q', '1 1 ' + n4(Math.max(0, bw - 2)) + ' ' + n4(Math.max(0, bh - 2)) + ' re W n'];
+    var lh = size * 1.15;
+    if (mode === 'list') {
+      lines.forEach(function (t, i) {
+        var top = bh - 1 - i * lh;
+        if (top - lh < -lh) return;
+        if (selected && selected[i]) ops.push('0.6 0.75 0.85 rg', '1 ' + n4(top - lh) + ' ' + n4(bw - 2) + ' ' + n4(lh) + ' re f');
+        ops.push('BT', '/' + font.name + ' ' + n4(size) + ' Tf', f.da.color, '2 ' + n4(top - size * 0.95) + ' Td', emb.encodeText(t).toString() + ' Tj', 'ET');
+      });
+    } else if (mode === 'comb') {
+      var cell = bw / f.maxLength, chars = Array.from(lines[0] || '');
+      ops.push('BT', '/' + font.name + ' ' + n4(size) + ' Tf', f.da.color);
+      var y = Math.max(2, (bh - size) / 2 + size * 0.22), lastX = 0;
+      chars.forEach(function (ch, i) {
+        var x = i * cell + (cell - emb.widthOfTextAtSize(ch, size)) / 2;
+        ops.push(n4(x - lastX) + ' ' + (i ? '0' : n4(y)) + ' Td', emb.encodeText(ch).toString() + ' Tj');
+        lastX = x;
+      });
+      ops.push('ET');
+    } else {
+      var multi = mode === 'multi';
+      lines.forEach(function (t, i) {
+        var tw = emb.widthOfTextAtSize(t, size);
+        var x = f.align === 1 ? (bw - tw) / 2 : f.align === 2 ? bw - 2 - tw : 2;
+        var y = multi ? bh - 2 - size * 0.9 - i * lh : Math.max(2, (bh - size) / 2 + size * 0.22);
+        if (multi && y < -size) return;
+        ops.push('BT', '/' + font.name + ' ' + n4(size) + ' Tf', f.da.color, n4(x) + ' ' + n4(y) + ' Td', emb.encodeText(t).toString() + ' Tj', 'ET');
+      });
+    }
+    ops.push('Q', 'EMC');
+    return ops.join('\n');
+  }
+
+  async function imageAppearance(PDFLib, doc, H, wi, text, multiline, opts) {
+    var b = boxOf(wi);
+    var png = await opts.textImage(text, b[0], b[1], multiline);
+    var img = await doc.embedPng(png);
+    return appearanceStream(H, wi, 'q ' + n4(b[0]) + ' 0 0 ' + n4(b[1]) + ' 0 0 cm /Im0 Do Q', { XObject: { Im0: img.ref } });
+  }
+
+  // Give each of a field's widgets a fresh normal appearance showing `shown`.
+  async function textAppearances(PDFLib, doc, H, acro, f, shown, mode, opts, selected) {
+    var notes = [];
+    var fontText = mode === 'list' ? shown.join('\n') : shown.join('\n');
+    var font = await fieldFont(PDFLib, doc, H, acro, f, fontText);
+    var size = f.da.size;
+    for (var i = 0; i < f._widgets.length; i++) {
+      var wi = f.widgets[i], w = f._widgets[i], b = boxOf(wi), ref;
+      var sz = size > 0 ? size : autoFontSize(b[1], mode === 'multi' || mode === 'list');
+      if (font) {
+        var lines = mode === 'multi' ? wrapLines(font.emb, shown.join('\n'), sz, b[0] - 4) : shown;
+        ref = appearanceStream(H, wi, textOps(font, f, lines, b[0], b[1], sz, mode, selected), { Font: (function () { var o = {}; o[font.name] = font.ref; return o; })() });
+      } else if (opts.textImage) {
+        ref = await imageAppearance(PDFLib, doc, H, wi, shown.join('\n'), mode === 'multi' || mode === 'list', opts);
+      } else continue;
+      var ap = H.L(w.get(H.N.of('AP')));
+      if (!H.isDict(ap)) { ap = H.ctx.obj({}); w.set(H.N.of('AP'), ap); }
+      ap.set(H.N.of('N'), ref);
+    }
+    if (font && (font.changesDA || (size === 0 && (mode === 'multi' || mode === 'list')))) {
+      // Keep /DA in step with what was drawn, so readers that redraw the field match it.
+      var sz2 = size > 0 ? size : autoFontSize(boxOf(f.widgets[0])[1], true);
+      var da = '/' + font.name + ' ' + n4(size > 0 || !(mode === 'multi' || mode === 'list') ? size : sz2) + ' Tf ' + f.da.color;
+      f._terms.forEach(function (t) { t.set(H.N.of('DA'), PDFLib.PDFString.of(da)); });
+    }
+    if (!font) notes.push('“' + f.label + '” uses characters the standard PDF fonts can’t show, so its text is saved as a picture of the text in the field (the value itself is stored as typed).');
+    return notes;
+  }
+
+  // ---------- filling ----------
+
+  // Set the values that changed (values: Map or plain object of name -> value; text: string,
+  // check box / radio: state name or null, drop-down / list box: array of export values), draw
+  // their appearances, and optionally flatten. opts.textImage(text, w, h, multiline) -> PNG bytes
+  // draws text the standard fonts can't. Returns { warnings }.
   async function fillForm(PDFLib, doc, values, opts) {
     opts = opts || {};
-    var warnings = [];
-    var form = doc.getForm(), model = readFields(PDFLib, doc), byName = {};
-    model.forEach(function (f) { byName[f.name] = f; });
-    var font = form.getDefaultFont();
-    var imageFields = [];
-    Object.keys(values).forEach(function (name) {
-      var m = byName[name];
-      if (!m || m.readOnly || same(values[name], m.value)) return;
-      var fld = form.getField(name), v = values[name];
+    var H = helpers(PDFLib, doc), N = H.N, form = readForm(PDFLib, doc), warnings = [];
+    var get = function (k) { return values instanceof Map ? values.get(k) : Object.prototype.hasOwnProperty.call(values, k) ? values[k] : undefined; };
+    var has = function (k) { return values instanceof Map ? values.has(k) : Object.prototype.hasOwnProperty.call(values, k); };
+    for (var fi = 0; fi < form.fields.length; fi++) {
+      var f = form.fields[fi];
+      if (!has(f.name) || f.readOnly) continue;
+      var v = get(f.name);
       try {
-        if (m.type === 'text') {
-          var s = String(v == null ? '' : v);
-          if (m.maxLength != null && s.length > m.maxLength) s = s.slice(0, m.maxLength);
-          if (m.password) {
-            // pdf-lib would draw the password itself; draw asterisks, then store the real value.
-            fld.setText(new Array(s.length + 1).join('*'));
-            fld.updateAppearances(font);
-            fld.acroField.setValue(PDFLib.PDFHexString.fromText(s));
-            form.markFieldAsClean(fld.ref);
+        if (f.type === 'text') {
+          var s = normalizeText(v, f.multiline);
+          if (f.maxLength != null && s.length > f.maxLength) s = s.slice(0, f.maxLength);
+          if (s === f.value && !f.password) continue;
+          if (f.password) {
+            // Readers must not store passwords: only the masked look is saved.
+            f._terms.forEach(function (t) { t.delete(N.of('V')); });
+            await textAppearances(PDFLib, doc, H, form.acro, f, [new Array(s.length + 1).join('*')], 'single', opts);
+            if (s) warnings.push('“' + f.label + '” is a password field: the PDF shows asterisks and the password itself isn’t saved.');
           } else {
-            fld.setText(s);
-            if (!isWinAnsi(s)) imageFields.push({ fld: fld, text: s, multiline: m.multiline });
+            f._terms.forEach(function (t) { t.set(N.of('V'), PDFLib.PDFHexString.fromText(s)); });
+            var mode = f.comb ? 'comb' : f.multiline ? 'multi' : 'single';
+            warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, mode === 'multi' ? [s] : [s], mode, opts));
           }
-        } else if (m.type === 'checkbox') { if (v) fld.check(); else fld.uncheck(); }
-        else if (m.type === 'radio') { if (v != null && v !== '') fld.select(v); else fld.clear(); }
-        else if (m.type === 'dropdown' || m.type === 'listbox') {
-          var arr = (Array.isArray(v) ? v : [v]).filter(function (x) { return x != null && x !== ''; });
-          if (arr.length) fld.select(m.multiSelect ? arr : arr[0]); else fld.clear();
-          var shown = m.type === 'listbox' ? m.options.concat(arr) : arr;
-          if (!shown.every(isWinAnsi)) imageFields.push({ fld: fld, text: arr.join('\n'), multiline: arr.length > 1 });
+        } else if (f.type === 'checkbox' || f.type === 'radio') {
+          var st = v == null || v === false ? null : v === true ? (f.options[0] && f.options[0].value) : String(v);
+          if (st === f.value) continue;
+          f._terms.forEach(function (t) { t.set(N.of('V'), N.of(st || 'Off')); });
+          f._widgets.forEach(function (w, i) {
+            var on = st && f.widgets[i].state === st;
+            w.set(N.of('AS'), N.of(on ? st : 'Off'));
+            // Turning a box off needs an /Off look; some writers (hyperref) only provide /Yes.
+            var ap = H.L(w.get(N.of('AP'))), nd = H.isDict(ap) ? H.L(ap.get(N.of('N'))) : null;
+            if (!on && H.isDict(nd) && !(nd instanceof PDFLib.PDFStream) && !nd.get(N.of('Off'))) {
+              var b = boxOf(f.widgets[i]);
+              nd.set(N.of('Off'), H.ctx.register(H.ctx.flateStream('', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, b[0], b[1]] })));
+            }
+          });
+        } else if (f.type === 'dropdown' || f.type === 'listbox') {
+          var arr = (Array.isArray(v) ? v : [v]).filter(function (x) { return x != null && x !== ''; }).map(String);
+          if (!f.multiSelect) arr = arr.slice(0, 1);
+          if (JSON.stringify(arr) === JSON.stringify(f.value)) continue;
+          f._terms.forEach(function (t) {
+            if (!arr.length) t.delete(N.of('V'));
+            else t.set(N.of('V'), arr.length === 1 ? PDFLib.PDFHexString.fromText(arr[0]) : H.ctx.obj(arr.map(function (x) { return PDFLib.PDFHexString.fromText(x); })));
+            var idx = f.options.map(function (o, i) { return arr.indexOf(o.value) !== -1 ? i : -1; }).filter(function (i) { return i >= 0; });
+            if ((f.type === 'listbox' || f.multiSelect) && idx.length) t.set(N.of('I'), H.ctx.obj(idx)); else t.delete(N.of('I'));
+          });
+          var labelOf = function (x) { var o = f.options.filter(function (o) { return o.value === x; })[0]; return o ? o.label : x; };
+          if (f.type === 'dropdown') warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, [arr.map(labelOf).join(', ')], 'single', opts));
+          else warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, f.options.map(function (o) { return o.label; }), 'list', opts,
+            f.options.map(function (o) { return arr.indexOf(o.value) !== -1; })));
         }
       } catch (e) {
-        warnings.push('“' + m.label + '” couldn’t be set (' + (e && e.message || e) + ').');
+        warnings.push('“' + f.label + '” couldn’t be set (' + (e && e.message || e) + ').');
       }
-    });
-
-    // Text the standard fonts can't encode: draw it as a picture and use that as the field's
-    // appearance, so every viewer shows it (and the field can still be edited elsewhere).
-    for (var i = 0; i < imageFields.length; i++) {
-      var it = imageFields[i];
-      var widgets = it.fld.acroField.getWidgets();
-      for (var k = 0; k < widgets.length; k++) {
-        var r = widgets[k].getRectangle();
-        if (!opts.textImage) break;
-        var png = await opts.textImage(it.text, r.width, r.height, it.multiline);
-        var img = await doc.embedPng(png);
-        var ops = [PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(r.width, 0, 0, r.height, 0, 0), PDFLib.drawObject('Im0'), PDFLib.popGraphicsState()];
-        var xobj = doc.context.formXObject(ops, { BBox: [0, 0, r.width, r.height], Resources: { XObject: { Im0: img.ref } } });
-        widgets[k].setNormalAppearance(doc.context.register(xobj));
-      }
-      form.markFieldAsClean(it.fld.ref);
-      warnings.push('“' + (byName[it.fld.getName()] || {}).label + '” uses characters the form’s standard font can’t show, so its text is saved as a picture of the text in the field.');
     }
-
-    // Everything else gets normal appearances, field by field so one odd field can't stop the rest.
-    form.getFields().forEach(function (fld) {
-      if (!form.fieldIsDirty(fld.ref)) return;
-      try {
-        // Text and choice fields draw text and take a font; check boxes and radio buttons don't.
-        if (fld instanceof PDFLib.PDFCheckBox || fld instanceof PDFLib.PDFRadioGroup) fld.updateAppearances();
-        else fld.updateAppearances(font);
-        form.markFieldAsClean(fld.ref);
-      }
-      catch (e) {
-        form.markFieldAsClean(fld.ref);
-        form.acroForm.dict.set(PDFLib.PDFName.of('NeedAppearances'), PDFLib.PDFBool.True);
-        warnings.push('“' + (byName[fld.getName()] || { label: fld.getName() }).label + '” is saved, but its look couldn’t be redrawn here; PDF readers will redraw it.');
-      }
-    });
-
-    if (opts.xfa === 'hybrid') {
-      form.deleteXFA();
+    if (opts.xfa === 'hybrid' && form.acro) {
+      form.acro.delete(N.of('XFA'));
       warnings.push('This form also had an XFA (Adobe LiveCycle) version, which was removed so PDF readers show the values filled in here.');
     }
     if (opts.flatten) {
-      // Flattening turns each widget's appearance into page content, so every widget needs one.
-      // Signature fields and buttons have nothing to keep; other fields without one get it drawn,
-      // and anything still without one is left out (with a warning).
-      form.getFields().forEach(function (fld) {
-        var label = (byName[fld.getName()] || { label: fld.getName() }).label;
-        if (fld instanceof PDFLib.PDFSignature || fld instanceof PDFLib.PDFButton) { removeField(PDFLib, doc, form, fld); return; }
-        if (hasAppearances(fld)) return;
-        try {
-          if (fld instanceof PDFLib.PDFCheckBox || fld instanceof PDFLib.PDFRadioGroup) fld.updateAppearances(); else fld.updateAppearances(font);
-        } catch (e) {}
-        if (!hasAppearances(fld)) {
-          removeField(PDFLib, doc, form, fld);
-          warnings.push('“' + label + '” had nothing to show, so it was left out of the flattened page.');
-        }
-      });
-      // pdf-lib deletes the field objects but still lists their numbers in the cross-reference
-      // table, which strict readers flag. Keep each number pointing at a valid null object.
-      var existing = doc.context.enumerateIndirectObjects().map(function (e) { return e[0]; });
-      form.flatten({ updateFieldAppearances: false });
-      var left = new Set(doc.context.enumerateIndirectObjects().map(function (e) { return e[0].toString(); }));
-      existing.forEach(function (ref) { if (!left.has(ref.toString())) doc.context.assign(ref, PDFLib.PDFNull); });
+      flattenWidgets(PDFLib, doc, null);
+      doc.catalog.delete(N.of('AcroForm'));
     }
     return { warnings: warnings };
   }
 
-  function hasAppearances(fld) {
-    return fld.acroField.getWidgets().every(function (w) { try { return !!w.getNormalAppearance(); } catch (e) { return false; } });
+  // ---------- page content ----------
+
+  // Count q/Q in content, skipping strings, comments, names and inline image data.
+  function countQ(s) {
+    var i = 0, n = s.length, depth = 0, unmatched = 0, DELIM = ' \t\r\n\f\0()<>[]{}/%';
+    while (i < n) {
+      var c = s[i];
+      if (c === '%') { while (i < n && s[i] !== '\n' && s[i] !== '\r') i++; continue; }
+      if (c === '(') {
+        var lvl = 1; i++;
+        while (i < n && lvl > 0) { if (s[i] === '\\') i += 2; else { if (s[i] === '(') lvl++; else if (s[i] === ')') lvl--; i++; } }
+        continue;
+      }
+      if (c === '<') { if (s[i + 1] === '<') { i += 2; continue; } while (i < n && s[i] !== '>') i++; i++; continue; }
+      if (c === '/') { i++; while (i < n && DELIM.indexOf(s[i]) === -1) i++; continue; }
+      if (DELIM.indexOf(c) !== -1) { i++; continue; }
+      var j = i;
+      while (j < n && DELIM.indexOf(s[j]) === -1) j++;
+      var tok = s.slice(i, j);
+      i = j;
+      if (tok === 'q') depth++;
+      else if (tok === 'Q') { if (depth) depth--; else unmatched++; }
+      else if (tok === 'ID') {   // inline image: binary data up to " EI"
+        var m = /[\s]EI(?=[\s]|$)/.exec(s.slice(i + 1));
+        i = m ? i + 1 + m.index + 3 : n;
+      }
+    }
+    return { open: depth, unmatched: unmatched };
   }
 
-  // Remove a field and its widgets. pdf-lib's own removeField fails on widgets without an
-  // appearance (an unsigned signature field, for one), so this works on the dictionaries directly.
-  function removeField(PDFLib, doc, form, fld) {
-    var N = PDFLib.PDFName, dicts = fld.acroField.getWidgets().map(function (w) { return w.dict; });
-    dicts.push(fld.acroField.dict);
-    doc.getPages().forEach(function (page) {
-      var annots = page.node.lookup(N.of('Annots'));
-      if (!(annots instanceof PDFLib.PDFArray)) return;
-      for (var i = annots.size() - 1; i >= 0; i--) if (dicts.indexOf(annots.lookup(i)) !== -1) annots.remove(i);
+  // Make sure anything drawn after a page's existing content starts from the default graphics
+  // state, even when that content leaves q/Q unbalanced (it can pop more than it pushed, or
+  // leave a scaled or clipped state behind). Once per page.
+  function balanceContent(PDFLib, doc, page) {
+    if (!doc.__qtBalanced) doc.__qtBalanced = new Set();
+    var key = page.ref.toString();
+    if (doc.__qtBalanced.has(key)) return;
+    doc.__qtBalanced.add(key);
+    var H = helpers(PDFLib, doc), N = H.N, raw = page.node.get(N.of('Contents')), c = H.L(raw);
+    var refs = [];
+    if (c instanceof PDFLib.PDFArray) for (var i = 0; i < c.size(); i++) refs.push(c.get(i));
+    else if (raw) refs.push(raw);
+    if (!refs.length) return;
+    var text = '', ok = true;
+    refs.forEach(function (r) {
+      var s = H.L(r);
+      try {
+        var bytes = s instanceof PDFLib.PDFRawStream ? PDFLib.decodePDFRawStream(s).decode() : s.getContents ? s.getContents() : new Uint8Array(0);
+        for (var k = 0; k < bytes.length; k += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+        text += '\n';
+      } catch (e) { ok = false; }
     });
-    var parent = fld.acroField.getParent && fld.acroField.getParent();
-    var list = parent ? parent.dict.lookup(N.of('Kids')) : form.acroForm.dict.lookup(N.of('Fields'));
-    if (list instanceof PDFLib.PDFArray) {
-      for (var k = list.size() - 1; k >= 0; k--) if (list.lookup(k) === fld.acroField.dict) list.remove(k);
-    }
+    var cnt = ok ? countQ(text) : { open: 4, unmatched: 4 };   // unreadable: guard generously
+    var pre = H.ctx.register(H.ctx.flateStream(new Array(cnt.unmatched + 2).join('q\n'), {}));
+    var post = H.ctx.register(H.ctx.flateStream(new Array(cnt.open + 2).join('\nQ'), {}));
+    page.node.set(N.of('Contents'), H.ctx.obj([pre].concat(refs, [post])));
   }
+
+  // ---------- flattening ----------
+
+  // Turn widgets into page content: each visible widget's current appearance is drawn where it
+  // sits (PDF 2.0 12.5.5: its BBox, transformed by its Matrix, mapped onto its Rect), and the
+  // widget is removed. Hidden and NoView widgets are removed without being drawn. `which` is a
+  // Set of widget dictionaries, or null for all. Fields left with no widgets leave the form.
+  function flattenWidgets(PDFLib, doc, which) {
+    var H = helpers(PDFLib, doc), N = H.N, gone = [];
+    doc.getPages().forEach(function (page, pi) {
+      var annots;
+      try { annots = H.L(page.node.get(N.of('Annots'))); } catch (e) { annots = null; }
+      if (!(annots instanceof PDFLib.PDFArray)) return;
+      var keep = [], ops = [], xobjs = {}, k = 0;
+      for (var i = 0; i < annots.size(); i++) {
+        var raw = annots.get(i), w = H.L(raw);
+        if (!H.isDict(w) || H.L(w.get(N.of('Subtype'))) !== N.of('Widget') || (which && !which.has(w))) { keep.push(raw); continue; }
+        gone.push(w);
+        var flags = H.num(w.get(N.of('F')), 0);
+        if (flags & (2 | 32)) continue;   // hidden or never shown: not drawn
+        var ap = currentAppearance(PDFLib, H, w);
+        if (!ap) continue;
+        var bb = H.L(ap.stream.dict.get(N.of('BBox'))), mm = H.L(ap.stream.dict.get(N.of('Matrix'))), rr = H.L(w.get(N.of('Rect')));
+        if (!(bb instanceof PDFLib.PDFArray) || !(rr instanceof PDFLib.PDFArray)) continue;
+        var b = [0, 1, 2, 3].map(function (j) { return H.num(bb.get(j), 0); });
+        var r = [0, 1, 2, 3].map(function (j) { return H.num(rr.get(j), 0); });
+        r = [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])];
+        var m = mm instanceof PDFLib.PDFArray ? [0, 1, 2, 3, 4, 5].map(function (j) { return H.num(mm.get(j), j === 0 || j === 3 ? 1 : 0); }) : [1, 0, 0, 1, 0, 0];
+        var pts = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(function (p) { return apply(m, p[0], p[1]); });
+        var tx0 = Math.min.apply(null, pts.map(function (p) { return p[0]; })), tx1 = Math.max.apply(null, pts.map(function (p) { return p[0]; }));
+        var ty0 = Math.min.apply(null, pts.map(function (p) { return p[1]; })), ty1 = Math.max.apply(null, pts.map(function (p) { return p[1]; }));
+        if (tx1 - tx0 <= 0 || ty1 - ty0 <= 0) continue;
+        var sx = (r[2] - r[0]) / (tx1 - tx0), sy = (r[3] - r[1]) / (ty1 - ty0);
+        var name = 'QTFlat' + pi + '_' + (k++);
+        xobjs[name] = ap.ref instanceof PDFLib.PDFRef ? ap.ref : H.ctx.register(ap.stream);
+        ops.push('q ' + [sx, 0, 0, sy, r[0] - tx0 * sx, r[1] - ty0 * sy].map(n4).join(' ') + ' cm /' + name + ' Do Q');
+      }
+      if (keep.length === annots.size()) return;
+      page.node.set(N.of('Annots'), H.ctx.obj(keep));
+      if (!ops.length) return;
+      var res = page.node.Resources ? page.node.Resources() : H.L(page.node.get(N.of('Resources')));
+      if (!H.isDict(res)) { res = H.ctx.obj({}); page.node.set(N.of('Resources'), res); }
+      var xo = H.L(res.get(N.of('XObject')));
+      if (!H.isDict(xo)) { xo = H.ctx.obj({}); res.set(N.of('XObject'), xo); }
+      Object.keys(xobjs).forEach(function (nm) { xo.set(N.of(nm), xobjs[nm]); });
+      balanceContent(PDFLib, doc, page);
+      page.node.addContentStream(H.ctx.register(H.ctx.flateStream(ops.join('\n'), {})));
+    });
+    if (which) {
+      // Take the flattened widgets out of the field tree; drop fields left without widgets.
+      var acro = H.L(doc.catalog.get(N.of('AcroForm')));
+      gone.forEach(function (w) {
+        var child = w;
+        for (var guard = 0; guard < 32; guard++) {
+          var parent = H.L(child.get(N.of('Parent')));
+          var list = H.isDict(parent) ? H.L(parent.get(N.of('Kids'))) : H.isDict(acro) ? H.L(acro.get(N.of('Fields'))) : null;
+          if (list instanceof PDFLib.PDFArray) for (var i = list.size() - 1; i >= 0; i--) if (H.L(list.get(i)) === child) list.remove(i);
+          if (!H.isDict(parent)) break;
+          var kids = H.L(parent.get(N.of('Kids')));
+          if (kids instanceof PDFLib.PDFArray && kids.size() > 0) break;
+          child = parent;
+        }
+      });
+    }
+    return gone.length;
+  }
+
+  // ---------- saving ----------
+
+  // Things a full re-save breaks, handled before saving: Adobe Reader extensions (/Perms /UR3,
+  // which stop working and make Reader complain once the file changes) are removed, and existing
+  // digital signatures are reported, since any change makes them invalid.
+  function prepareSave(PDFLib, doc) {
+    var H = helpers(PDFLib, doc), N = H.N, warnings = [];
+    if (readForm(PDFLib, doc).signed) warnings.push('This PDF has a digital signature. Saving changes here makes that signature invalid (it will show as altered); keep the original if the signature matters.');
+    var perms = H.L(doc.catalog.get(N.of('Perms')));
+    if (H.isDict(perms) && (perms.get(N.of('UR3')) || perms.get(N.of('UR')))) {
+      perms.delete(N.of('UR3')); perms.delete(N.of('UR'));
+      if (!perms.keys().length) doc.catalog.delete(N.of('Perms'));
+      warnings.push('Adobe Reader extensions were removed: they’re tied to the original file and would stop working after any change.');
+    }
+    return warnings;
+  }
+
+  // ---------- placing signatures and text ----------
 
   // Draw placements onto the pages. Each is { page, x, y, w, h } in view units plus either
   // { png } (signatures, uploaded images, text in other scripts) or { text, size, color: [r,g,b] }
   // (Helvetica; must be WinAnsi). Positions follow the page as displayed (rotation, CropBox).
+  // Form fields under a placement would be drawn on top of it (fields sit above page content),
+  // so those are flattened first. Returns { warnings }.
   async function drawPlacements(PDFLib, doc, placements) {
-    var pages = doc.getPages(), images = new Map(), font = null;
+    var H = helpers(PDFLib, doc), pages = doc.getPages(), images = new Map(), font = null, warnings = [];
+    var covered = new Set(), coveredLabels = [];
+    if (placements.length) {
+      var form = readForm(PDFLib, doc);
+      form.fields.forEach(function (f) {
+        f.widgets.forEach(function (wi, i) {
+          if (wi.hidden || !currentAppearance(PDFLib, H, f._widgets[i])) return;
+          var hit = placements.some(function (p) {
+            if (p.page !== wi.page || !pages[p.page]) return false;
+            var vm = viewMatrix(pageView(pages[p.page]), pageRotation(PDFLib, pages[p.page]), 1);
+            var b = pdfRectToView(vm.m, wi.rect);
+            return p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y;
+          });
+          if (hit) { covered.add(f._widgets[i]); if (coveredLabels.indexOf(f.label) === -1) coveredLabels.push(f.label); }
+        });
+      });
+    }
+    if (covered.size) {
+      flattenWidgets(PDFLib, doc, covered);
+      warnings.push('Form fields under your signature or text were made part of the page so they don’t cover it: ' + coveredLabels.map(function (l) { return '“' + l + '”'; }).join(', ') + '.');
+    }
     for (var i = 0; i < placements.length; i++) {
       var p = placements[i], page = pages[p.page];
       if (!page) continue;
+      balanceContent(PDFLib, doc, page);
       var vm = viewMatrix(pageView(page), pageRotation(PDFLib, page), 1);
       if (p.png) {
         var img = images.get(p.png);
@@ -1133,14 +1581,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         page.drawText(p.text, { x: base[0], y: base[1], size: p.size, font: font, color: PDFLib.rgb(c[0], c[1], c[2]), rotate: PDFLib.degrees(along) });
       }
     }
+    return { warnings: warnings };
   }
   // Text boxes are TEXT_HEIGHT x size tall with the baseline TEXT_BASELINE x size from the top,
   // which fits Helvetica's ascent (0.718) and descent (0.207) with a little room.
   var TEXT_HEIGHT = 1.15, TEXT_BASELINE = 0.9;
 
   var api = { pageView: pageView, pageRotation: pageRotation, viewMatrix: viewMatrix, pdfRectToView: pdfRectToView,
-              viewRectToDrawing: viewRectToDrawing, viewPointToPdf: viewPointToPdf, isWinAnsi: isWinAnsi, xfaKind: xfaKind,
-              readableName: readableName, optionLabel: optionLabel, readFields: readFields, fillForm: fillForm, drawPlacements: drawPlacements,
+              viewRectToDrawing: viewRectToDrawing, viewPointToPdf: viewPointToPdf, isWinAnsi: isWinAnsi, normalizeText: normalizeText,
+              xfaKind: xfaKind, readableName: readableName, optionLabel: optionLabel, autoFontSize: autoFontSize, parseDA: parseDA,
+              readForm: readForm, readFields: readFields, fillForm: fillForm, flattenWidgets: flattenWidgets, countQ: countQ,
+              balanceContent: balanceContent, prepareSave: prepareSave, drawPlacements: drawPlacements,
               TEXT_HEIGHT: TEXT_HEIGHT, TEXT_BASELINE: TEXT_BASELINE };
   Object.keys(api).forEach(function (k) { core[k] = api[k]; });
 })(typeof PdfCore !== 'undefined' ? PdfCore : module.exports);
@@ -1824,21 +2275,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   function $(id) { return document.getElementById(id); }
   var C = PdfCore;
   var fillRoot = $('fillMode'), arrangeRoot = $('arrangeMode'), viewer = $('fViewer'), pagesBox = $('fPages');
+  var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 
-  var doc = null;          // { name, bytes, pdfjs, xfa, fields, values, byName, pages: [...] }
+  var doc = null;          // { seq, name, bytes, pdfjs, xfa, fields, values: Map, saved, savedPlacements, lists, shown, pages }
   var placements = [];     // { id, page, x, y, w, h, kind: 'image'|'text', png, url, text, size, color, el }
-  var selectedId = null, nextId = 1, busy = false;
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var selectedId = null, nextId = 1, busy = false, docSeq = 0;
+  var zoom = null;         // null: fit pages to the width; else a fixed scale
+  var MIN_FIT = 0.6, MIN_ZOOM = 0.4, MAX_ZOOM = 4, MAX_PIXELS = 12e6, SMALL_TEXT = 6;
+  function dpr() { return Math.min(window.devicePixelRatio || 1, 2); }
 
   // ---------- small helpers ----------
 
+  var toastEl = $('toast');
+  toastEl.setAttribute('role', 'status');
   var toastTimer;
   function toast(text) {
-    var t = $('toast');
-    t.textContent = text;
-    t.classList.add('show');
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
   }
   function setStatus(text) { $('fStatus').textContent = text || ''; }
   function notice(text) {
@@ -1849,6 +2304,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     b.onclick = function () { li.remove(); };
     li.appendChild(b);
     $('fNotices').appendChild(li);
+  }
+  var liveTimer;
+  function announce(text) {
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(function () { $('fLive').textContent = text; }, 350);
   }
   function download(bytes, name) {
     var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
@@ -1864,9 +2324,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     });
   }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function copy(v) { return v == null ? null : JSON.parse(JSON.stringify(v)); }
   function hexRgb(hex) { var n = parseInt(hex.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
   function loadStyle() { try { return JSON.parse(localStorage.getItem(SIGN_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function saveStyle() { try { localStorage.setItem(SIGN_KEY, JSON.stringify({ font: $('sFont').value, ink: $('sInk').value })); } catch (e) {} }
+  function round1(x) { return Math.round(x * 10) / 10; }
 
   // ---------- switching between the two modes ----------
 
@@ -1884,9 +2346,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     if (foot) foot.hidden = fill;
     $('fFoot').hidden = !fill;
     if (fill && doc) layout();
+    if (fill && stab === 'draw') sizePad();
   }
   $('tabArrange').onclick = function () { setMode(false); };
   $('tabFill').onclick = function () { setMode(true); };
+  window.addEventListener('hashchange', function () { if ((location.hash === '#sign') !== fillActive()) setMode(location.hash === '#sign'); });
   document.querySelector('.modes').addEventListener('keydown', function (e) {
     var wasFill = fillActive();
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') {
@@ -1915,25 +2379,39 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     if (!fillActive() || !hasFiles(e)) return;
     e.preventDefault(); e.stopPropagation();
     viewer.classList.remove('drag');
-    openFile(e.dataTransfer.files[0]);
+    var files = Array.prototype.slice.call(e.dataTransfer.files);
+    var pdfs = files.filter(function (f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; });
+    var pick = pdfs[0] || files[0];
+    openFile(pick, files.length > 1 ? 'Fill & sign works on one PDF at a time, so only ' + (pick && pick.name) + ' was opened.' : null);
   }, true);
   window.addEventListener('beforeunload', function (e) { if (doc && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- opening a PDF ----------
 
+  function placementsKey() {
+    return JSON.stringify(placements.map(function (p) { return [p.id, p.page, round1(p.x), round1(p.y), round1(p.w), round1(p.h), p.text || '', p.size || 0, p.color || '']; }));
+  }
+  // Unsaved: anything changed since the PDF was opened or last downloaded.
   function dirty() {
     if (!doc) return false;
-    return placements.length > 0 || doc.fields.some(function (f) { return !same(doc.values[f.name], f.value); });
+    if (placementsKey() !== doc.savedPlacements) return true;
+    return doc.fields.some(function (f) { return !same(doc.values.get(f.name), doc.saved.get(f.name)); });
+  }
+  function snapshot() {
+    doc.saved = new Map();
+    doc.values.forEach(function (v, k) { doc.saved.set(k, copy(v)); });
+    doc.savedPlacements = placementsKey();
   }
 
-  async function openFile(file) {
+  async function openFile(file, note) {
     if (!file || busy) return;
-    var bytes = await readBytes(file);
-    if (!C.looksLikePdf(bytes)) { notice(file.name + ': this isn’t a PDF.'); return; }
     if (dirty() && !confirm('Open ' + file.name + '? Your changes to ' + doc.name + ' haven’t been saved.')) return;
     busy = true;
     setStatus('Opening ' + file.name + '…');
+    var pd = null;
     try {
+      var bytes = await readBytes(file);
+      if (!C.looksLikePdf(bytes)) { notice(file.name + ': this isn’t a PDF.'); return; }
       var lib;
       try { lib = await PDFLib.PDFDocument.load(bytes, { updateMetadata: false }); }
       catch (e) {
@@ -1943,33 +2421,37 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         return;
       }
       await window.__pdfWorkerMode;
-      var pd;
       try { pd = await pdfjsLib.getDocument({ data: bytes.slice() }).promise; }
       catch (e) { notice(file.name + ': couldn’t be displayed (' + (e && e.message) + ').'); return; }
       if (pd.numPages !== lib.getPageCount()) {
-        if (pd.loadingTask) pd.loadingTask.destroy();
         notice(file.name + ': this PDF’s page structure is damaged, so it can’t be edited safely here.');
         return;
       }
-      closeDoc();
       var xfa = C.xfaKind(PDFLib, lib);
       var fields = xfa === 'dynamic' ? [] : C.readFields(PDFLib, lib);
-      var values = {}, byName = {};
-      fields.forEach(function (f) { values[f.name] = JSON.parse(JSON.stringify(f.value)); byName[f.name] = f; });
-      doc = {
-        name: file.name, bytes: bytes, pdfjs: pd, xfa: xfa, fields: fields, values: values, byName: byName,
-        pages: lib.getPages().map(function (pg, i) {
-          var view = C.pageView(pg), rot = C.pageRotation(PDFLib, pg);
-          return { index: i, view: view, rotate: rot, vm: C.viewMatrix(view, rot, 1), scale: 1, el: null, rendered: 0 };
-        })
-      };
+      var pages = lib.getPages().map(function (pg, i) {
+        var view = C.pageView(pg), rot = C.pageRotation(PDFLib, pg);
+        return { index: i, view: view, rotate: rot, vm: C.viewMatrix(view, rot, 1), scale: 1, el: null, rendered: 0, live: false };
+      });
+      var early = xfa === 'dynamic' ? [] : C.prepareSave(PDFLib, lib);   // what saving will mean (signatures, Reader extensions)
+      closeDoc();
+      var values = new Map();
+      fields.forEach(function (f) { values.set(f.name, copy(f.value)); });
+      doc = { seq: ++docSeq, name: file.name, bytes: bytes, pdfjs: pd, xfa: xfa, fields: fields, values: values, lists: [], shown: new Set(early), pages: pages };
+      pd = null;
+      snapshot();
       $('fOutName').value = '';
       $('fOutName').placeholder = file.name.replace(/\.pdf$/i, '') + '-filled';
       buildPages();
       showPanels();
       renderFieldList();
       $('fCount').textContent = doc.pages.length + (doc.pages.length === 1 ? ' page' : ' pages');
+      if (note) notice(note);
+      early.forEach(notice);
+    } catch (e) {
+      notice(file.name + ': couldn’t be opened (' + (e && e.message || e) + ').');
     } finally {
+      if (pd && pd.loadingTask) pd.loadingTask.destroy();
       busy = false;
       setStatus('');
     }
@@ -1979,30 +2461,46 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     placements.forEach(function (p) { if (p.url) URL.revokeObjectURL(p.url); });
     placements = [];
     selectedId = null;
-    if (doc && doc.pdfjs && doc.pdfjs.loadingTask) doc.pdfjs.loadingTask.destroy();
+    if (doc) {
+      if (doc.pdfjs && doc.pdfjs.loadingTask) doc.pdfjs.loadingTask.destroy();
+      doc.lists.forEach(function (el) { el.remove(); });
+    }
     doc = null;
+    widgetEls = new Map();
     pagesBox.textContent = '';
-    if (observer) observer.disconnect();
+    $('fNotices').textContent = '';
+    $('fPagePick').textContent = '';
+    if (nearObs) nearObs.disconnect();
+    if (farObs) farObs.disconnect();
   }
 
   function showPanels() {
     var dyn = doc.xfa === 'dynamic';
     $('fEmpty').hidden = true;
+    $('fDocBits').hidden = false;
+    $('fAddSig').hidden = $('fAddText').hidden = dyn;
     $('fFormPanel').hidden = false;
     $('fSignPanel').hidden = dyn;
     $('fTextPanel').hidden = dyn;
     $('fSavePanel').hidden = dyn;
     $('fFlattenRow').hidden = !doc.fields.some(function (f) { return f.type !== 'button'; });
     $('fFlatten').checked = false;
+    var pick = $('fPagePick');
+    doc.pages.forEach(function (pg) { var o = document.createElement('option'); o.value = pg.index; o.textContent = (pg.index + 1) + ' of ' + doc.pages.length; pick.appendChild(o); });
     if (stab === 'draw') sizePad();
     updateSignature();
   }
 
   // ---------- pages ----------
 
-  var observer = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+  // Pages near the screen are drawn; pages far away give their pictures back (large PDFs would
+  // otherwise hold hundreds of megabytes of canvases) and are drawn again when they come back.
+  var nearObs = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
     entries.forEach(function (en) { if (en.isIntersecting) renderPage(+en.target.dataset.page); });
-  }, { rootMargin: '600px' }) : null;
+  }, { rootMargin: '600px 0px' }) : null;
+  var farObs = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (!en.isIntersecting) releasePage(+en.target.dataset.page); });
+  }, { rootMargin: '2400px 0px' }) : null;
 
   function availableWidth() { return Math.max(200, viewer.clientWidth - 30); }
 
@@ -2012,35 +2510,48 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       var el = document.createElement('div');
       el.className = 'fpage';
       el.dataset.page = pg.index;
-      el.setAttribute('role', 'region');
-      el.setAttribute('aria-label', 'Page ' + (pg.index + 1));
-      el.innerHTML = '<span class="fpnum">Page ' + (pg.index + 1) + '</span><canvas class="fcanvas" aria-hidden="true"></canvas><div class="flayer"></div>';
+      el.innerHTML = '<span class="fpnum" aria-hidden="true">Page ' + (pg.index + 1) + '</span><canvas class="fcanvas" aria-hidden="true" width="1" height="1"></canvas><div class="flayer"></div>';
       pg.el = el; pg.canvas = el.querySelector('canvas'); pg.layer = el.querySelector('.flayer');
       pg.layer.addEventListener('pointerdown', function (e) { if (e.target === pg.layer) select(null); });
       pagesBox.appendChild(el);
+      buildWidgets(pg);
+      if (farObs) farObs.observe(el);
     });
     layout();
   }
 
-  // Size every page to the viewer, place its fields and items, and (re)draw what's visible.
+  function scaleFor(pg) {
+    return zoom != null ? zoom : Math.max(MIN_FIT, Math.min(availableWidth() / pg.vm.width, 1.6));
+  }
+
+  // Size every page, move its fields and items to match, and redraw what's visible. Elements are
+  // moved, never rebuilt, so focus and the caret stay where they were.
   function layout() {
     if (!doc) return;
-    var avail = availableWidth();
     doc.pages.forEach(function (pg) {
-      var s = Math.min(avail / pg.vm.width, 1.6);
+      var s = scaleFor(pg);
       var changed = Math.abs(s - pg.scale) > 0.001 || !pg.el.style.width;
       pg.scale = s;
       pg.el.style.width = Math.round(pg.vm.width * s) + 'px';
       pg.el.style.height = Math.round(pg.vm.height * s) + 'px';
-      if (changed) pg.rendered = 0;
-      buildWidgets(pg);
-      // Observing again makes the observer report visibility afresh, so resized pages redraw.
-      if (observer) { observer.unobserve(pg.el); observer.observe(pg.el); } else renderPage(pg.index);
+      if (changed) {
+        pg.rendered = 0;
+        pg.widgets.forEach(function (el) { posWidget(el, s); });
+        // Observing again makes the observer report visibility afresh, so resized pages redraw.
+        if (nearObs) { nearObs.unobserve(pg.el); nearObs.observe(pg.el); } else renderPage(pg.index);
+      }
     });
     placements.forEach(drawPlacement);
   }
   var resizeTimer;
-  window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { if (fillActive()) layout(); }, 150); });
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (!fillActive()) return;
+      if (stab === 'draw') sizePad();
+      if (zoom == null) layout();
+    }, 150);
+  });
 
   var renderSeq = 0;
   async function renderPage(i) {
@@ -2049,7 +2560,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     var mine = pg.rendered = pg.scale, d = doc;
     try {
       var page = await d.pdfjs.getPage(i + 1);
-      var vp = page.getViewport({ scale: pg.scale * dpr });
+      var px = pg.scale * dpr(), area = pg.vm.width * pg.vm.height * px * px;
+      if (area > MAX_PIXELS) px *= Math.sqrt(MAX_PIXELS / area);   // keep very large zooms affordable
+      var vp = page.getViewport({ scale: px });
       var c = document.createElement('canvas');
       c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       c.className = 'fcanvas';
@@ -2059,33 +2572,93 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       if (d !== doc || pg.rendered !== mine) return;
       pg.el.replaceChild(c, pg.canvas);
       pg.canvas = c;
+      pg.live = true;
       renderSeq++;
-    } catch (e) { pg.rendered = 0; }
+    } catch (e) { if (pg.rendered === mine) pg.rendered = 0; }
+  }
+  function releasePage(i) {
+    var pg = doc && doc.pages[i];
+    if (!pg || !pg.live) return;
+    var c = document.createElement('canvas');
+    c.width = c.height = 1; c.className = 'fcanvas'; c.setAttribute('aria-hidden', 'true');
+    pg.el.replaceChild(c, pg.canvas);
+    pg.canvas = c; pg.live = false; pg.rendered = 0;
+  }
+
+  // ---------- zoom and the page picker ----------
+
+  function keepPlace(fn) {
+    var pi = currentPage(), el = doc.pages[pi].el, r = el.getBoundingClientRect();
+    var frac = r.height ? Math.max(0, -r.top) / r.height : 0;
+    fn();
+    var r2 = el.getBoundingClientRect();
+    window.scrollTo(window.scrollX, r2.top + window.scrollY + frac * r2.height - (r.top > 0 ? r.top : 0));
+  }
+  function setZoom(z) {
+    if (!doc) return;
+    keepPlace(function () { zoom = z == null ? null : Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z)); layout(); });
+    var s = Math.round(doc.pages[currentPage()].scale * 100);
+    $('fZoomFit').textContent = zoom == null ? 'Fit' : s + '%';
+    $('fZoomFit').setAttribute('aria-label', 'Zoom ' + s + '%' + (zoom == null ? ', fitted to the width' : '') + '. Fit to width');
+    announce('Zoom ' + s + '%');
+  }
+  $('fZoomIn').onclick = function () { setZoom(doc.pages[currentPage()].scale * 1.25); };
+  $('fZoomOut').onclick = function () { setZoom(doc.pages[currentPage()].scale / 1.25); };
+  $('fZoomFit').onclick = function () { setZoom(null); };
+
+  function currentPage() {
+    var best = 0, bestArea = -1, vh = window.innerHeight;
+    doc.pages.forEach(function (pg) {
+      var r = pg.el.getBoundingClientRect(), vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+      if (vis > bestArea) { bestArea = vis; best = pg.index; }
+    });
+    return best;
+  }
+  // The picker follows the page in view; choosing a page scrolls to it.
+  var pickedAt = 0, scrollQueued = false;
+  window.addEventListener('scroll', function () {
+    if (scrollQueued || !doc || !fillActive()) return;
+    scrollQueued = true;
+    requestAnimationFrame(function () {
+      scrollQueued = false;
+      if (!doc || Date.now() - pickedAt < 800 || document.activeElement === $('fPagePick')) return;
+      $('fPagePick').value = String(currentPage());
+    });
+  }, { passive: true });
+  $('fPagePick').addEventListener('change', function () {
+    pickedAt = Date.now();
+    doc.pages[+this.value].el.scrollIntoView({ block: 'start' });
+  });
+  function targetPage() {
+    var v = +$('fPagePick').value;
+    return doc.pages[v] ? v : currentPage();
   }
 
   // ---------- form fields on the page ----------
 
-  var widgetEls = {};      // field name -> [elements]
-
-  function fontPx(hPt, s) { return Math.max(7, Math.min(hPt * 0.62, 14)) * s; }
+  var widgetEls = new Map();   // field name -> [input elements]
 
   function buildWidgets(pg) {
-    Array.prototype.slice.call(pg.layer.querySelectorAll('.fw, .fsig')).forEach(function (el) { el.remove(); });
-    Object.keys(widgetEls).forEach(function (k) {
-      widgetEls[k] = widgetEls[k].filter(function (el) { return el.isConnected; });
-    });
+    pg.widgets = [];
     var items = [];
     doc.fields.forEach(function (f, fi) {
-      f.widgets.forEach(function (w, wi) { if (w.page === pg.index) items.push({ f: f, fi: fi, w: w, wi: wi, r: C.pdfRectToView(pg.vm.m, w.rect) }); });
+      f.widgets.forEach(function (w, wi) {
+        if (w.page === pg.index && !w.hidden) items.push({ f: f, fi: fi, w: w, r: C.pdfRectToView(pg.vm.m, w.rect) });
+      });
     });
     // Reading order: top to bottom, then left to right.
     items.sort(function (a, b) { return Math.abs(a.r.y - b.r.y) > 4 ? a.r.y - b.r.y : a.r.x - b.r.x; });
-    var before = pg.layer.querySelector('.place');
     items.forEach(function (it) {
-      var el = makeWidget(it.f, it.fi, it.w, it.r, pg.scale);
+      var el = makeWidget(it.f, it.fi, it.w, it.r);
       if (!el) return;
-      pg.layer.insertBefore(el, before);
-      (widgetEls[it.f.name] = widgetEls[it.f.name] || []).push(el);
+      var box = el._wrap || el;
+      pg.layer.appendChild(box);
+      if (el._mark) pg.layer.appendChild(el._mark);
+      pg.widgets.push(el);
+      if (el.classList.contains('fw') || el.className === 'fsig') {
+        if (!widgetEls.has(it.f.name)) widgetEls.set(it.f.name, []);
+        widgetEls.get(it.f.name).push(el);
+      }
     });
   }
 
@@ -2094,8 +2667,41 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     el.style.width = (r.w * s) + 'px'; el.style.height = (r.h * s) + 'px';
   }
 
-  function makeWidget(f, fi, w, r, s) {
-    var v = doc.values[f.name], el;
+  // The size text is drawn at in the saved PDF (points): the field's own, or the automatic size.
+  function fieldPt(f, w, r) {
+    var h = w.rotate % 180 ? r.w : r.h;
+    return f.da.size > 0 ? f.da.size : C.autoFontSize(h, f.multiline || f.type === 'listbox');
+  }
+
+  // Put a field's element where its widget is, at scale s.
+  function posWidget(el, s) {
+    var r = el._r;
+    if (el._kind === 'box') {
+      var side = Math.min(r.w, r.h) * s, hit = coarse ? Math.max(side, 36) : side;
+      var cx = (r.x + r.w / 2) * s, cy = (r.y + r.h / 2) * s;
+      el._wrap.style.left = (cx - hit / 2) + 'px'; el._wrap.style.top = (cy - hit / 2) + 'px';
+      el._wrap.style.width = el._wrap.style.height = hit + 'px';
+      el.style.width = el.style.height = side + 'px';
+    } else {
+      place(el, r, s);
+      if (el._pt) el.style.setProperty('--fs', (el._pt * s) + 'px');
+      if (el._comb) {
+        var cell = r.w * s / el._comb, fs = Math.min(el._pt * s, cell * 1.4);
+        el.style.setProperty('--fs', fs + 'px');
+        el.style.letterSpacing = Math.max(0, cell - 0.6 * fs) + 'px';
+        el.style.paddingLeft = Math.max(0, (cell - 0.6 * fs) / 2) + 'px';
+      }
+    }
+    if (el._mark) { el._mark.style.left = ((r.x + r.w) * s) + 'px'; el._mark.style.top = (r.y * s) + 'px'; }
+  }
+
+  function optLabel(f, value) {
+    for (var i = 0; i < (f.options || []).length; i++) if (f.options[i].value === value) return f.options[i].label || value;
+    return value;
+  }
+
+  function makeWidget(f, fi, w, r) {
+    var v = doc.values.get(f.name), el;
     if (f.type === 'text') {
       el = document.createElement(f.multiline ? 'textarea' : 'input');
       if (!f.multiline) el.type = f.password ? 'password' : 'text';
@@ -2103,41 +2709,47 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       if (f.maxLength != null) el.maxLength = f.maxLength;
       el.autocomplete = 'off';
       el.spellcheck = false;
-      el.style.fontSize = (f.multiline ? Math.min(10, r.h * 0.6) * s : fontPx(r.h, s)) + 'px';
-      if (f.comb && f.maxLength) {
-        el.classList.add('comb');
-        var cell = r.w * s / f.maxLength;
-        el.style.fontSize = Math.min(fontPx(r.h, s), cell * 1.4) + 'px';
-        el.style.letterSpacing = Math.max(0, cell - 0.6 * parseFloat(el.style.fontSize)) + 'px';
-        el.style.paddingLeft = Math.max(0, (cell - 0.6 * parseFloat(el.style.fontSize)) / 2) + 'px';
-      }
+      el._pt = fieldPt(f, w, r);
+      if (f.comb) { el.classList.add('comb'); el._comb = f.maxLength; }
       el.addEventListener('input', function () { setValue(f, el.value, el); });
-    } else if (f.type === 'checkbox') {
+      if (f.readOnly) el.readOnly = true;
+    } else if (f.type === 'checkbox' || f.type === 'radio') {
       el = document.createElement('input');
-      el.type = 'checkbox';
-      el.checked = !!v;
-      el.addEventListener('change', function () { setValue(f, el.checked, el); });
-    } else if (f.type === 'radio') {
-      el = document.createElement('input');
-      el.type = 'radio';
-      el.name = 'qtf-radio-' + fi;
-      el.value = w.option;
-      el.checked = v != null && v === w.option;
-      el.addEventListener('change', function () { if (el.checked) setValue(f, w.option, el); });
+      el.type = f.type;
+      el._state = w.state;
+      // Native radio groups allow one checked button; fields whose buttons turn on together
+      // (same choice twice) are handled here instead.
+      var states = f.widgets.map(function (x) { return x.state; });
+      if (f.type === 'radio' && states.length === new Set(states).size) el.name = 'qtf' + doc.seq + '-r' + fi;
+      el.checked = v != null && v === w.state;
+      el.addEventListener('click', function (e) { if (f.readOnly) e.preventDefault(); });
+      el.addEventListener('change', function () {
+        if (f.type === 'radio' && !el.checked) return;
+        setValue(f, el.checked ? w.state : null, el);
+      });
+      el._kind = 'box';
+      var wrap = document.createElement('label');
+      wrap.className = 'fbox';
+      wrap.appendChild(el);
+      el._wrap = wrap;
+      if (f.readOnly) el.setAttribute('aria-readonly', 'true');
     } else if (f.type === 'dropdown' && f.editable && !f.multiSelect) {
       el = document.createElement('input');
       el.type = 'text';
-      var listId = 'qtf-list-' + fi;
-      if (!$(listId)) {
-        var dl = document.createElement('datalist');
-        dl.id = listId;
-        f.options.forEach(function (o) { var op = document.createElement('option'); op.value = o; dl.appendChild(op); });
-        fillRoot.appendChild(dl);
-      }
-      el.setAttribute('list', listId);
-      el.value = (v && v[0]) || '';
-      el.style.fontSize = fontPx(r.h, s) + 'px';
-      el.addEventListener('input', function () { setValue(f, el.value ? [el.value] : [], el); });
+      var dl = document.createElement('datalist');
+      dl.id = 'qtf' + doc.seq + '-list' + fi + '-' + f.widgets.indexOf(w);
+      f.options.forEach(function (o) { var op = document.createElement('option'); op.value = o.label || o.value; dl.appendChild(op); });
+      fillRoot.appendChild(dl);
+      doc.lists.push(dl);
+      el.setAttribute('list', dl.id);
+      el.value = v && v[0] != null ? optLabel(f, v[0]) : '';
+      el._pt = fieldPt(f, w, r);
+      el.addEventListener('input', function () {
+        // A label picked from the list stores its export value.
+        var t = el.value, o = f.options.filter(function (x) { return x.label === t; })[0];
+        setValue(f, t ? [o ? o.value : t] : [], el);
+      });
+      if (f.readOnly) el.readOnly = true;
     } else if (f.type === 'dropdown' || f.type === 'listbox') {
       el = document.createElement('select');
       if (f.type === 'listbox' || f.multiSelect) { el.multiple = !!f.multiSelect; el.size = Math.max(2, Math.min(f.options.length, Math.floor(r.h / 11) || 2)); }
@@ -2145,15 +2757,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         var none = document.createElement('option'); none.value = ''; none.textContent = ''; el.appendChild(none);
       }
       f.options.forEach(function (o) {
-        var op = document.createElement('option'); op.value = o; op.textContent = C.optionLabel(o);
-        op.selected = Array.isArray(v) && v.indexOf(o) !== -1;
+        var op = document.createElement('option'); op.value = o.value; op.textContent = o.label || C.optionLabel(o.value);
+        op.selected = Array.isArray(v) && v.indexOf(o.value) !== -1;
         el.appendChild(op);
       });
-      el.style.fontSize = (f.type === 'listbox' ? Math.min(10, r.h / Math.max(1, el.size) * 0.75) * s : fontPx(r.h, s)) + 'px';
+      el._pt = f.type === 'listbox' ? Math.min(10, r.h / Math.max(1, el.size) * 0.75) : fieldPt(f, w, r);
       el.addEventListener('change', function () {
+        if (f.readOnly) { syncSelect(el, doc.values.get(f.name)); return; }
         setValue(f, Array.prototype.filter.call(el.options, function (o) { return o.selected && o.value !== ''; }).map(function (o) { return o.value; }), el);
       });
+      if (f.readOnly) {
+        // Selects have no read-only state: keep it focusable and readable, but unchangeable.
+        el.setAttribute('aria-readonly', 'true');
+        el.addEventListener('mousedown', function (e) { e.preventDefault(); el.focus(); });
+        el.addEventListener('keydown', function (e) { if (e.key !== 'Tab' && e.key !== 'Escape') e.preventDefault(); });
+      }
     } else if (f.type === 'signature') {
+      if (f.signed) return null;   // already signed: its own look stays on the page
       el = document.createElement('div');
       el.className = 'fsig';
       var b = document.createElement('button');
@@ -2162,33 +2782,40 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       b.setAttribute('aria-label', 'Place your signature in the signature field “' + f.label + '”');
       b.addEventListener('click', function () { signInto(w.page, r); });
       el.appendChild(b);
-      place(el, r, s);
+      el._r = r;
       return el;
     } else return null;   // push buttons and unknown fields: shown by nothing, kept in the file
+    el._r = r;
     el.classList.add('fw');
+    if (f.readOnly) el.classList.add('ro');
     el.dataset.field = f.name;
-    el.setAttribute('aria-label', f.label + (f.required ? ' (required)' : '') + (f.type === 'radio' ? ': ' + C.optionLabel(w.option) : ''));
-    el.title = f.label + (f.type === 'radio' ? ': ' + C.optionLabel(w.option) : '');
-    if (f.required) { el.required = true; el.classList.add('req'); }
-    if (f.readOnly) el.disabled = true;
-    place(el, r, s);
-    if (f.type === 'checkbox' || f.type === 'radio') {
-      var side = Math.min(r.w, r.h) * s;
-      el.style.width = el.style.height = side + 'px';
-      el.style.left = (r.x * s + (r.w * s - side) / 2) + 'px';
-      el.style.top = (r.y * s + (r.h * s - side) / 2) + 'px';
+    var choice = (f.type === 'radio' || f.type === 'checkbox' && f.options.length > 1) ? ': ' + (w.label || w.state) : '';
+    el.setAttribute('aria-label', f.label + choice + (f.readOnly ? ' (locked)' : ''));
+    el.title = f.label + choice;
+    if (f.required) {
+      el.required = true;   // announced as "required" once, by the input itself
+      el.classList.add('req');
+      var mark = document.createElement('span');
+      mark.className = 'reqmark'; mark.textContent = '*'; mark.setAttribute('aria-hidden', 'true');
+      el._mark = mark;
     }
+    // Phones zoom into inputs whose text is under 16 px; the field grows its text while editing.
+    el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') el.classList.add('touchfocus'); });
+    el.addEventListener('blur', function () { el.classList.remove('touchfocus'); });
     return el;
   }
 
+  function syncSelect(el, v) {
+    Array.prototype.forEach.call(el.options, function (o) { o.selected = Array.isArray(v) && v.indexOf(o.value) !== -1; });
+  }
   function setValue(f, v, src) {
-    doc.values[f.name] = v;
-    (widgetEls[f.name] || []).forEach(function (el) {
+    doc.values.set(f.name, v);
+    (widgetEls.get(f.name) || []).forEach(function (el) {
       if (el === src) return;
-      if (f.type === 'text' || el.tagName === 'INPUT' && el.type === 'text') el.value = Array.isArray(v) ? (v[0] || '') : (v || '');
-      else if (f.type === 'checkbox') el.checked = !!v;
-      else if (f.type === 'radio') el.checked = el.value === v;
-      else if (el.tagName === 'SELECT') Array.prototype.forEach.call(el.options, function (o) { o.selected = Array.isArray(v) && v.indexOf(o.value) !== -1; });
+      if (el.tagName === 'SELECT') syncSelect(el, v);
+      else if (el._kind === 'box') el.checked = v != null && el._state === v;
+      else if (f.type === 'text') el.value = v || '';
+      else el.value = Array.isArray(v) && v[0] != null ? optLabel(f, v[0]) : '';
     });
     updateFieldItem(f);
   }
@@ -2196,27 +2823,30 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // ---------- field list ----------
 
   var TYPE_NAMES = { text: 'text', checkbox: 'checkbox', radio: 'choice', dropdown: 'list', listbox: 'list', signature: 'signature field', button: 'button', unknown: 'field' };
+  function typeName(f) { return f.type === 'checkbox' && f.options.length > 1 ? 'choice' : TYPE_NAMES[f.type]; }
+  function shownWidgets(f) { return f.widgets.filter(function (w) { return !w.hidden; }); }
 
   function describe(f) {
-    var v = doc.values[f.name];
-    if (f.type === 'checkbox') return v ? 'checked' : 'not checked';
-    if (f.type === 'signature') return 'use “Sign here”';
-    if (Array.isArray(v)) return v.length ? v.map(C.optionLabel).join(', ') : 'empty';
-    if (f.type === 'radio') return v && f.options && f.options.indexOf(v) !== -1 ? C.optionLabel(v) : 'none chosen';
+    var v = doc.values.get(f.name);
+    if (f.type === 'checkbox' && f.options.length <= 1) return v ? 'checked' : 'not checked';
+    if (f.type === 'signature') return f.signed ? 'digitally signed' : 'use “Sign here”';
+    if (f.type === 'checkbox' || f.type === 'radio') return v != null ? optLabel(f, v) : 'none chosen';
+    if (Array.isArray(v)) return v.length ? v.map(function (x) { return optLabel(f, x); }).join(', ') : 'empty';
     return v ? (f.password ? '•••' : String(v)) : 'empty';
   }
 
   function renderFieldList() {
     var ul = $('fFieldList'), info = $('fFormInfo');
     ul.textContent = '';
-    var list = doc.fields.filter(function (f) { return f.type !== 'button' && f.widgets.length; });
+    var list = doc.fields.filter(function (f) { return f.type !== 'button' && shownWidgets(f).length; });
     var req = list.filter(function (f) { return f.required; }).length;
     var msgs = [];
     if (doc.xfa === 'dynamic') msgs.push('This is a dynamic XFA form (made with Adobe LiveCycle Designer). Its pages are generated by Adobe software, so it can’t be filled in or signed here; open it in Adobe Acrobat Reader.');
     else if (!list.length) msgs.push('This PDF has no form fields. You can still sign it or add text.');
     else msgs.push(list.length + (list.length === 1 ? ' field' : ' fields') + (req ? ', ' + req + ' required (marked *)' : '') + '. Type straight into the page, or pick a field here to jump to it.');
     if (doc.xfa === 'hybrid') msgs.push('It also has an XFA (Adobe LiveCycle) version, which is removed when you save, so PDF readers show the values filled in here.');
-    if (list.some(function (f) { return f.type === 'signature'; })) msgs.push('Signature fields expect a digital signature; “Sign here” places a picture of your signature over them instead.');
+    if (list.some(function (f) { return f.type === 'signature' && !f.signed; })) msgs.push('Signature fields expect a digital signature; “Sign here” places a picture of your signature over them instead.');
+    if (list.some(function (f) { return f.password; })) msgs.push('Password fields are saved as asterisks only: the password itself isn’t kept in the PDF.');
     if (doc.fields.some(function (f) { return f.type === 'unknown'; })) msgs.push('Some fields couldn’t be read and are left as they are.');
     info.textContent = msgs.join(' ');
     list.forEach(function (f) {
@@ -2225,7 +2855,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       b.innerHTML = '<span class="fl"></span><span class="fv"></span><span class="ft"></span>';
       b.querySelector('.fl').textContent = f.label + (f.required ? ' *' : '');
       if (f.required) b.querySelector('.fl').classList.add('rq');
-      b.querySelector('.ft').textContent = TYPE_NAMES[f.type] + (f.readOnly ? ', locked' : '');
+      b.querySelector('.ft').textContent = typeName(f) + (f.readOnly ? ', locked' : '') + ' · p. ' + (shownWidgets(f)[0].page + 1);
       b.onclick = function () { focusField(f); };
       li.appendChild(b);
       f.item = b;
@@ -2236,15 +2866,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   function updateFieldItem(f) {
     if (!f.item) return;
     f.item.querySelector('.fv').textContent = describe(f);
-    f.item.setAttribute('aria-label', f.label + (f.required ? ', required' : '') + ', ' + TYPE_NAMES[f.type] + ', ' + describe(f) + '. Go to field.');
+    f.item.setAttribute('aria-label', f.label + (f.required ? ', required' : '') + ', ' + typeName(f) + (f.readOnly ? ', locked' : '') +
+      ', page ' + (shownWidgets(f)[0].page + 1) + ', ' + describe(f) + '. Go to field.');
   }
   function focusField(f) {
-    var w = f.widgets[0];
-    if (!w) return;
-    var pg = doc.pages[w.page];
-    pg.el.scrollIntoView({ block: 'center' });
-    var el = (widgetEls[f.name] || []).filter(function (x) { return x.isConnected; })[0];
-    if (el) { el.scrollIntoView({ block: 'center' }); (el.querySelector('button') || el).focus(); }
+    var el = (widgetEls.get(f.name) || [])[0];
+    if (!el) { var w = shownWidgets(f)[0]; if (w) doc.pages[w.page].el.scrollIntoView({ block: 'center' }); return; }
+    (el._wrap || el).scrollIntoView({ block: 'center' });
+    (el.className === 'fsig' ? el.querySelector('button') : el).focus({ preventScroll: true });
   }
 
   // ---------- signature: draw, type or image ----------
@@ -2275,9 +2904,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   });
 
   function sizePad() {
-    var w = pad.clientWidth || 260, h = pad.clientHeight || 130;
-    if (pad.width !== Math.round(w * dpr)) { pad.width = Math.round(w * dpr); pad.height = Math.round(h * dpr); }
-    drawStrokes(padCtx, sig.strokes, dpr, 0, 0, $('sInk').value);
+    var w = pad.clientWidth || 260, h = pad.clientHeight || 130, k = dpr();
+    if (pad.width !== Math.round(w * k) || pad.height !== Math.round(h * k)) { pad.width = Math.round(w * k); pad.height = Math.round(h * k); }
+    drawStrokes(padCtx, sig.strokes, k, 0, 0, $('sInk').value);
   }
 
   // Smooth strokes: quadratic curves through the midpoints between samples.
@@ -2312,7 +2941,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     var r = pad.getBoundingClientRect();
     drawing = { width: e.pointerType === 'pen' ? 2.6 : 2.4, points: [{ x: e.clientX - r.left, y: e.clientY - r.top, p: e.pointerType === 'pen' && e.pressure ? e.pressure : 0.5 }] };
     sig.strokes.push(drawing);
-    drawStrokes(padCtx, sig.strokes, dpr, 0, 0, $('sInk').value);
+    drawStrokes(padCtx, sig.strokes, dpr(), 0, 0, $('sInk').value);
   });
   pad.addEventListener('pointermove', function (e) {
     if (!drawing) return;
@@ -2324,7 +2953,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       if (Math.hypot(x - last.x, y - last.y) < 1) return;
       drawing.points.push({ x: x, y: y, p: ev.pointerType === 'pen' && ev.pressure ? ev.pressure : 0.5 });
     });
-    drawStrokes(padCtx, sig.strokes, dpr, 0, 0, $('sInk').value);
+    drawStrokes(padCtx, sig.strokes, dpr(), 0, 0, $('sInk').value);
   });
   function endStroke() { if (!drawing) return; drawing = null; updateSignature(); }
   pad.addEventListener('pointerup', endStroke);
@@ -2380,44 +3009,53 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     return out;
   }
 
-  // Build the current signature as a transparent PNG (about 4x its on-screen size).
-  var sigSeq = 0;
-  async function updateSignature() {
-    var mine = ++sigSeq, c = null, K = 4;
-    if (stab === 'draw' && sig.strokes.length) {
-      var w = pad.clientWidth || 260, h = pad.clientHeight || 130;
-      c = document.createElement('canvas');
-      c.width = Math.round(w * K); c.height = Math.round(h * K);
-      drawStrokes(c.getContext('2d'), sig.strokes, K, 0, 0, $('sInk').value);
-      c = cropCanvas(c, 6 * K);
-    } else if (stab === 'type' && $('sName').value.trim()) {
-      var text = $('sName').value.trim(), font = (48 * K) + 'px ' + $('sFont').value;
-      c = document.createElement('canvas');
-      var g = c.getContext('2d');
-      g.font = font;
-      c.width = Math.ceil(g.measureText(text).width + 60 * K); c.height = Math.ceil(110 * K);
-      g = c.getContext('2d'); g.font = font; g.fillStyle = $('sInk').value; g.textBaseline = 'alphabetic';
-      g.fillText(text, 30 * K, 72 * K);
-      c = cropCanvas(c, 4 * K);
-    } else if (stab === 'image' && uploaded) {
-      var iw = uploaded.naturalWidth, ih = uploaded.naturalHeight, sc = Math.min(1, 1600 / Math.max(iw, ih));
-      c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(iw * sc)); c.height = Math.max(1, Math.round(ih * sc));
-      var gi = c.getContext('2d');
-      gi.drawImage(uploaded, 0, 0, c.width, c.height);
-      if ($('sKnockout').checked) {
-        // Paper white becomes transparent, with a soft edge so ink keeps smooth outlines.
-        var data = gi.getImageData(0, 0, c.width, c.height), px = data.data;
-        for (var i = 0; i < px.length; i += 4) {
-          var l = (px[i] + px[i + 1] + px[i + 2]) / 3;
-          if (l >= 235) px[i + 3] = 0;
-          else if (l > 190) px[i + 3] = Math.round(px[i + 3] * (235 - l) / 45);
+  // Build the current signature as a transparent PNG (about 4x its on-screen size). Placing waits
+  // for the latest build (sigReady), so a stroke or keystroke just made is always included.
+  var sigSeq = 0, sigPromise = Promise.resolve();
+  function updateSignature() { sigPromise = buildSignature(); return sigPromise; }
+  async function sigReady() { var p; do { p = sigPromise; await p; } while (p !== sigPromise); }
+  async function buildSignature() {
+    var mine = ++sigSeq, c = null, K = 4, png = null;
+    try {
+      if (stab === 'draw' && sig.strokes.length) {
+        var w = pad.clientWidth || 260, h = pad.clientHeight || 130;
+        c = document.createElement('canvas');
+        c.width = Math.round(w * K); c.height = Math.round(h * K);
+        drawStrokes(c.getContext('2d'), sig.strokes, K, 0, 0, $('sInk').value);
+        c = cropCanvas(c, 6 * K);
+      } else if (stab === 'type' && $('sName').value.trim()) {
+        var text = $('sName').value.trim(), font = (48 * K) + 'px ' + $('sFont').value;
+        c = document.createElement('canvas');
+        var g = c.getContext('2d');
+        g.font = font;
+        c.width = Math.ceil(g.measureText(text).width + 60 * K); c.height = Math.ceil(110 * K);
+        g = c.getContext('2d'); g.font = font; g.fillStyle = $('sInk').value; g.textBaseline = 'alphabetic';
+        g.fillText(text, 30 * K, 72 * K);
+        c = cropCanvas(c, 4 * K);
+      } else if (stab === 'image' && uploaded) {
+        var iw = uploaded.naturalWidth || 300, ih = uploaded.naturalHeight || 150, sc = Math.min(1, 1600 / Math.max(iw, ih));
+        c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(iw * sc)); c.height = Math.max(1, Math.round(ih * sc));
+        var gi = c.getContext('2d');
+        gi.drawImage(uploaded, 0, 0, c.width, c.height);
+        if ($('sKnockout').checked) {
+          // Paper white becomes transparent, with a soft edge so ink keeps smooth outlines.
+          var data = gi.getImageData(0, 0, c.width, c.height), px = data.data;
+          for (var i = 0; i < px.length; i += 4) {
+            var l = (px[i] + px[i + 1] + px[i + 2]) / 3;
+            if (l >= 235) px[i + 3] = 0;
+            else if (l > 190) px[i + 3] = Math.round(px[i + 3] * (235 - l) / 45);
+          }
+          gi.putImageData(data, 0, 0);
+          c = cropCanvas(c, 4) || c;
         }
-        gi.putImageData(data, 0, 0);
-        c = cropCanvas(c, 4) || c;
       }
+      png = c ? await canvasPng(c) : null;
+    } catch (e) {
+      // e.g. an SVG that embeds other content: browsers won't let the page read its pixels.
+      if (mine === sigSeq && stab === 'image') { uploaded = null; toast('That image can’t be used as a signature here. Try a PNG or JPEG.'); }
+      c = null; png = null;
     }
-    var png = c ? await canvasPng(c) : null;
     if (mine !== sigSeq) return;
     if (sig.url) URL.revokeObjectURL(sig.url);
     sig.png = png; sig.url = png ? URL.createObjectURL(new Blob([png], { type: 'image/png' })) : null;
@@ -2428,19 +3066,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     prev.classList.toggle('empty-prev', !png);
     if (png) { var im = new Image(); im.src = sig.url; im.alt = ''; prev.appendChild(im); }
     else prev.textContent = stab === 'draw' ? 'Draw above' : stab === 'type' ? 'Type your name above' : 'Choose an image above';
-    $('sPlace').disabled = !png || !doc;
+    // Stays usable while a signature is being built: placing waits for it (sigReady).
+    $('sPlace').disabled = !doc;
   }
 
   // ---------- placing signatures and text ----------
 
-  function currentPage() {
-    var best = 0, bestArea = -1, vh = window.innerHeight;
-    doc.pages.forEach(function (pg) {
-      var r = pg.el.getBoundingClientRect(), vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
-      if (vis > bestArea) { bestArea = vis; best = pg.index; }
-    });
-    return best;
-  }
   function clampToPage(p) {
     var pg = doc.pages[p.page];
     if (p.w > pg.vm.width) { var k = pg.vm.width / p.w; p.w *= k; p.h *= k; if (p.kind === 'text') p.size *= k; }
@@ -2449,8 +3080,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     p.y = Math.max(0, Math.min(pg.vm.height - p.h, p.y));
   }
 
-  function newSignaturePlacement(pageIndex, cx, cy, fit) {
-    if (!sig.png) return null;
+  function needSignature() {
+    toast('Make your signature in the Signature panel first.');
+    $('fSignPanel').scrollIntoView({ block: 'center' });
+    $(stab === 'draw' ? 'sTabDraw' : stab === 'type' ? 'sTabType' : 'sTabImage').focus({ preventScroll: true });
+  }
+  async function newSignaturePlacement(pageIndex, cx, cy, fit) {
+    await sigReady();
+    if (!sig.png || !doc) { needSignature(); return null; }
     var pg = doc.pages[pageIndex], aspect = sig.w / sig.h;
     var w = Math.min(180, pg.vm.width * 0.4), h = w / aspect;
     if (fit) { w = Math.min(fit.w, fit.h * aspect); h = w / aspect; }
@@ -2458,14 +3095,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     var p = { id: nextId++, page: pageIndex, kind: 'image', png: png, url: URL.createObjectURL(new Blob([png], { type: 'image/png' })), w: w, h: h, x: cx - w / 2, y: cy - h / 2 };
     return addPlacement(p);
   }
-  function signInto(pageIndex, r) {
-    if (!sig.png) { toast('Make your signature in the panel first, then press “Sign here”.'); $('fSignPanel').scrollIntoView({ block: 'center' }); $('sTabDraw').focus(); return; }
-    newSignaturePlacement(pageIndex, r.x + r.w / 2, r.y + r.h / 2, { w: r.w, h: r.h });
+  function signInto(pageIndex, r) { return newSignaturePlacement(pageIndex, r.x + r.w / 2, r.y + r.h / 2, { w: r.w, h: r.h }); }
+  function placeSignature() {
+    if (!doc) return;
+    var pi = targetPage(), pg = doc.pages[pi];
+    return newSignaturePlacement(pi, pg.vm.width / 2, pg.vm.height * 0.75);
   }
-  $('sPlace').onclick = function () {
-    var pi = currentPage(), pg = doc.pages[pi];
-    newSignaturePlacement(pi, pg.vm.width / 2, pg.vm.height * 0.75);
-  };
+  $('sPlace').onclick = placeSignature;
+  $('fAddSig').onclick = placeSignature;
 
   var measureCtx = document.createElement('canvas').getContext('2d');
   function textFont(p, px) { return px + 'px ' + (C.isWinAnsi(p.text) ? 'Helvetica, Arial, sans-serif' : 'sans-serif'); }
@@ -2482,17 +3119,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   }
 
   $('tToday').onclick = function () { $('tText').value = new Date().toLocaleDateString(); $('tText').focus(); };
-  $('tPlace').onclick = function () {
+  function placeText() {
     if (!doc) return;
-    var text = $('tText').value.replace(/[\r\n]+/g, ' ').trim();
-    if (!text) { toast('Type the text to place first.'); $('tText').focus(); return; }
+    var text = C.normalizeText($('tText').value, false).trim();
+    if (!text) { toast('Type the text to place in the Text panel first.'); $('tText').scrollIntoView({ block: 'center' }); $('tText').focus({ preventScroll: true }); return; }
     var size = Math.max(4, Math.min(72, parseFloat($('tSize').value) || 11));
-    var pi = currentPage(), pg = doc.pages[pi];
+    var pi = targetPage(), pg = doc.pages[pi];
     var p = { id: nextId++, page: pi, kind: 'text', text: text, size: size, color: $('tColor').value };
     p.w = measureText(p); p.h = size * C.TEXT_HEIGHT;
     p.x = pg.vm.width / 2 - p.w / 2; p.y = pg.vm.height * 0.85 - p.h / 2;
     addPlacement(p);
-  };
+  }
+  $('tPlace').onclick = placeText;
+  $('fAddText').onclick = placeText;
 
   function addPlacement(p) {
     clampToPage(p);
@@ -2503,17 +3142,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     }
     placements.push(p);
     drawPlacement(p);
+    checkSmall(p);
     select(p.id);
     p.el.focus({ preventScroll: true });
     p.el.scrollIntoView({ block: 'nearest' });
     return p;
   }
   function removePlacement(p) {
+    var i = placements.indexOf(p), hadFocus = p.el && p.el.contains(document.activeElement);
     placements = placements.filter(function (q) { return q !== p; });
     if (p.el) p.el.remove();
     if (p.url) URL.revokeObjectURL(p.url);
     if (selectedId === p.id) selectedId = null;
     toast(p.kind === 'text' ? 'Text removed' : 'Signature removed');
+    if (hadFocus) {
+      // Focus the next item (or the one before); with none left, the button that adds another.
+      var next = placements[Math.min(i, placements.length - 1)];
+      if (next) { next.el.focus({ preventScroll: true }); select(next.id); }
+      else (p.kind === 'text' ? $('fAddText') : $('fAddSig')).focus({ preventScroll: true });
+    }
   }
   function select(id) {
     selectedId = id;
@@ -2521,7 +3168,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   }
   function labelFor(p) {
     return (p.kind === 'text' ? 'Text “' + p.text + '”' : 'Signature') + ' on page ' + (p.page + 1) +
-      '. Arrow keys move it, plus and minus resize it, Delete removes it.';
+      '. Arrow keys move it, plus and minus resize it, Page Up and Page Down move it to another page, Delete removes it.';
+  }
+  function checkSmall(p) {
+    if (p.kind !== 'text') return;
+    if (p.size < SMALL_TEXT && !p.warnedSmall) { p.warnedSmall = true; toast('This text is now ' + round1(p.size) + ' pt, which may be too small to read.'); }
+    else if (p.size >= SMALL_TEXT) p.warnedSmall = false;
   }
 
   function drawPlacement(p) {
@@ -2541,24 +3193,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       del.type = 'button'; del.className = 'del'; del.textContent = '×'; del.tabIndex = -1;
       del.setAttribute('aria-label', 'Remove');
       del.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-      del.addEventListener('click', function (e) { e.stopPropagation(); removePlacement(p); });
+      del.addEventListener('click', function (e) { e.stopPropagation(); p.el.focus({ preventScroll: true }); removePlacement(p); });
       el.appendChild(del);
       el.addEventListener('pointerdown', function (e) { startPointer(e, p); });
       el.addEventListener('keydown', function (e) { placementKey(e, p); });
       el.addEventListener('focus', function () { select(p.id); });
       p.el = el;
     }
-    if (p.el.parentNode !== pg.layer) pg.layer.appendChild(p.el);
+    if (p.el.parentNode !== pg.layer) {
+      var had = p.el.contains(document.activeElement);
+      pg.layer.appendChild(p.el);
+      if (had) p.el.focus({ preventScroll: true });
+    }
     p.el.style.left = (p.x * s) + 'px'; p.el.style.top = (p.y * s) + 'px';
     p.el.style.width = (p.w * s) + 'px'; p.el.style.height = (p.h * s) + 'px';
     p.el.setAttribute('aria-label', labelFor(p));
     if (p.kind === 'text') {
-      var c = p.el.querySelector('canvas'), cw = Math.max(1, Math.round(p.w * s * dpr)), ch = Math.max(1, Math.round(p.h * s * dpr));
+      var k = dpr(), c = p.el.querySelector('canvas'), cw = Math.max(1, Math.round(p.w * s * k)), ch = Math.max(1, Math.round(p.h * s * k));
       if (c.width !== cw || c.height !== ch || c.dataset.key !== p.text + p.size + p.color) {
         c.width = cw; c.height = ch; c.dataset.key = p.text + p.size + p.color;
         var g = c.getContext('2d');
-        g.font = textFont(p, p.size * s * dpr); g.fillStyle = p.color; g.textBaseline = 'alphabetic';
-        g.fillText(p.text, 0, p.size * C.TEXT_BASELINE * s * dpr);
+        g.font = textFont(p, p.size * s * k); g.fillStyle = p.color; g.textBaseline = 'alphabetic';
+        g.fillText(p.text, 0, p.size * C.TEXT_BASELINE * s * k);
       }
     }
   }
@@ -2599,14 +3255,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       p.el.removeEventListener('pointermove', move);
       p.el.removeEventListener('pointerup', up);
       p.el.removeEventListener('pointercancel', up);
+      if (corner) checkSmall(p);
     }
     p.el.addEventListener('pointermove', move);
     p.el.addEventListener('pointerup', up);
     p.el.addEventListener('pointercancel', up);
   }
 
+  function describePos(p) {
+    var pg = doc.pages[p.page];
+    return Math.round(p.x / pg.vm.width * 100) + '% from the left, ' + Math.round(p.y / pg.vm.height * 100) + '% from the top';
+  }
   function placementKey(e, p) {
-    var step = e.shiftKey ? 10 : 1, k = e.key;
+    var step = e.shiftKey ? 10 : 1, k = e.key, what = null;
     if (k === 'ArrowLeft') p.x -= step; else if (k === 'ArrowRight') p.x += step;
     else if (k === 'ArrowUp') p.y -= step; else if (k === 'ArrowDown') p.y += step;
     else if (k === '+' || k === '=' || k === '-' || k === '_') {
@@ -2615,16 +3276,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       p.w = nw; p.h = nw / aspect;
       if (p.kind === 'text') p.size *= k2;
       p.x = cx - p.w / 2; p.y = cy - p.h / 2;
+      what = 'size';
+    } else if (k === 'PageUp' || k === 'PageDown') {
+      var to = p.page + (k === 'PageDown' ? 1 : -1);
+      e.preventDefault();
+      if (!doc.pages[to]) { announce(to < 0 ? 'Already on the first page' : 'Already on the last page'); return; }
+      var a = doc.pages[p.page].vm, b = doc.pages[to].vm;
+      p.x = p.x / a.width * b.width; p.y = p.y / a.height * b.height;
+      p.page = to;
+      clampToPage(p);
+      drawPlacement(p);
+      p.el.scrollIntoView({ block: 'center' });
+      announce('Moved to page ' + (to + 1));
+      return;
     } else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); removePlacement(p); return; }
     else if (k === 'Escape') { select(null); p.el.blur(); return; }
     else return;
     e.preventDefault();
     clampToPage(p);
     drawPlacement(p);
+    if (what === 'size') {
+      checkSmall(p);
+      announce(p.kind === 'text' ? 'Text size ' + round1(p.size) + ' points' : 'Width ' + Math.round(p.w) + ' points');
+    } else announce(describePos(p));
   }
 
   // Drag the signature preview onto a page (pointer events, so touch works too); a tap places it
-  // on the page in view.
+  // on the chosen page.
   $('sPreview').addEventListener('pointerdown', function (e) {
     if (!sig.png || !doc) return;
     e.preventDefault();
@@ -2655,7 +3333,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       prev.removeEventListener('pointermove', move); prev.removeEventListener('pointerup', up); prev.removeEventListener('pointercancel', up);
       if (ghost) ghost.remove();
       if (target) target.el.classList.remove('droptarget');
-      if (!moved) { $('sPlace').click(); return; }
+      if (!moved) { placeSignature(); return; }
       if (!target || ev.type === 'pointercancel') return;
       var r = target.el.getBoundingClientRect();
       newSignaturePlacement(target.index, (ev.clientX - r.left) / target.scale, (ev.clientY - r.top) / target.scale);
@@ -2665,19 +3343,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
 
   // ---------- saving ----------
 
-  // A field's text drawn as a picture, for characters the standard fonts can't encode.
+  // A field's text drawn as a picture, for characters the standard fonts can't encode. Sizes match
+  // the ones used on screen and for the text appearances.
   async function fieldTextImage(text, w, h, multiline) {
     var K = 4, c = document.createElement('canvas');
     c.width = Math.max(1, Math.ceil(w * K)); c.height = Math.max(1, Math.ceil(h * K));
     var g = c.getContext('2d'), pad = 2;
     g.fillStyle = '#000'; g.textBaseline = 'alphabetic';
     if (!multiline) {
-      var size = Math.max(4, Math.min(h * 0.7, 12));
+      var size = C.autoFontSize(h, false);
       g.font = (size * K) + 'px sans-serif';
       while (size > 4 && g.measureText(text).width > (w - 2 * pad) * K) { size -= 0.5; g.font = (size * K) + 'px sans-serif'; }
       g.fillText(text, pad * K, (h / 2 + size * 0.35) * K);
     } else {
-      var fs = 10, lh = fs * 1.2, y = pad + fs;
+      var fs = C.autoFontSize(h, true), lh = fs * 1.2, y = pad + fs;
       g.font = (fs * K) + 'px sans-serif';
       text.split('\n').forEach(function (para) {
         var line = '';
@@ -2698,13 +3377,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     $('fSave').disabled = true;
     setStatus('Building the PDF…');
     try {
-      var lib = await PDFLib.PDFDocument.load(doc.bytes, { updateMetadata: false });
-      var changed = {};
-      doc.fields.forEach(function (f) { if (!f.readOnly && !same(doc.values[f.name], f.value)) changed[f.name] = doc.values[f.name]; });
-      var warnings = [];
+      var d = doc, lib = await PDFLib.PDFDocument.load(d.bytes, { updateMetadata: false });
+      var warnings = C.prepareSave(PDFLib, lib);
+      var changed = new Map();
+      d.fields.forEach(function (f) { if (!f.readOnly && !same(d.values.get(f.name), f.value)) changed.set(f.name, d.values.get(f.name)); });
       var flatten = $('fFlatten').checked && !$('fFlattenRow').hidden;
-      if (doc.fields.length && (Object.keys(changed).length || flatten || doc.xfa === 'hybrid')) {
-        warnings = (await C.fillForm(PDFLib, lib, changed, { flatten: flatten, xfa: doc.xfa, textImage: fieldTextImage })).warnings;
+      if (d.fields.length && (changed.size || flatten || d.xfa === 'hybrid')) {
+        warnings = warnings.concat((await C.fillForm(PDFLib, lib, changed, { flatten: flatten, xfa: d.xfa, textImage: fieldTextImage })).warnings);
       }
       var list = [];
       for (var i = 0; i < placements.length; i++) {
@@ -2714,11 +3393,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         else item.png = await textPng(p);
         list.push(item);
       }
-      await C.drawPlacements(PDFLib, lib, list);
+      warnings = warnings.concat((await C.drawPlacements(PDFLib, lib, list)).warnings);
       var out = await lib.save({ updateFieldAppearances: false });
       var name = ($('fOutName').value.trim() || $('fOutName').placeholder || 'document').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
       download(out, name);
-      warnings.forEach(notice);
+      if (d === doc) {
+        snapshot();
+        warnings.forEach(function (w) { if (!d.shown.has(w)) { d.shown.add(w); notice(w); } });
+      }
       toast('Saved ' + name);
     } catch (e) {
       notice('Couldn’t build the PDF: ' + (e && e.message || e));
@@ -2738,7 +3420,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   setSigTab('draw');
   if (location.hash === '#sign') setMode(true);
   // Tests and the console can check rendering progress.
-  window.__fillState = function () { return { open: !!doc, placements: placements.length, rendered: renderSeq }; };
+  window.__fillState = function () {
+    return { open: !!doc, placements: placements.length, rendered: renderSeq, dirty: dirty(),
+             live: doc ? doc.pages.filter(function (pg) { return pg.live; }).length : 0,
+             scale: doc ? doc.pages[0].scale : 0 };
+  };
 })();
 </script>
 </body>
