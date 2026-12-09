@@ -11,7 +11,7 @@ GitHub Pages or from a file saved to disk.
 | Tool | What it does | Network |
 | --- | --- | --- |
 | [LaTeX Scratchpad](./latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
-| [Table Converter](./table.html) | Paste cells from a spreadsheet, CSV or Markdown and get a LaTeX, Markdown or HTML table. | Works fully offline |
+| [Table Converter](./table.html) | Paste cells from a spreadsheet (merged cells included), CSV, Markdown or LaTeX and get a LaTeX, Markdown, HTML, CSV, TSV or JSON table. | Works fully offline |
 | [PDF Toolkit](./pdf/) | Merge, split, reorder, rotate and delete PDF pages, or turn images into a PDF, without uploading anything. | Works fully offline |
 | [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
 | [Barcode Generator](./barcode/) | Code 128, EAN-13, EAN-8, UPC-A, Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS. | Works fully offline |
@@ -54,15 +54,35 @@ For getting a table out of a spreadsheet and into a paper, a README or a web
 page without retyping it.
 
 - **Input.** Paste cells copied from Excel, Google Sheets or Numbers, or paste
-  CSV or a Markdown table, or open/drop a `.csv`, `.tsv`, `.txt` or `.md` file.
-  The format is detected (tab, semicolon, comma, pipe or Markdown) and can be
-  set by hand. Quoted cells with line breaks, tabs or `""` are handled the way
-  spreadsheets write them; a stray quote is kept as text. Short rows are padded
-  with empty cells.
-- **Preview** of the parsed table. Columns of numbers are right-aligned
-  automatically; the button above each column cycles left / center / right.
+  CSV, a Markdown table or a LaTeX table, or open/drop a `.csv`, `.tsv`,
+  `.txt`, `.md` or `.tex` file. The format is detected (tab, semicolon, comma,
+  pipe, Markdown or LaTeX) and can be set by hand. Quoted cells with line
+  breaks, tabs or `""` are handled the way spreadsheets write them; a stray
+  quote is kept as text. Short rows are padded with empty cells.
+- **Merged cells.** When you paste a table that has merged cells (from a
+  spreadsheet or a web page), the page reads the HTML version of the clipboard
+  as well as the text, so the merges survive. This only applies when the paste
+  replaces the whole input; the HTML is parsed into an inert document and only
+  its text is used. Editing the pasted text drops the merges (the info line
+  says so; paste again to get them back). They're kept across reloads.
+- **LaTeX input.** `tabular`, `tabular*`, `tabularx`, `longtable` and `array`,
+  with or without a `table` float. The column spec sets the alignments
+  (`l c r`, `p{…}`, `X`, `S`, `*{n}{…}`, `|`, `@{…}`); `\multicolumn` and
+  `\multirow` become merged cells; rules and `%` comments are ignored; the
+  usual escapes (`\&`, `\_`, `\textbackslash{}`, `~`, …) are undone, and other
+  commands are kept as text and listed in the info line. A pasted LaTeX table
+  also sets the LaTeX options it was written with (style, `siunitx`, float,
+  caption, label), so the page's own LaTeX output converts back unchanged.
+  `longtable`'s repeated head and "continued" foot are left out.
+- **Preview** of the parsed table, merged cells included. Columns of numbers
+  are right-aligned automatically; the button above each column cycles
+  left / center / right.
 - **LaTeX.**
   - `booktabs` rules or a full `\hline` grid.
+  - Merged cells as `\multicolumn` and `\multirow` (the note lists the
+    `multirow` package), with `\cline` / `\cmidrule` instead of full rules
+    where a `\multirow` crosses them, and booktabs-style `\cmidrule`s under
+    group headings when merged cells spread the header over several rows.
   - Special characters (`& % $ # _ { } ~ ^ \ < > |`) are escaped; switch this
     off when cells already contain LaTeX such as `$x^2$`.
   - *Align numbers on the decimal point* turns columns of plain numbers into
@@ -73,9 +93,20 @@ page without retyping it.
 - **Markdown** (GitHub style) with alignment colons and padded columns. Pipes
   are escaped and line breaks become `<br>`. Markdown needs a header row, so an
   empty one is added if the table has none.
-- **HTML**: a `<table>` with `<thead>` and inline `text-align` for centered or
-  right-aligned columns.
-- **Copy** or **Download** (`table.tex`, `table.md`, `table.html`).
+- **HTML**: a `<table>` with `<thead>`, `colspan` / `rowspan` for merged cells
+  (the head grows to include every row its merged cells reach), and inline
+  `text-align` for centered or right-aligned columns.
+- **CSV** (RFC 4180: CRLF line ends; fields with a comma, quote or line break
+  quoted, quotes doubled), **TSV** (quoted the way Excel and Google Sheets
+  copy, so it pastes back cleanly) and **JSON** (with a header row, an array of
+  objects keyed by column name, empty names becoming `Column N` and repeats
+  `name (2)`; without one, an array of arrays; values stay text, so `007`
+  keeps its zeros).
+- Markdown, CSV, TSV and JSON can't merge cells: a merged cell's text goes in
+  its top-left cell and the cells it covered are left empty (JSON keys join
+  header rows, e.g. `Group / A`). The note under the output says so.
+- **Copy** or **Download** (`table.tex`, `.md`, `.html`, `.csv`, `.tsv`,
+  `.json`).
 - **Remembers your work** (input and settings) in `localStorage` under
   `quick-tools:table`. There's no share link, since tables are often private.
 
