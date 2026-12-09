@@ -213,8 +213,11 @@
   #fillMode .side { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
   @media (max-width: 860px) { #fillMode .side { max-height: none; overflow: visible; } }
   .fviewer { min-height: 320px; padding: 14px; position: relative; overflow-x: auto; }
-  /* The document bar stays in reach while scrolling long documents. */
-  .fbar { position: sticky; top: 0; z-index: 6; }
+  /* The document bar stays in reach while scrolling long documents. It wraps rather than
+     scrolling sideways (the Arrange toolbar's phone layout is its own), and its page count
+     stays plain text. */
+  .fbar { position: sticky; top: 0; z-index: 6; flex-wrap: wrap; overflow-x: visible; }
+  #fCount { position: static; display: inline; padding: 0; background: none; align-self: auto; }
   .fdocbits { display: contents; }
   .zoom { display: inline-flex; gap: 2px; }
   .zoom button { min-width: 34px; padding: 6px 8px; }
@@ -227,7 +230,6 @@
   }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .fbar .sm { display: none; }
-  /* Phones: one compact row (scrolls sideways if it must); short screens don't keep it stuck. */
   .zsel { display: none; }
   /* Phones: short labels and one zoom menu keep the bar to a row; if it still doesn't fit, it
      wraps rather than hiding anything. */
@@ -239,7 +241,7 @@
     .fbar .zsel { display: inline-block; }
     .pagepick { order: 1; } #fAddSig { order: 2; } #fAddText { order: 3; } .zsel { order: 4; }
   }
-  @media (max-height: 460px) { .fbar { position: static; } }
+  @media (max-height: 460px) { .fbar { position: static; } }   /* short screens don't keep it stuck */
   .skip { position: absolute; left: -9999px; top: auto; }
   .skip:focus { position: static; display: inline-block; margin: 0 0 10px; padding: 8px 12px; border-radius: 6px; background: var(--accent); color: var(--on-accent); }
   /* Small labels in Fill & sign: a grey with at least 4.5:1 contrast on its panels. */
@@ -1213,7 +1215,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // qualified name are one field, as the PDF specification says.
   // { fields: [{ name, label, type, value, options: [{ value, label }], readOnly, required,
   //   multiline, password, comb, maxLength, editable, multiSelect, da, align, signed,
-  //   widgets: [{ page, rect, hidden, rotate, state, label }], _terms, _widgets }], acro, signed }
+  //   widgets: [{ page, rect, hidden, rotate, state, label }], _terms, _widgets }], acro, signed,
+  //   signaturesExist (the form's /SigFlags says it holds signatures) }
   // Types: text, checkbox, radio, dropdown, listbox, signature, button, unknown.
   function readForm(PDFLib, doc) {
     var H = helpers(PDFLib, doc), N = H.N;
@@ -1236,7 +1239,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       var v = H.inherit(term, 'V');
       if (ft === 'Tx') {
         f.type = 'text';
-        f.multiline = !!(ff & FF.multiline); f.password = !!(ff & FF.password);
+        // A password field is always one masked line, even when it's also marked multi-line.
+        f.password = !!(ff & FF.password); f.multiline = !!(ff & FF.multiline) && !f.password;
         var ml = H.num(H.inherit(term, 'MaxLen'), null);
         f.maxLength = ml != null && ml >= 0 ? ml : null;
         f.comb = !!(ff & FF.comb) && f.maxLength > 0 && !f.multiline && !f.password;
@@ -1319,7 +1323,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         if (f.value != null && !seen.has(f.value)) f.value = null;   // a /V no widget can show
       }
     });
-    return { fields: out, acro: acro, signed: out.some(function (f) { return f.signed; }) };
+    // Signatures whose widget isn't on any page (invisible ones, or files that left it out of
+    // /Annots) are still signatures: found through the field tree, they're kept like the others.
+    if (acro) {
+      var known = new Set();
+      out.forEach(function (f) { f._terms.forEach(function (t) { known.add(t); }); });
+      var visited = new Set(), stack = [];
+      var top = H.L(acro.get(N.of('Fields')));
+      if (top instanceof PDFLib.PDFArray) for (var ti = top.size() - 1; ti >= 0; ti--) stack.push([H.L(top.get(ti)), 0]);
+      while (stack.length) {
+        var it = stack.pop(), node = it[0];
+        if (!H.isDict(node) || visited.has(node) || it[1] > 32) continue;
+        visited.add(node);
+        if (!known.has(node) && H.inherit(node, 'FT') === N.of('Sig') && H.isDict(H.L(node.get(N.of('V'))))) {
+          var nameParts = [];
+          for (var dd = node, kk = 0; H.isDict(dd) && kk < 32; kk++) { var tt = H.str(dd.get(N.of('T'))); if (tt != null) nameParts.unshift(tt); dd = H.L(dd.get(N.of('Parent'))); }
+          var sname = nameParts.join('.'), sf = byName.get(sname);
+          if (!sf) { sf = newField(node, sname); byName.set(sname, sf); out.push(sf); }
+          sf._terms.push(node);
+          if (sf.type === 'signature') sf.signed = true;
+        }
+        var kids = H.L(node.get(N.of('Kids')));
+        if (kids instanceof PDFLib.PDFArray) for (var ki = kids.size() - 1; ki >= 0; ki--) stack.push([H.L(kids.get(ki)), it[1] + 1]);
+      }
+    }
+    var sigFlags = acro ? H.num(acro.get(N.of('SigFlags')), 0) : 0;
+    return { fields: out, acro: acro, signed: out.some(function (f) { return f.signed; }), signaturesExist: !!(sigFlags & 1) };
   }
   function readFields(PDFLib, doc) { return readForm(PDFLib, doc).fields; }
 
@@ -1357,7 +1386,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         }
       });
       if (std && (winAnsi || asciiOnly) && H.L(fd.get(N.of('Subtype'))) === N.of('Type1')) {
-        return { name: f.da.font, ref: raw, emb: PDFLib.StandardFontEmbedder.for(PDFLib.StandardFonts[std]) };
+        return { name: f.da.font, op: N.of(f.da.font).toString(), ref: raw, emb: PDFLib.StandardFontEmbedder.for(PDFLib.StandardFonts[std]) };
       }
     }
     if (!doc.__qtHelv) doc.__qtHelv = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
@@ -1368,7 +1397,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       if (!H.isDict(fl)) { fl = H.ctx.obj({}); drd.set(N.of('Font'), fl); }
       fl.set(N.of('QTHelv'), doc.__qtHelv.ref);
     }
-    return { name: 'QTHelv', ref: doc.__qtHelv.ref, emb: PDFLib.StandardFontEmbedder.for(PDFLib.StandardFonts.Helvetica), changesDA: true };
+    return { name: 'QTHelv', op: '/QTHelv', ref: doc.__qtHelv.ref, emb: PDFLib.StandardFontEmbedder.for(PDFLib.StandardFonts.Helvetica), changesDA: true };
   }
 
   function wrapLines(emb, text, size, width) {
@@ -1454,11 +1483,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         var top = bh - inset - i * lh;
         if (top - lh < -lh) return;
         if (selected && selected[i]) ops.push('0.6 0.75 0.85 rg', n4(inset) + ' ' + n4(top - lh) + ' ' + n4(bw - 2 * inset) + ' ' + n4(lh) + ' re f');
-        ops.push('BT', '/' + font.name + ' ' + n4(size) + ' Tf', f.da.color, n4(pad) + ' ' + n4(top - size * 0.95) + ' Td', emb.encodeText(t).toString() + ' Tj', 'ET');
+        ops.push('BT', font.op + ' ' + n4(size) + ' Tf', f.da.color, n4(pad) + ' ' + n4(top - size * 0.95) + ' Td', emb.encodeText(t).toString() + ' Tj', 'ET');
       });
     } else if (mode === 'comb') {
       var cell = bw / f.maxLength, chars = Array.from(lines[0] || '');
-      ops.push('BT', '/' + font.name + ' ' + n4(size) + ' Tf', f.da.color);
+      ops.push('BT', font.op + ' ' + n4(size) + ' Tf', f.da.color);
       var y = Math.max(2, (bh - size) / 2 + size * 0.22), lastX = 0;
       chars.forEach(function (ch, i) {
         var x = i * cell + (cell - emb.widthOfTextAtSize(ch, size)) / 2;
@@ -1473,7 +1502,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         var x = f.align === 1 ? (bw - tw) / 2 : f.align === 2 ? bw - pad - tw : pad;
         var y = multi ? bh - pad - size * 0.9 - i * lh : Math.max(pad, (bh - size) / 2 + size * 0.22);
         if (multi && y < -size) return;
-        ops.push('BT', '/' + font.name + ' ' + n4(size) + ' Tf', f.da.color, n4(x) + ' ' + n4(y) + ' Td', emb.encodeText(t).toString() + ' Tj', 'ET');
+        ops.push('BT', font.op + ' ' + n4(size) + ' Tf', f.da.color, n4(x) + ' ' + n4(y) + ' Td', emb.encodeText(t).toString() + ' Tj', 'ET');
       });
     }
     ops.push('Q', 'EMC');
@@ -1490,8 +1519,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // Give each of a field's widgets a fresh normal appearance showing `shown`.
   async function textAppearances(PDFLib, doc, H, acro, f, shown, mode, opts, selected) {
     var notes = [];
-    var fontText = mode === 'list' ? shown.join('\n') : shown.join('\n');
-    var font = await fieldFont(PDFLib, doc, H, acro, f, fontText);
+    var font = await fieldFont(PDFLib, doc, H, acro, f, shown.join('\n'));
     var size = f.da.size;
     for (var i = 0; i < f._widgets.length; i++) {
       var wi = f.widgets[i], w = f._widgets[i], b = boxOf(wi), ref;
@@ -1510,11 +1538,105 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     if (font && (font.changesDA || (size === 0 && (mode === 'multi' || mode === 'list')))) {
       // Keep /DA in step with what was drawn, so readers that redraw the field match it.
       var sz2 = size > 0 ? size : autoFontSize(boxOf(f.widgets[0])[1], true);
-      var da = '/' + font.name + ' ' + n4(size > 0 || !(mode === 'multi' || mode === 'list') ? size : sz2) + ' Tf ' + f.da.color;
+      var da = font.op + ' ' + n4(size > 0 || !(mode === 'multi' || mode === 'list') ? size : sz2) + ' Tf ' + f.da.color;
       f._terms.forEach(function (t) { t.set(H.N.of('DA'), PDFLib.PDFString.of(da)); });
     }
     if (!font) notes.push('“' + f.label + '” uses characters the standard PDF fonts can’t show, so its text is saved as a picture of the text in the field (the value itself is stored as typed).');
     return notes;
+  }
+
+  // Password fields show this many asterisks whatever was typed, so not even the length is kept.
+  var PW_MASK = '********';
+
+  // How a text or choice field shows its value: [lines, mode, selected].
+  function shownValue(f, v) {
+    if (f.type === 'text') {
+      if (f.password) return [[v ? PW_MASK : ''], 'single'];
+      return [[v || ''], f.comb ? 'comb' : f.multiline ? 'multi' : 'single'];
+    }
+    var arr = Array.isArray(v) ? v : [];
+    var labelOf = function (x) { var o = f.options.filter(function (o) { return o.value === x; })[0]; return o ? o.label : x; };
+    if (f.type === 'dropdown') return [[arr.map(labelOf).join(', ')], 'single'];
+    return [f.options.map(function (o) { return o.label; }), 'list', f.options.map(function (o) { return arr.indexOf(o.value) !== -1; })];
+  }
+
+  // A check box or radio button look drawn from the widget's own /MK: its background and border,
+  // and when on, its /CA character in ZapfDingbats (a check, or a dot for radio buttons).
+  var ZAPF = null;
+  function zapfWidth(PDFLib, ch) {
+    if (!ZAPF) {
+      var e = PDFLib.StandardFontEmbedder.for(PDFLib.StandardFonts.ZapfDingbats), names = {};
+      e.encoding.supportedCodePoints.forEach(function (cp) { var g = e.encoding.encodeUnicodeCodePoint(cp); names[g.code] = g.name; });
+      ZAPF = { font: e.font, names: names };
+    }
+    var nm = ZAPF.names[ch.charCodeAt(0)];
+    return nm ? ZAPF.font.getWidthOfGlyph(nm) : 800;
+  }
+  function markAppearance(PDFLib, doc, H, f, wi, w, on) {
+    var N = H.N, b = boxOf(wi), radio = f.type === 'radio', ops = [];
+    var mk = H.L(w.get(N.of('MK')));
+    var bg = H.isDict(mk) ? colorOp(PDFLib, H, mk.get(N.of('BG')), false) : null, bc = H.isDict(mk) ? colorOp(PDFLib, H, mk.get(N.of('BC')), true) : null;
+    var bs = H.L(w.get(N.of('BS'))), lw = bc ? (H.isDict(bs) ? H.num(bs.get(N.of('W')), 1) : 1) : 0;
+    if (radio) {
+      var r = Math.min(b[0], b[1]) / 2, cx = b[0] / 2, cy = b[1] / 2;
+      var circle = function (rr) {
+        var k = rr * 0.5523;
+        return [n4(cx + rr) + ' ' + n4(cy) + ' m', [cx + rr, cy + k, cx + k, cy + rr, cx, cy + rr], [cx - k, cy + rr, cx - rr, cy + k, cx - rr, cy],
+          [cx - rr, cy - k, cx - k, cy - rr, cx, cy - rr], [cx + k, cy - rr, cx + rr, cy - k, cx + rr, cy]].map(function (s) { return typeof s === 'string' ? s : s.map(n4).join(' ') + ' c'; }).join('\n');
+      };
+      if (bg) ops.push(bg, circle(r), 'f');
+      if (lw > 0) ops.push(bc, n4(lw) + ' w', circle(Math.max(0, r - lw / 2)), 'S');
+    } else {
+      if (bg) ops.push(bg, '0 0 ' + n4(b[0]) + ' ' + n4(b[1]) + ' re f');
+      if (lw > 0) ops.push(bc, n4(lw) + ' w', n4(lw / 2) + ' ' + n4(lw / 2) + ' ' + n4(Math.max(0, b[0] - lw)) + ' ' + n4(Math.max(0, b[1] - lw)) + ' re S');
+    }
+    var res = {};
+    if (on) {
+      var ca = H.isDict(mk) ? H.str(mk.get(N.of('CA'))) : null;
+      var ch = ca && ca.length === 1 && ca.charCodeAt(0) > 32 && ca.charCodeAt(0) < 256 ? ca : radio ? 'l' : '4';
+      var inner = Math.min(b[0], b[1]) - 2 * Math.max(1, lw);
+      var size = f.da.size > 0 ? f.da.size : Math.max(1, inner * (radio ? 0.5 : 0.8));
+      var gw = zapfWidth(PDFLib, ch) / 1000 * size;
+      if (!doc.__qtZapf) doc.__qtZapf = H.ctx.register(H.ctx.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'ZapfDingbats' }));
+      res = { Font: { ZaDb: doc.__qtZapf } };
+      ops.push('BT', '/ZaDb ' + n4(size) + ' Tf', f.da.color, n4((b[0] - gw) / 2) + ' ' + n4((b[1] - size * 0.69) / 2) + ' Td', '(' + ch.replace(/[()\\]/g, '\\$&') + ') Tj', 'ET');
+    }
+    return appearanceStream(H, wi, ops.length ? 'q\n' + ops.join('\n') + '\nQ' : '', res);
+  }
+
+  // Before fields are drawn into the page, make sure each shows its value: when the form asks
+  // readers to redraw fields (/NeedAppearances), or a field has a value but no look of its own,
+  // draw a fresh look; otherwise the value would vanish with the field. `fields` are fields of
+  // `form` (a readForm result).
+  async function refreshAppearances(PDFLib, doc, H, form, fields, opts) {
+    var N = H.N, warnings = [];
+    var redraw = !!form.acro && H.L(form.acro.get(N.of('NeedAppearances'))) === PDFLib.PDFBool.True;
+    for (var i = 0; i < fields.length; i++) {
+      var f = fields[i];
+      try {
+        if (f.type === 'text' || f.type === 'dropdown' || f.type === 'listbox') {
+          var empty = f.value == null || f.value === '' || (Array.isArray(f.value) && !f.value.length);
+          var bare = f._widgets.some(function (w) { return !currentAppearance(PDFLib, H, w); });
+          if (!(redraw || (bare && !empty))) continue;
+          var sv = shownValue(f, f.value);
+          warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, sv[0], sv[1], opts, sv[2]));
+        } else if (f.type === 'checkbox' || f.type === 'radio') {
+          f._widgets.forEach(function (w, k) {
+            var wi = f.widgets[k], on = f.value != null && wi.state === f.value, state = on ? wi.state : 'Off';
+            var ap = H.L(w.get(N.of('AP'))), nd = H.isDict(ap) ? H.L(ap.get(N.of('N'))) : null;
+            var has = H.isDict(nd) && !(nd instanceof PDFLib.PDFStream) && H.L(nd.get(N.of(state))) instanceof PDFLib.PDFStream;
+            if (has || nd instanceof PDFLib.PDFStream) return;
+            if (!H.isDict(ap)) { ap = H.ctx.obj({}); w.set(N.of('AP'), ap); }
+            if (!H.isDict(nd) || nd instanceof PDFLib.PDFStream) { nd = H.ctx.obj({}); ap.set(N.of('N'), nd); }
+            nd.set(N.of(state), markAppearance(PDFLib, doc, H, f, wi, w, on));
+            w.set(N.of('AS'), N.of(state));
+          });
+        }
+      } catch (e) {
+        warnings.push('“' + f.label + '” couldn’t be drawn (' + (e && e.message || e) + ').');
+      }
+    }
+    return warnings;
   }
 
   // ---------- filling ----------
@@ -1525,7 +1647,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // draws text the standard fonts can't. Returns { warnings }.
   async function fillForm(PDFLib, doc, values, opts) {
     opts = opts || {};
-    var H = helpers(PDFLib, doc), N = H.N, form = readForm(PDFLib, doc), warnings = [];
+    var H = helpers(PDFLib, doc), N = H.N, form = readForm(PDFLib, doc), warnings = [], fresh = new Set();
     var get = function (k) { return values instanceof Map ? values.get(k) : Object.prototype.hasOwnProperty.call(values, k) ? values[k] : undefined; };
     var has = function (k) { return values instanceof Map ? values.has(k) : Object.prototype.hasOwnProperty.call(values, k); };
     for (var fi = 0; fi < form.fields.length; fi++) {
@@ -1533,58 +1655,65 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       if (!has(f.name) || f.readOnly) continue;
       var v = get(f.name);
       try {
+        fresh.add(f);
         if (f.type === 'text') {
           var s = normalizeText(v, f.multiline);
           if (f.maxLength != null && s.length > f.maxLength) s = s.slice(0, f.maxLength);
-          if (s === f.value && !f.password) continue;
+          if (s === f.value && !f.password) { fresh.delete(f); continue; }
           if (f.password) {
-            // Readers must not store passwords: only the masked look is saved.
+            // Readers must not store passwords: only the masked look is saved, and its length is
+            // fixed, so it doesn't tell the password's.
             f._terms.forEach(function (t) { t.delete(N.of('V')); });
-            await textAppearances(PDFLib, doc, H, form.acro, f, [new Array(s.length + 1).join('*')], 'single', opts);
+            await textAppearances(PDFLib, doc, H, form.acro, f, shownValue(f, s)[0], 'single', opts);
             if (s) warnings.push('“' + f.label + '” is a password field: the PDF shows asterisks and the password itself isn’t saved.');
           } else {
             f._terms.forEach(function (t) { t.set(N.of('V'), PDFLib.PDFHexString.fromText(s)); });
-            var mode = f.comb ? 'comb' : f.multiline ? 'multi' : 'single';
-            warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, mode === 'multi' ? [s] : [s], mode, opts));
+            var sv = shownValue(f, s);
+            warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, sv[0], sv[1], opts));
           }
         } else if (f.type === 'checkbox' || f.type === 'radio') {
           var st = v == null || v === false ? null : v === true ? (f.options[0] && f.options[0].value) : String(v);
-          if (st === f.value) continue;
+          if (st === f.value) { fresh.delete(f); continue; }
           f._terms.forEach(function (t) { t.set(N.of('V'), N.of(st || 'Off')); });
           f._widgets.forEach(function (w, i) {
             var on = st && f.widgets[i].state === st;
+            // A state without a look of its own (hyperref has no /Off) gets one below.
             w.set(N.of('AS'), N.of(on ? st : 'Off'));
-            // Turning a box off needs an /Off look; some writers (hyperref) only provide /Yes.
-            var ap = H.L(w.get(N.of('AP'))), nd = H.isDict(ap) ? H.L(ap.get(N.of('N'))) : null;
-            if (!on && H.isDict(nd) && !(nd instanceof PDFLib.PDFStream) && !nd.get(N.of('Off'))) {
-              var b = boxOf(f.widgets[i]);
-              nd.set(N.of('Off'), H.ctx.register(H.ctx.flateStream('', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, b[0], b[1]] })));
-            }
           });
         } else if (f.type === 'dropdown' || f.type === 'listbox') {
           var arr = (Array.isArray(v) ? v : [v]).filter(function (x) { return x != null && x !== ''; }).map(String);
           if (!f.multiSelect) arr = arr.slice(0, 1);
-          if (JSON.stringify(arr) === JSON.stringify(f.value)) continue;
+          if (JSON.stringify(arr) === JSON.stringify(f.value)) { fresh.delete(f); continue; }
           f._terms.forEach(function (t) {
             if (!arr.length) t.delete(N.of('V'));
             else t.set(N.of('V'), arr.length === 1 ? PDFLib.PDFHexString.fromText(arr[0]) : H.ctx.obj(arr.map(function (x) { return PDFLib.PDFHexString.fromText(x); })));
             var idx = f.options.map(function (o, i) { return arr.indexOf(o.value) !== -1 ? i : -1; }).filter(function (i) { return i >= 0; });
             if ((f.type === 'listbox' || f.multiSelect) && idx.length) t.set(N.of('I'), H.ctx.obj(idx)); else t.delete(N.of('I'));
           });
-          var labelOf = function (x) { var o = f.options.filter(function (o) { return o.value === x; })[0]; return o ? o.label : x; };
-          if (f.type === 'dropdown') warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, [arr.map(labelOf).join(', ')], 'single', opts));
-          else warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, f.options.map(function (o) { return o.label; }), 'list', opts,
-            f.options.map(function (o) { return arr.indexOf(o.value) !== -1; })));
+          var cv = shownValue(f, arr);
+          warnings = warnings.concat(await textAppearances(PDFLib, doc, H, form.acro, f, cv[0], cv[1], opts, cv[2]));
         }
       } catch (e) {
         warnings.push('“' + f.label + '” couldn’t be set (' + (e && e.message || e) + ').');
       }
+    }
+    // Check boxes and radio buttons keep their own looks; one that has none for its new state
+    // (hyperref's check boxes only have an empty /Yes) gets one drawn from its /MK.
+    var boxes = form.fields.filter(function (f) { return fresh.has(f) && (f.type === 'checkbox' || f.type === 'radio'); }).map(function (f) { return f.name; });
+    if (boxes.length) {
+      var now = readForm(PDFLib, doc);
+      warnings = warnings.concat(await refreshAppearances(PDFLib, doc, H, now, now.fields.filter(function (f) { return boxes.indexOf(f.name) !== -1; }), opts));
     }
     if (opts.xfa === 'hybrid' && form.acro) {
       form.acro.delete(N.of('XFA'));
       warnings.push('This form also had an XFA (Adobe LiveCycle) version, which was removed so PDF readers show the values filled in here.');
     }
     if (opts.flatten) {
+      // Fields left as they were must still show their values once drawn into the page.
+      var current = readForm(PDFLib, doc);
+      warnings = warnings.concat(await refreshAppearances(PDFLib, doc, H, current, current.fields.filter(function (f) {
+        return !form.fields.some(function (g) { return fresh.has(g) && g.name === f.name; });
+      }), opts));
       flattenWidgets(PDFLib, doc, null);
       // Flattened fields leave no data behind; signed signature fields (decided per field
       // dictionary, as same-named fields can differ) keep theirs.
@@ -1595,11 +1724,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
           else { t.delete(N.of('V')); t.delete(N.of('DV')); t.delete(N.of('I')); }
         });
       });
-      if (!signed.length || !form.acro) doc.catalog.delete(N.of('AcroForm'));
+      // The form says it holds signatures (/SigFlags) even if none were found: keep it, emptied.
+      if ((!signed.length && !form.signaturesExist) || !form.acro) doc.catalog.delete(N.of('AcroForm'));
       else {
         // Digital signatures stay real signature fields: the form keeps just those.
         keepOnlyFields(PDFLib, H, form.acro, signedTerms);
         ['XFA', 'NeedAppearances', 'CO'].forEach(function (k) { form.acro.delete(N.of(k)); });
+      }
+      if (signed.length) {
         var many = signed.length > 1;
         warnings.push('The form was flattened, except its digital signature' + (many ? 's' : '') + ' (' + signed.map(function (f) { return '“' + f.name + '”'; }).join(', ') + '), which ' +
           (many ? 'stay signature fields' : 'stays a signature field') + '; saving changes makes ' + (many ? 'them' : 'it') + ' invalid.');
@@ -1615,10 +1747,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
       terms.add(t);
       for (var d = t, k = 0; H.isDict(d) && k < 32; k++) { keep.add(d); d = H.L(d.get(N.of('Parent'))); }
     });
+    var visited = new Set();   // a field tree that loops back on itself is cut where it loops
     function prune(arr, parent) {
       var out = [];
       for (var i = 0; i < arr.size(); i++) {
         var raw = arr.get(i), d = H.L(raw);
+        if (visited.has(d)) continue;
+        if (H.isDict(d)) visited.add(d);
         // Kids of a kept field that aren't fields themselves are its widgets: keep them.
         if (keep.has(d) || (terms.has(parent) && H.isDict(d) && !d.get(N.of('T')))) {
           out.push(raw);
@@ -1753,7 +1888,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         }
       });
     }
+    forgetWidgets(PDFLib, doc, H, gone);
     return gone.length;
+  }
+
+  // Widgets drawn into the page (or dropped) must not linger: tagged PDFs point at them from the
+  // structure tree (/OBJR), which would keep them, their appearances (hidden fields' values
+  // included) and their field data in the file. Empty them and drop those pointers.
+  function forgetWidgets(PDFLib, doc, H, gone) {
+    if (!gone.length) return;
+    var N = H.N, set = new Set(gone);
+    gone.forEach(function (w) { w.keys().forEach(function (k) { w.delete(k); }); });
+    var root = H.L(doc.catalog.get(N.of('StructTreeRoot')));
+    if (!H.isDict(root)) return;
+    var isGone = function (v) {
+      var d = H.L(v);
+      return H.isDict(d) && !d.get(N.of('S')) && set.has(H.L(d.get(N.of('Obj'))));
+    };
+    var seen = new Set(), stack = [root];
+    while (stack.length) {   // iterative and loop-safe: structure trees can be deep or broken
+      var node = stack.pop();
+      if (!H.isDict(node) || seen.has(node)) continue;
+      seen.add(node);
+      var raw = node.get(N.of('K')), k = H.L(raw);
+      if (k instanceof PDFLib.PDFArray) {
+        for (var i = k.size() - 1; i >= 0; i--) { if (isGone(k.get(i))) k.remove(i); else stack.push(H.L(k.get(i))); }
+      } else if (isGone(raw)) node.delete(N.of('K'));
+      else if (H.isDict(k)) stack.push(k);
+    }
   }
 
   // ---------- saving ----------
@@ -1762,12 +1924,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // XFA form, leftovers of earlier edits) would still be written to the file. Replace them with
   // null so they don't carry old data along. Returns how many were dropped.
   // Objects pdf-lib couldn't parse are kept as raw bytes (PDFInvalidObject) and written back as
-  // they were; references inside them are found by scanning those bytes. If such an object
-  // still names something that doesn't exist, nothing is dropped (the file is too odd to be sure).
+  // they were; references inside them are found by scanning those bytes. A reference to an
+  // object that doesn't exist keeps nothing alive.
   function dropUnreachable(PDFLib, doc) {
-    var ctx = doc.context, seen = new Set(), stack = [], t = ctx.trailerInfo || {}, odd = false;
-    var exists = new Set();
-    ctx.enumerateIndirectObjects().forEach(function (e) { exists.add(e[0].toString()); });
+    var ctx = doc.context, seen = new Set(), stack = [], t = ctx.trailerInfo || {};
     ['Root', 'Info', 'ID', 'Encrypt'].forEach(function (k) { if (t[k]) stack.push(t[k]); });
     while (stack.length) {
       var v = stack.pop();
@@ -1784,14 +1944,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         var raw = '', data = v.data || new Uint8Array(0);
         for (var k = 0; k < data.length; k += 0x8000) raw += String.fromCharCode.apply(null, data.subarray(k, k + 0x8000));
         var re = /(\d+)\s+(\d+)\s+R(?![A-Za-z])/g, m;
-        while ((m = re.exec(raw))) {
-          var r = PDFLib.PDFRef.of(+m[1], +m[2]);
-          if (!exists.has(r.toString())) odd = true;
-          stack.push(r);
-        }
+        while ((m = re.exec(raw))) stack.push(PDFLib.PDFRef.of(+m[1], +m[2]));
       }
     }
-    if (odd) return 0;
     // An object number used twice (an update that reused it with a new generation): the copy
     // nothing reaches is removed outright, so the file doesn't list the number twice.
     var reachedNums = new Set();
@@ -1846,7 +2001,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   function prepareSave(PDFLib, doc, bytes) {
     var H = helpers(PDFLib, doc), N = H.N, warnings = [];
     recoverInfo(PDFLib, doc, bytes);
-    if (readForm(PDFLib, doc).signed) warnings.push('This PDF has a digital signature. Saving changes here makes that signature invalid (it will show as altered); keep the original if the signature matters.');
+    var form = readForm(PDFLib, doc);
+    if (form.signed || form.signaturesExist) warnings.push('This PDF has a digital signature. Saving changes here makes that signature invalid (it will show as altered); keep the original if the signature matters.');
     var perms = H.L(doc.catalog.get(N.of('Perms')));
     if (H.isDict(perms) && (perms.get(N.of('UR3')) || perms.get(N.of('UR')))) {
       perms.delete(N.of('UR3')); perms.delete(N.of('UR'));
@@ -1862,22 +2018,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // { png } (signatures, uploaded images, text in other scripts) or { text, size, color: [r,g,b] }
   // (Helvetica; must be WinAnsi). Positions follow the page as displayed (rotation, CropBox).
   // Form fields under a placement would be drawn on top of it (fields sit above page content),
-  // so those are flattened first. Returns { warnings }.
-  async function drawPlacements(PDFLib, doc, placements) {
+  // so those are flattened first (opts.textImage as for fillForm). Returns { warnings }.
+  async function drawPlacements(PDFLib, doc, placements, opts) {
     var H = helpers(PDFLib, doc), pages = doc.getPages(), images = new Map(), font = null, warnings = [];
     var covered = new Set(), coveredLabels = [], sigLabels = [];
     if (placements.length) {
       var form = readForm(PDFLib, doc);
+      var under = function (wi) {
+        return !wi.hidden && placements.some(function (p) {
+          if (p.page !== wi.page || !pages[p.page]) return false;
+          var vm = viewMatrix(pageView(pages[p.page]), pageRotation(PDFLib, pages[p.page]), 1);
+          var b = pdfRectToView(vm.m, wi.rect);
+          return p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y;
+        });
+      };
+      // Fields about to be drawn into the page need a look that shows their value.
+      warnings = warnings.concat(await refreshAppearances(PDFLib, doc, H, form, form.fields.filter(function (f) {
+        return f.widgets.some(function (wi, i) { return under(wi) && !signedSigWidget(PDFLib, H, f._widgets[i]); });
+      }), opts || {}));
       form.fields.forEach(function (f) {
         f.widgets.forEach(function (wi, i) {
-          if (wi.hidden || !currentAppearance(PDFLib, H, f._widgets[i])) return;
-          var hit = placements.some(function (p) {
-            if (p.page !== wi.page || !pages[p.page]) return false;
-            var vm = viewMatrix(pageView(pages[p.page]), pageRotation(PDFLib, pages[p.page]), 1);
-            var b = pdfRectToView(vm.m, wi.rect);
-            return p.x < b.x + b.w && p.x + p.w > b.x && p.y < b.y + b.h && p.y + p.h > b.y;
-          });
-          if (!hit) return;
+          if (!under(wi) || !currentAppearance(PDFLib, H, f._widgets[i])) return;
           if (signedSigWidget(PDFLib, H, f._widgets[i])) { if (sigLabels.indexOf(f.name) === -1) sigLabels.push(f.name); return; }
           covered.add(f._widgets[i]);
           if (coveredLabels.indexOf(f.label) === -1) coveredLabels.push(f.label);
@@ -3090,7 +3251,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     $('fSignPanel').hidden = dyn;
     $('fTextPanel').hidden = dyn;
     $('fSavePanel').hidden = dyn;
-    $('fFlattenRow').hidden = !doc.fields.some(function (f) { return f.type !== 'button'; });
+    $('fFlattenRow').hidden = !doc.fields.some(function (f) { return f.type !== 'button' && !f.signed; });   // signed signatures are never flattened
     $('fFlatten').checked = false;
     var pick = $('fPagePick');
     doc.pages.forEach(function (pg) { var o = document.createElement('option'); o.value = pg.index; o.textContent = (pg.index + 1) + ' of ' + doc.pages.length; pick.appendChild(o); });
@@ -4121,8 +4282,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
         else item.png = await textPng(p);
         list.push(item);
       }
-      warnings = warnings.concat((await C.drawPlacements(PDFLib, lib, list)).warnings);
-      C.dropUnreachable(PDFLib, lib);
+      warnings = warnings.concat((await C.drawPlacements(PDFLib, lib, list, { textImage: fieldTextImage })).warnings);
+      // Nothing is skipped by the clean-up; should it fail, say that old data may remain.
+      try { C.dropUnreachable(PDFLib, lib); }
+      catch (e) { warnings.push('Leftover data from the original file couldn’t be cleaned out (' + (e && e.message || e) + '), so old field values or removed parts may still be inside the saved PDF.'); }
       var out = await lib.save({ updateFieldAppearances: false });
       var name = ($('fOutName').value.trim() || $('fOutName').placeholder || 'document').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
       download(out, name);
