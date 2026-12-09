@@ -14,7 +14,7 @@ GitHub Pages or from a file saved to disk.
 | [Table Converter](./table.html) | Paste cells from a spreadsheet, CSV or Markdown and get a LaTeX, Markdown or HTML table. | Works fully offline |
 | [PDF Toolkit](./pdf/) | Merge, split, reorder, rotate and delete PDF pages, or turn images into a PDF, without uploading anything. | Works fully offline |
 | [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
-| [Barcode Generator](./barcode/) | Code 128, EAN-13, EAN-8, UPC-A, Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS. | Works fully offline |
+| [Barcode Generator](./barcode/) | Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E (with EAN-2/EAN-5 add-ons), Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS, or as sheets of labels. | Works fully offline |
 | [QR Code Generator](./qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
 | [Diff Checker](./diff/) | Compare two texts or files side by side or unified, with changed words highlighted; export a `.patch`. | Works fully offline |
 
@@ -177,9 +177,11 @@ written for this page; there's no library.
   | Format | Holds | Typical use |
   | --- | --- | --- |
   | Code 128 | Basic ASCII text | Shipping labels, inventory, asset tags |
-  | EAN-13 | 12 digits + check digit | Retail products; books (ISBN) |
+  | GS1-128 | GS1 application identifiers, e.g. `(01)…(17)…(10)…` | Logistics labels: GTIN, dates, batch, SSCC |
+  | EAN-13 | 12 digits + check digit (+ add-on) | Retail products; books (ISBN) |
   | EAN-8 | 7 digits + check digit | Small retail packages |
-  | UPC-A | 11 digits + check digit | Retail products in the US and Canada |
+  | UPC-A | 11 digits + check digit (+ add-on) | Retail products in the US and Canada |
+  | UPC-E | 6 digits + check digit (+ add-on) | Small packages in the US and Canada |
   | Code 39 | Capitals, digits, space, `- . $ / + %` | Older industrial, library and ID systems |
   | ITF-14 | 13 digits + check digit | Outer shipping cartons (GTIN-14) |
 
@@ -190,6 +192,25 @@ written for this page; there's no library.
   shortest mix of its character sets automatically; Code 39 can add a mod 43
   check character and converts a–z to capitals; ITF-14 can draw bearer bars
   (the frame), which always enclose its margins.
+- **UPC-E** takes 6 digits, 7 starting with the number system, or all 8; a
+  12-digit UPC-A with its zeros in the right places is shortened
+  automatically. The check digit comes from the expanded UPC-A, which the page
+  shows. Each UPC-A has one standard UPC-E form, and other forms are refused
+  with a button for the standard one. Number system 1 ("UPC-E1") works but is
+  flagged: GS1 uses UPC-E only with 0, and many scanners can't read 1.
+- **Add-ons** (EAN-13, UPC-A, UPC-E): 2 digits (magazine or newspaper issue) or
+  5 (book price: first digit 5 = US dollars, 90000 = no suggested price; the
+  page spells out a US price). Drawn 9 modules after the main symbol, with its
+  digits above shorter bars, as the GS1 specification shows.
+- **GS1-128.** Type each application identifier in brackets followed by its
+  data. Each element is checked against its AI: fixed or maximum length,
+  digits or the GS1 character set, check digits (SSCC, GTIN, GLN and others,
+  with a button that puts in the right one), and dates (YYMMDD, with 00 for a
+  whole month). About 600 AIs are known (the common ones, all the 31xx–36xx
+  measures and the 39xx amounts); unknown ones are accepted with a note. The
+  symbol starts with FNC1, and an FNC1 separator follows every
+  variable-length element except the last, as the specification requires. The
+  page warns when the data passes GS1-128's 48-character or 165 mm limits.
 - **Size.** Bar width (the X-dimension) and height in mm, with *Standard size*
   for each format (EAN/UPC: 0.33 mm × 22.85 mm, shown as a percentage between
   the allowed 80% and 200%; ITF-14: 1.016 mm × 32 mm). Blank margins (quiet
@@ -197,17 +218,27 @@ written for this page; there's no library.
   standard way, with the guard bars extending into them.
 - **Warnings** for low contrast, light bars on dark, colors that red-light
   scanners can't tell apart (red, orange or yellow bars, or a green, blue or
-  gray background), missing margins, EAN/UPC and ITF-14 sizes outside the
-  specification, and PNGs too large for some browsers to draw (use SVG or PDF
-  then).
+  gray background), missing margins, EAN/UPC, ITF-14 and GS1-128 sizes outside
+  the specification, and PNGs too large for some browsers to draw (use SVG or
+  PDF then).
 - **Exports.** SVG, PDF and EPS are vector and come out at the exact print
   size (SVG sets its width and height in mm). PNG is rendered at 96, 300, 600
   or 1200 dpi with whole pixels per bar, and tagged with its resolution so it
   prints at the right size; the page shows when rounding to whole pixels
   changes the bar width slightly. *Copy image* puts the PNG on the clipboard
   and *Copy value* copies the encoded digits, check digit included.
-- **Remembers** formats, values, sizes and options in `localStorage` under
-  `quick-tools:barcode`.
+- **Label sheets.** Paste one value per line (for EAN/UPC, an add-on can follow
+  after a space) and download a PDF of labels for the current format, with the
+  size, colors and text settings above. Presets for Avery L7160, L7163 and
+  L7651 (A4) and 5160 and 5163 (Letter), or a custom layout: page, labels
+  across and down, label size, margins and gaps. Each barcode is centered on
+  its label; one that's too wide is made smaller, but never below the format's
+  minimum bar width (0.264 mm for EAN/UPC), and one that's too tall gets
+  shorter bars. Copies of each value and "start at label N" (for a partly used
+  sheet) are supported, as are label outlines for a test print. Lines with
+  errors are listed by line number, and either skipped or block the download.
+- **Remembers** formats, values (and add-ons), sizes, options and the label
+  sheet in `localStorage` under `quick-tools:barcode`.
 
 ### QR Code Generator — [`qr/`](./qr/)
 
