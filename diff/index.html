@@ -171,7 +171,8 @@
   table.diff tr.flash td { animation: flash 1.2s ease-out; }
   @keyframes flash { from { box-shadow: inset 0 0 0 999px var(--flash); } to { box-shadow: inset 0 0 0 999px transparent; } }
 
-  .busy { color: var(--muted); }
+  [hidden] { display: none !important; }
+  .busy { color: var(--muted); font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px; }
   .note { margin: 8px 2px 0; font-size: 0.8rem; color: var(--muted); }
 
   .toast {
@@ -252,6 +253,7 @@
   <div class="panel">
     <div class="bar resultbar">
       <span class="summary" id="summary" aria-live="polite"></span>
+      <span class="busy" id="busy" hidden>Comparing&hellip; <span id="busySecs">0</span> s <button type="button" id="cancelBtn">Cancel</button></span>
       <span class="spacer"></span>
       <button type="button" id="prevBtn" title="Previous change (p)" disabled>&uarr; Previous</button>
       <button type="button" id="nextBtn" title="Next change (n)" disabled>&darr; Next</button>
@@ -273,7 +275,20 @@
 function diffCore(Diff) {
   'use strict';
 
-  function normalize(text) { return text.replace(/\r\n?/g, '\n'); }
+  // Lines are compared without regard to line-ending style or a byte order mark; those are
+  // reported separately (see compute), and the patch keeps them exactly.
+  function normalize(text) { return text.replace(/^﻿/, '').replace(/\r\n?/g, '\n'); }
+
+  // 'LF', 'CRLF', 'CR', 'mixed', or 'none' (no line breaks at all).
+  function lineEndings(text) {
+    var crlf = (text.match(/\r\n/g) || []).length;
+    var cr = (text.match(/\r(?!\n)/g) || []).length;
+    var lf = (text.match(/\n/g) || []).length - crlf;
+    var kinds = (crlf ? 1 : 0) + (cr ? 1 : 0) + (lf ? 1 : 0);
+    if (!kinds) return 'none';
+    if (kinds > 1) return 'mixed';
+    return crlf ? 'CRLF' : cr ? 'CR' : 'LF';
+  }
 
   function splitLines(text) {
     text = normalize(text);
@@ -291,14 +306,23 @@ function diffCore(Diff) {
     return k;
   }
 
+  // Highlighting within lines gets a total time budget per comparison; past it, or for very
+  // long lines, changed lines are marked as a whole. Character diffs are much slower on long
+  // lines than word diffs, so they get a lower length limit.
+  var INLINE_BUDGET_MS = 1500, INLINE_PAIR_MS = 300, MAX_CHARS = { chars: 4000, words: 20000 };
+
   // Changed words/characters within a pair of lines. Returns null when the lines have
-  // too little in common for word highlighting to help (the whole line is marked instead).
+  // too little in common for word highlighting to help (the whole line is marked instead),
+  // and { skipped: true } when the line is too long or the time budget ran out.
   // Each side is taken from its own string by position, so with "ignore case" each side
   // keeps its own capitalization.
-  function inline(x, y, o) {
-    if (o.inline === 'none' || x.length + y.length > 20000) return null;
-    var opt = { ignoreCase: !!o.ignoreCase };
+  function inline(x, y, o, deadline) {
+    if (o.inline === 'none') return null;
+    var left = deadline - Date.now();
+    if (x.length + y.length > MAX_CHARS[o.inline === 'chars' ? 'chars' : 'words'] || left <= 0) return { skipped: true };
+    var opt = { ignoreCase: !!o.ignoreCase, timeout: Math.min(left, INLINE_PAIR_MS) };
     var parts = o.inline === 'chars' ? Diff.diffChars(x, y, opt) : Diff.diffWordsWithSpace(x, y, opt);
+    if (!parts) return { skipped: true };   // timed out
     var same = 0;
     parts.forEach(function (p) { if (!p.added && !p.removed) same += p.value.length; });
     if (same < 0.35 * Math.max(x.length, y.length)) return null;
@@ -376,7 +400,8 @@ function diffCore(Diff) {
     pushChg(midA.length, midB.length);
     pushEq([pre + midA.length, pre + midB.length], suf);
 
-    var stats = { changes: 0, removed: 0, added: 0, ignored: 0 };
+    var stats = { changes: 0, removed: 0, added: 0, ignored: 0, inlineSkipped: 0 };
+    var deadline = Date.now() + INLINE_BUDGET_MS;
     blocks.forEach(function (bl) {
       if (bl.type !== 'chg') return;
       var la = a.slice(bl.a, bl.a + bl.aLen), lb = b.slice(bl.b, bl.b + bl.bLen);
@@ -384,22 +409,32 @@ function diffCore(Diff) {
       if (bl.ignored) { stats.ignored++; bl.pairs = []; return; }
       stats.changes++; stats.removed += bl.aLen; stats.added += bl.bLen;
       bl.pairs = [];
-      for (var i = 0; i < Math.min(bl.aLen, bl.bLen); i++) bl.pairs.push(inline(la[i], lb[i], o));
+      for (var i = 0; i < Math.min(bl.aLen, bl.bLen); i++) {
+        var p = inline(la[i], lb[i], o, deadline);
+        if (p && p.skipped) { stats.inlineSkipped++; p = null; }
+        bl.pairs.push(p);
+      }
     });
+    var na = normalize(aText), nb = normalize(bText);
     return {
       blocks: blocks, stats: stats,
       aCount: a.length, bCount: b.length, eolA: A.eol, eolB: B.eol,
-      identical: normalize(aText) === normalize(bText)
+      identical: aText === bText,                 // byte for byte, line endings and BOM included
+      sameText: na === nb,                        // differs at most in line endings or a BOM
+      sameButFinalBreak: na.replace(/\n$/, '') === nb.replace(/\n$/, ''),
+      endingsA: lineEndings(aText), endingsB: lineEndings(bText),
+      bomA: aText.charCodeAt(0) === 0xfeff, bomB: bText.charCodeAt(0) === 0xfeff
     };
   }
 
-  // A unified diff of the exact texts, whatever the ignore options, so it applies cleanly.
+  // A unified diff of the exact texts (line endings and BOM included), whatever the ignore
+  // options, so it applies cleanly to the original files.
   function patch(aText, bText, aName, bName) {
-    return Diff.createTwoFilesPatch(aName, bName, normalize(aText), normalize(bText), '', '',
+    return Diff.createTwoFilesPatch(aName, bName, aText, bText, '', '',
       { context: 3, headerOptions: Diff.FILE_HEADERS_ONLY });
   }
 
-  return { splitLines: splitLines, compute: compute, patch: patch };
+  return { splitLines: splitLines, compute: compute, patch: patch, lineEndings: lineEndings };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
 </script>
@@ -417,6 +452,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
   var textA = $('textA'), textB = $('textB'), result = $('result'), summary = $('summary'), note = $('note');
   var inlineSel = $('inline'), contextSel = $('context'), ignWs = $('ignWs'), ignCase = $('ignCase'), ignBlank = $('ignBlank');
   var names = { a: '', b: '' };
+  // An opened file's exact text. Text boxes turn CRLF/CR into LF and the page drops the BOM,
+  // so comparisons and patches use this instead (with edits re-applied in the file's style).
+  var files = { a: null, b: null };     // { raw, endings, bom, shown }
+  var cancelled = false;
   var view = 'sbs';
   var model = null, linesA = [], linesB = [];
   var expanded = {};          // fold id -> true once the user expands it
@@ -524,25 +563,53 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
 
   // ---------- compare + render ----------
 
-  var busyTimer = null, busyStart = 0;
-  function setBusy(on) {
-    clearInterval(busyTimer);
-    if (!on) return;
-    busyStart = Date.now();
-    busyTimer = setInterval(function () {
-      var s = Math.round((Date.now() - busyStart) / 1000);
-      summary.innerHTML = '<span class="busy">Comparing… ' + s + ' s</span> <button type="button" id="cancelBtn">Cancel</button>';
-      $('cancelBtn').onclick = function () {
-        if (active) active.cancel();
-        setBusy(false);
-        summary.textContent = 'Comparison cancelled.';
-      };
-    }, 500);
+  // The text each side stands for: an opened file's exact bytes, with any edits made in the
+  // text box carried over in that file's line-ending style and BOM; otherwise the box itself.
+  // A file that mixes styles can't keep each line's own ending through an edit in the text box,
+  // so edited text uses the file's most common ending.
+  function sideText(side) {
+    var t = (side === 'a' ? textA : textB).value, f = files[side];
+    if (!f) return t;
+    if (t === f.shown) return f.raw;
+    if (t === '') return '';               // an emptied box is empty, BOM included
+    var style = f.endings === 'mixed' ? f.dominant : f.endings;
+    var nl = style === 'CRLF' ? '\r\n' : style === 'CR' ? '\r' : '\n';
+    return (f.bom ? '﻿' : '') + (nl === '\n' ? t : t.replace(/\n/g, nl));
   }
 
+  // Shown after half a second. The counter sits outside the live summary, so screen readers
+  // aren't interrupted every tick, and the Cancel button is built once so clicks aren't lost.
+  var busyDelay = null, busyTimer = null, busyStart = 0;
+  function setBusy(on) {
+    clearTimeout(busyDelay);
+    clearInterval(busyTimer);
+    $('busy').hidden = true;
+    summary.hidden = false;
+    if (!on) return;
+    busyStart = Date.now();
+    busyDelay = setTimeout(function () {
+      $('busySecs').textContent = '0';
+      $('busy').hidden = false;
+      summary.hidden = true;
+      busyTimer = setInterval(function () {
+        $('busySecs').textContent = String(Math.round((Date.now() - busyStart) / 1000));
+      }, 500);
+    }, 500);
+  }
+  $('cancelBtn').addEventListener('click', function () {
+    jobSeq++;                       // a result that still arrives is ignored
+    if (active) active.cancel();
+    setBusy(false);
+    cancelled = true;
+    model = null;                   // don't leave the previous texts' diff on screen
+    render();
+    summary.textContent = 'Comparison cancelled. Edit either text to compare again.';
+  });
+
   function compare() {
-    var a = textA.value, b = textB.value;
+    var a = sideText('a'), b = sideText('b');
     var mine = ++jobSeq;
+    cancelled = false;
     if (!a && !b) {
       if (active) active.cancel();
       setBusy(false);
@@ -651,6 +718,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
   }
 
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function joinList(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]; }
+
+  var ENDINGS = { CRLF: 'CRLF (Windows)', LF: 'LF (Mac, Linux)', CR: 'CR (classic Mac)', mixed: 'a mix' };
+  // Differences that don't show up line by line.
+  function otherDifferences(m) {
+    var out = [];
+    if (m.endingsA !== m.endingsB && m.endingsA !== 'none' && m.endingsB !== 'none') {
+      out.push('line endings (the original uses ' + ENDINGS[m.endingsA] + ', the changed text ' + ENDINGS[m.endingsB] + ')');
+    }
+    if (m.bomA !== m.bomB) out.push('a byte order mark at the start (only ' + (m.bomA ? 'the original' : 'the changed text') + ' has one)');
+    if (m.eolA !== m.eolB && m.aCount && m.bCount) out.push('the line break at the end (only ' + (m.eolA ? 'the original' : 'the changed text') + ' has one)');
+    return out;
+  }
 
   function render() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) {
@@ -661,29 +741,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
     var hasText = !!(textA.value || textB.value);
     $('copyPatch').disabled = $('dlPatch').disabled = !(model && !model.identical);
     if (!model) {
-      result.innerHTML = '<p class="placeholder">Paste or open two texts to compare them.</p>';
+      result.innerHTML = '<p class="placeholder">' + (cancelled ? 'Comparison cancelled.' : 'Paste or open two texts to compare them.') + '</p>';
       if (!hasText) summary.textContent = '';
       updateNav();
       return;
     }
     var st = model.stats;
+    var extras = otherDifferences(model);    // line endings, BOM, final line break
     var notes = [];
-    if (model.eolA !== model.eolB && model.aCount && model.bCount) {
-      notes.push((model.eolA ? 'Only the original' : 'Only the changed text') + ' ends with a line break.');
-    }
     if (st.ignored) notes.push(plural(st.ignored, 'change', 'changes') + ' in blank lines ignored.');
+    if (st.inlineSkipped) notes.push('Changes within ' + plural(st.inlineSkipped, 'line', 'lines') + ' aren’t highlighted (the lines are too long, or there are too many to highlight quickly); ' + (st.inlineSkipped === 1 ? 'it is' : 'they are') + ' marked as a whole.');
     if (!st.changes) {
-      var ignoring = ignWs.checked || ignCase.checked || ignBlank.checked;
-      var eolOnly = model.eolA !== model.eolB;
+      // Same text but different bytes, and nothing listed: both sides mix line-ending styles, differently.
+      if (!model.identical && model.sameText && !extras.length) extras = ['line endings (both texts mix styles, in different places)'];
       if (model.identical) summary.textContent = 'The texts are identical.';
-      else if (!ignoring && eolOnly) summary.textContent = 'The only difference is the line break at the end.';
-      else summary.innerHTML = 'No differences <span class="muted">with the current ignore options' +
-        (eolOnly ? ', apart from the line break at the end' : '') + '.</span>';
+      else if (model.sameText || model.sameButFinalBreak) summary.textContent = 'The texts differ only in ' + joinList(extras) + '.';
+      else {
+        summary.innerHTML = 'No differences <span class="muted">with the current ignore options.</span>';
+        if (extras.length) notes.unshift('They also differ in ' + joinList(extras) + '.');
+      }
       result.innerHTML = '';
       note.textContent = notes.join(' ');
       updateNav();
       return;
     }
+    if (extras.length) notes.unshift('They also differ in ' + joinList(extras) + '.');
     summary.innerHTML = plural(st.changes, 'change', 'changes') + ': <span class="del">−' + st.removed + '</span> ' +
       '<span class="add">+' + st.added + '</span> <span class="muted">' + (st.removed + st.added === 1 ? 'line' : 'lines') + '</span>';
     note.textContent = notes.join(' ');
@@ -736,7 +818,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
   }
   function getPatch() {
     var n = patchNames();
-    return run({ kind: 'patch', a: textA.value, b: textB.value, aName: n.a, bName: n.b });
+    return run({ kind: 'patch', a: sideText('a'), b: sideText('b'), aName: n.a, bName: n.b });
   }
   $('copyPatch').addEventListener('click', function () {
     getPatch().then(function (p) {
@@ -758,25 +840,40 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
 
   // ---------- files ----------
 
+  function dominantEnding(text) {
+    var crlf = (text.match(/\r\n/g) || []).length, cr = (text.match(/\r(?!\n)/g) || []).length, lf = (text.match(/(^|[^\r])\n/g) || []).length;
+    return crlf >= lf && crlf >= cr ? 'CRLF' : cr > lf ? 'CR' : 'LF';
+  }
+
   var openSide = 'a';
   function setName(side, name) {
     names[side] = name || '';
-    var el = side === 'a' ? $('nameA') : $('nameB');
-    el.textContent = name || '';
-    el.title = name || '';
+    var el = side === 'a' ? $('nameA') : $('nameB'), f = files[side], tags = [];
+    if (f && name) {
+      if (f.endings === 'CRLF' || f.endings === 'CR' || f.endings === 'mixed') tags.push(f.endings === 'mixed' ? 'mixed line endings' : f.endings);
+      if (f.bom) tags.push('BOM');
+    }
+    el.textContent = (name || '') + (tags.length ? ' · ' + tags.join(', ') : '');
+    el.title = el.textContent;   // the whole label, so a cut-off style tag can still be read
   }
   function readFile(side, f) {
     if (!f) return;
     var reader = new FileReader();
     reader.onload = function () {
-      var text = String(reader.result);
+      // Decode the bytes ourselves: readAsText would drop a byte order mark without saying so.
+      var bytes = new Uint8Array(reader.result);
+      var enc = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8';
+      var text = new TextDecoder(enc, { ignoreBOM: true }).decode(bytes);
       if (text.slice(0, 8000).indexOf('\u0000') !== -1) { toast(f.name + ' looks like a binary file, so it can’t be compared as text.'); return; }
-      (side === 'a' ? textA : textB).value = text.replace(/^﻿/, '');
+      var box = side === 'a' ? textA : textB;
+      box.value = text.replace(/^﻿/, '');
+      // The box now holds the text with LF line breaks; keep the exact file for comparing and patching.
+      files[side] = { raw: text, endings: core.lineEndings(text), dominant: dominantEnding(text), bom: text.charCodeAt(0) === 0xfeff, shown: box.value };
       setName(side, f.name);
       schedule(0);
     };
     reader.onerror = function () { toast('Couldn’t read ' + f.name); };
-    reader.readAsText(f);
+    reader.readAsArrayBuffer(f);
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) {
     b.addEventListener('click', function () { openSide = b.dataset.open; $('file').click(); });
@@ -786,6 +883,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
     b.addEventListener('click', function () {
       var side = b.dataset.clear;
       (side === 'a' ? textA : textB).value = '';
+      files[side] = null;
       setName(side, '');
       schedule(0);
       (side === 'a' ? textA : textB).focus();
@@ -814,15 +912,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
     if (ms == null) ms = (textA.value.length + textB.value.length) > 500000 ? 600 : 250;
     timer = setTimeout(compare, ms);
   }
+  // Tab is left alone so keyboard users can move between the panes and the controls.
   [textA, textB].forEach(function (t) {
     t.addEventListener('input', function () { schedule(); });
-    t.addEventListener('keydown', function (e) {
-      if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault();
-        t.setRangeText('\t', t.selectionStart, t.selectionEnd, 'end');
-        schedule();
-      }
-    });
   });
   [inlineSel, ignWs, ignCase, ignBlank].forEach(function (el) {
     el.addEventListener('change', function () { save(); schedule(0); });
@@ -839,6 +931,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
   });
   $('swapBtn').addEventListener('click', function () {
     var t = textA.value; textA.value = textB.value; textB.value = t;
+    var f = files.a; files.a = files.b; files.b = f;
     var n = names.a; setName('a', names.b); setName('b', n);
     schedule(0);
   });

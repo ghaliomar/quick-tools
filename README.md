@@ -127,20 +127,29 @@ without uploading either one.
   in common are marked as a whole. Unchanged stretches fold away, keeping 3, 10
   or 25 lines of context (or everything); click a fold to open it.
 - **Navigation.** *Previous* / *Next*, or <kbd>p</kbd> / <kbd>n</kbd>. The
-  summary counts changes and lines removed and added, and notes when the only
-  difference is the line break at the end of the file.
+  summary counts changes and lines removed and added.
+- **Differences you can't see.** Lines are compared regardless of line-ending
+  style, and the page then says when the texts also differ in line endings
+  (CRLF, LF, CR), a byte order mark, or the line break at the end, or only in
+  those. An opened file's name shows its style when it isn't plain LF.
 - **Ignore options.** Whitespace (lines that differ only in spaces, tabs or
   indentation), case, and added or removed blank lines.
 - **Patch.** *Copy patch* / *Download patch* give a unified diff of the exact
-  texts. It includes every difference, even ones the ignore options hide, so it
-  applies cleanly: `patch notes.txt < changes.patch` always works, and when
-  both sides were opened from files with the same name (headers
-  `a/notes.txt` / `b/notes.txt`), so does `git apply`.
+  texts: every difference, even ones the ignore options hide, with an opened
+  file's own line endings and byte order mark kept (edits made in the page are
+  carried over in the file's style; a file that mixes styles takes its most
+  common one when edited). It applies cleanly with
+  `patch notes.txt < changes.patch`, and with `git apply` when both sides were
+  opened from files with the same name (headers `a/notes.txt` /
+  `b/notes.txt`).
 - **Large files.** The comparison runs in a background worker, so the page
-  stays responsive, with a *Cancel* button if it takes a while. 50,000-line
-  files compare in well under a second. If the browser won't start the worker,
-  it compares on the page instead and gives up after 8 seconds on texts that
-  are very hard to compare.
+  stays responsive, with a *Cancel* button if it takes a while. Files of tens
+  of thousands of lines with scattered edits compare in well under a second;
+  heavily reordered files (a list against its sorted version, say) can take
+  several seconds or more. Highlighting inside lines has a time budget and
+  skips very long lines, which are then marked as a whole. If the browser
+  won't start the worker, the page compares on its own and gives up after 8
+  seconds on texts that are very hard to compare.
 - **Remembers** the view and options in `localStorage` under
   `quick-tools:diff`. The texts themselves are not saved, and there's no share
   link, since they're often private.
