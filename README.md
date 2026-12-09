@@ -95,10 +95,18 @@ they stay in the browser.
   files with hundreds of pages open quickly.
 - **Arrange.** Click to select (<kbd>Shift</kbd> for a range,
   <kbd>Ctrl/⌘</kbd> to add or remove one, <kbd>Ctrl/⌘+A</kbd> for all), drag
-  to reorder, rotate, delete, or move the selection to the start or end. Each
-  page also has its own rotate and delete buttons. *Undo*
-  (<kbd>Ctrl/⌘+Z</kbd>) steps back through every change; removing a file's
-  chip removes its pages.
+  to reorder, rotate, delete, or move the selection to the start or end, or one
+  place earlier or later (<kbd>Alt/⌥+←</kbd> / <kbd>→</kbd> on a focused page;
+  <kbd>↑</kbd> / <kbd>↓</kbd> move by a row). Separate selected runs each step
+  past their neighbour and keep their order. On touch screens, press and hold a
+  page (or the selection) for a moment to pick it up, then drag it; moving the
+  finger into the top or bottom edge of the screen scrolls, lifting it without
+  moving cancels, and a quick swipe still scrolls as usual. On phones and small
+  tablets the page toolbar stays at the top of the screen. Screen readers hear
+  where moved pages ended up. Each page also has its own rotate and delete
+  buttons (on small touch screens, on the selected page). *Undo*
+  (<kbd>Ctrl/⌘+Z</kbd>) steps back through every change; removing a file's chip
+  removes its pages.
 - **Save** everything as one PDF, or only the selected pages.
 - **Split** into one file per page, every N pages, or ranges such as
   `1-3, 4, 5-` (page numbers follow the order on screen), downloaded as a ZIP.
@@ -175,8 +183,7 @@ Keyboard: the page list is one tab stop; arrow keys, <kbd>Home</kbd> and
 Limits: encrypted PDFs (password-protected, or with editing restrictions) are
 refused with an explanation, because their pages can't be copied into a new
 file. Bookmarks and links between pages are dropped, and form fields keep their
-look and values but can't be filled in the saved file. Drag-to-reorder needs a mouse; on touch
-screens, use the selection and the move buttons.
+look and values but can't be filled in the saved file.
 
 How it's built: [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438 (Apache
 2.0, full text in [`pdf/LICENSE-pdfjs.txt`](./pdf/LICENSE-pdfjs.txt)) draws the
