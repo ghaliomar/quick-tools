@@ -83,8 +83,7 @@ page without retyping it.
   `\multicolumn` and `\multirow` become merged cells (text written under a
   `\multirow`, where it expects an empty cell, is kept and ends it); a
   `tabular` or `minipage` nested in a cell stays in that cell; rules and `%`
-  comments are
-  ignored; the usual escapes (`\&`, `\_`, `\textbackslash{}`, `~`, …) are
+  comments are ignored; the usual escapes (`\&`, `\_`, `\textbackslash{}`, `~`, …) are
   undone, and other commands are kept as text and listed in the info line. The
   rows above the first `\midrule` (or above an `\hline` that only rules off
   the header) are the header. `longtable`'s repeated head and "continued" foot

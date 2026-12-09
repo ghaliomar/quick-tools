@@ -459,7 +459,7 @@ var TableCore = (function () {
   // `blocks` at the cell's top-left slot.
   // A placeholder prints nothing: it's empty, or only commands such as \cellcolor{gray} (which
   // tables write under a \multirow to color the cells it covers).
-  var PLACEHOLDER = /^(\s*\\(cellcolor|color|columncolor|hfill|null|relax|strut|phantom|vphantom)(?![A-Za-z])(\[[^\]]*\])?(\{[^{}]*\})?)*\s*$/;
+  var PLACEHOLDER = /^(\s*(\\(cellcolor|color|columncolor|hfill|hspace\*?|vspace\*?|null|relax|strut|phantom|hphantom|vphantom)(?![A-Za-z])(\[[^\]]*\])?(\{[^{}]*\})?|\\rule(\[[^\]]*\])?\{[^{}]*\}\{[^{}]*\}))*\s*$/;
   function isPlaceholder(s) { return s === '' || (s.length < 200 && PLACEHOLDER.test(s)); }
 
   function layoutCells(cellRows, placeholders, opts) {
@@ -874,14 +874,17 @@ var TableCore = (function () {
     if (lab) label = lab[1];
 
     // Rows (with the rules written before each) and longtable's \endfirsthead etc. markers, in order.
-    var items = [], pending = [];
+    var items = [], pending = [], lastRow = -1;   // lastRow: index in items of the last row
     var chunks = splitTop(body, rowBreak);
     chunks.forEach(function (chunk, ci) {
       var lr = leadingRules(chunk);
       lr.rules.forEach(function (r) {
         if (/^end(firsthead|head|foot|lastfoot)$/.test(r)) {
           // Rules written before a longtable marker (\midrule\endfirsthead) close the block above.
-          for (var p = items.length - 1; p >= 0; p--) if (items[p].cells) { items[p].after = (items[p].after || []).concat(pending); break; }
+          if (lastRow >= 0) {
+            var after = items[lastRow].after || (items[lastRow].after = []);
+            for (var q = 0; q < pending.length; q++) after.push(pending[q]);
+          }
           pending = [];
           items.push({ marker: r });
         } else pending.push(r);
@@ -889,11 +892,11 @@ var TableCore = (function () {
       var rest = lr.rest.trim();
       // Every \\ ends a row, even an empty one; only what follows the last \\ may be nothing.
       if (!rest) {
-        if (ci < chunks.length - 1) { items.push({ cells: [{ text: '', cs: 1, rs: 1 }], rules: pending }); pending = []; }
+        if (ci < chunks.length - 1) { lastRow = items.push({ cells: [{ text: '', cs: 1, rs: 1 }], rules: pending }) - 1; pending = []; }
         return;
       }
       if (/^\\caption(?![A-Za-z])/.test(rest) || /^\\label\s*\{/.test(rest)) return;   // longtable caption row
-      items.push({ cells: splitTop(rest, cellBreak).map(function (c) { return parseLatexCell(c, macros); }), rules: pending });
+      lastRow = items.push({ cells: splitTop(rest, cellBreak).map(function (c) { return parseLatexCell(c, macros); }), rules: pending }) - 1;
       pending = [];
     });
     // longtable: rows before \endfirsthead (or, without one, before \endhead) are the head;
@@ -1494,7 +1497,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
       if (take('caption', 'caption')) texCaption.value = guess.caption;
       if (take('label', 'label')) texLabel.value = guess.label;
       lastOptionGuess = guess;
-    }
+    } else lastOptionGuess = null;   // the next time the text becomes LaTeX counts as the first
     arrived = false; restoring = false;
     model = {
       rows: res.rows, aligns: res.aligns, header: headerBox.checked,
