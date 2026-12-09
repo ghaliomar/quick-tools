@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Barcode Generator</title>
-<meta name="description" content="Code 128, EAN-13, EAN-8, UPC-A, Code 39 and ITF-14 barcodes at print-accurate sizes, as SVG, PNG, PDF or EPS.">
+<meta name="description" content="Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E (with EAN-2/EAN-5 add-ons), Code 39 and ITF-14 barcodes at print-accurate sizes, as SVG, PNG, PDF or EPS, or as a PDF sheet of labels.">
+
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233a5fcd'/%3E%3Cpath fill='%23fff' d='M6 7h2v18H6zM10 7h1v18h-1zM13 7h3v18h-3zM18 7h1v18h-1zM21 7h2v18h-2zM25 7h1v18h-1z'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -46,8 +47,18 @@
   h1 { font-size: 1.5rem; margin: 0 0 4px; }
   .tagline { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; }
 
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
-  @media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0 24px; align-items: start; }
+  /* Wide screens: the label sheet sits under the settings, beside the preview. Narrow screens:
+     settings, then the preview, then the label sheet (document order). */
+  .mainpanels { grid-column: 1; grid-row: 1; }
+  .side { grid-column: 2; grid-row: 1 / span 2; }
+  .sheetpanel { grid-column: 1; grid-row: 2; }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .mainpanels, .side, .sheetpanel { grid-column: auto; grid-row: auto; }
+    .side { margin-bottom: 16px; }
+  }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
   section.panel { padding: 14px; margin-bottom: 16px; }
@@ -75,10 +86,35 @@
   input:disabled { opacity: 0.5; }
   .inline { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
   .hint { font-size: 0.8rem; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+  .addonfield { margin-top: 12px; max-width: 220px; }
+  textarea {
+    font: 14px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--ink);
+    padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+    width: 100%; min-width: 0; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  section.panel .opts { margin-top: 12px; }
+  button.wide {
+    width: 100%; margin-top: 12px; padding: 9px; font: inherit; font-size: 0.9rem; cursor: pointer;
+    border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--on-accent);
+  }
+  button.wide:disabled { opacity: 0.45; cursor: default; }
   .formatopts { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
   .formatopts:empty { display: none; }
 
-  .opts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 14px; align-items: center; font-size: 0.88rem; }
+  .opts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px; align-items: center; font-size: 0.88rem; }
+  .ctl select { max-width: 100%; }
+  .sheetopts .ctl { gap: 6px 14px; }
+  .sheetopts .ctl input[type="number"] { width: 76px; }
+  /* A value and its unit wrap together, never apart. */
+  .grp { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  @media (max-width: 480px) {
+    /* Phones: each setting's name above its controls, so the controls get the full width. */
+    .sheetopts { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .sheetopts > label { margin-top: 6px; }
+    .sheetopts .ctl input[type="number"] { width: 68px; }
+    .sheetopts select { width: 100%; font-size: 0.88rem; }
+  }
   .opts > label { color: var(--muted); }
   .ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ctl input[type="number"] { width: 84px; }
@@ -141,20 +177,26 @@
   <p class="tagline">Everything happens in your browser. Sizes follow each format's specification, so printed codes come out at the intended scale.</p>
 
   <div class="layout">
-    <div>
+    <div class="mainpanels">
       <section class="panel" aria-label="Barcode">
         <div class="tabs" role="tablist" id="tabs">
           <button type="button" role="tab" data-format="code128">Code 128</button>
+          <button type="button" role="tab" data-format="gs1128">GS1-128</button>
           <button type="button" role="tab" data-format="ean13">EAN-13</button>
           <button type="button" role="tab" data-format="ean8">EAN-8</button>
           <button type="button" role="tab" data-format="upca">UPC-A</button>
+          <button type="button" role="tab" data-format="upce">UPC-E</button>
           <button type="button" role="tab" data-format="code39">Code 39</button>
           <button type="button" role="tab" data-format="itf14">ITF-14</button>
         </div>
         <label class="field">Content
-          <input type="text" id="data" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <input type="text" id="data" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hint msgs">
         </label>
         <p class="hint" id="hint"></p>
+        <label class="field addonfield" id="addonwrap">Add-on (optional)
+          <input type="text" id="addon" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="2 or 5 digits" aria-describedby="addonhint msgs">
+        </label>
+        <p class="hint" id="addonhint">A small second barcode on the right: 2 digits for a magazine or newspaper issue, 5 for a book’s price (first digit 5 = US dollars, so 51995 is $19.95; 90000 = no suggested price).</p>
         <div class="formatopts" id="formatopts">
           <label class="inline" id="c39checkwrap"><input type="checkbox" id="c39check"> Add a mod 43 check character</label>
           <label class="inline" id="bearerwrap"><input type="checkbox" id="bearer" checked> Bearer bars (frame)</label>
@@ -225,6 +267,49 @@
       </div>
       <p class="exportnote">SVG, PDF and EPS come out at the exact print size; print them at 100% (no "fit to page"). Settings are remembered in this browser.</p>
     </div>
+
+    <section class="panel sheetpanel" aria-label="Label sheet">
+      <h2>Label sheet</h2>
+      <label class="field">Values for a sheet of labels, one per line
+        <textarea id="batch" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="batchhint batchmsgs"></textarea>
+      </label>
+      <p class="hint" id="batchhint">Uses the format, sizes, colors and text setting above. For EAN-13, UPC-A and UPC-E, a 2- or 5-digit add-on can follow the number after a space.</p>
+      <div class="opts sheetopts">
+        <label for="sheet">Sheet</label>
+        <div class="ctl">
+          <select id="sheet">
+            <option value="l7160">Avery L7160 · A4 · 21 labels, 63.5 × 38.1 mm</option>
+            <option value="l7163">Avery L7163 · A4 · 14 labels, 99.1 × 38.1 mm</option>
+            <option value="l7651">Avery L7651 · A4 · 65 labels, 38.1 × 21.2 mm</option>
+            <option value="a5160">Avery 5160 · Letter · 30 labels, 2⅝ × 1 in</option>
+            <option value="a5163">Avery 5163 · Letter · 10 labels, 4 × 2 in</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <label for="paper">Page</label>
+        <div class="ctl">
+          <select id="paper"><option value="a4">A4 (210 × 297 mm)</option><option value="letter">US Letter (8½ × 11 in)</option></select>
+        </div>
+        <label for="cols">Labels</label>
+        <div class="ctl"><span class="grp"><input type="number" id="cols" min="1" max="50" step="1" aria-label="Labels across"> <span class="hex">across ×</span></span> <span class="grp"><input type="number" id="rows" min="1" max="100" step="1" aria-label="Labels down"> <span class="hex">down</span></span></div>
+        <label for="lw">Label size</label>
+        <div class="ctl"><span class="grp"><input type="number" id="lw" min="5" step="0.01" aria-label="Label width in mm"> <span class="hex">×</span></span> <span class="grp"><input type="number" id="lh" min="5" step="0.01" aria-label="Label height in mm"> <span class="hex">mm</span></span></div>
+        <label for="mt">Page margins</label>
+        <div class="ctl"><span class="grp"><span class="hex">top</span> <input type="number" id="mt" min="0" step="0.01" aria-label="Top page margin in mm"></span> <span class="grp"><span class="hex">left</span> <input type="number" id="ml" min="0" step="0.01" aria-label="Left page margin in mm"> <span class="hex">mm</span></span></div>
+        <label for="gx">Gaps</label>
+        <div class="ctl"><span class="grp"><span class="hex">across</span> <input type="number" id="gx" min="0" step="0.01" aria-label="Gap between labels across, in mm"></span> <span class="grp"><span class="hex">down</span> <input type="number" id="gy" min="0" step="0.01" aria-label="Gap between labels down, in mm"> <span class="hex">mm</span></span></div>
+        <label for="copies">Copies</label>
+        <div class="ctl"><span class="grp"><input type="number" id="copies" min="1" max="1000" step="1" value="1" aria-label="Copies of each value"> <span class="hex">of each</span></span> <span class="grp"><span class="hex">start at label</span> <input type="number" id="startAt" min="1" step="1" value="1" aria-label="Start at label number"></span></div>
+        <label>Options</label>
+        <div class="ctl">
+          <label class="inline"><input type="checkbox" id="skipBad" checked> Skip lines with errors</label>
+          <label class="inline"><input type="checkbox" id="outlines"> Draw label outlines (for a test print)</label>
+        </div>
+      </div>
+      <ul class="msgs" id="batchmsgs"></ul>
+      <p class="sr" id="batchstatus" aria-live="polite"></p>
+      <button type="button" class="primary wide" id="batchPdf" disabled>Download label sheet (PDF)</button>
+    </section>
   </div>
 
   <p class="foot">Print a test and scan it with the device you'll use before printing many.</p>
@@ -273,14 +358,25 @@ var BarcodeCore = (function () {
   var I25 = ['00110', '10001', '01001', '11000', '00101', '10100', '01100', '00011', '10010', '01010'];
   var WIDE = 3;   // wide:narrow ratio for Code 39 and ITF (both allow 2:1 to 3:1)
 
+  // UPC-E: parity of the six digits by check digit, for number system 0 (E = even = G, O = odd = L);
+  // number system 1 uses the opposite parities.
+  var UPCE_PARITY = ['EEEOOO', 'EEOEOO', 'EEOOEO', 'EEOOOE', 'EOEEOO', 'EOOEEO', 'EOOOEE', 'EOEOEO', 'EOEOOE', 'EOOEOE'];
+  // Add-ons: EAN-2 parity by value mod 4, EAN-5 parity by its checksum.
+  var EAN2_PARITY = ['LL', 'LG', 'GL', 'GG'];
+  var EAN5_PARITY = ['GGLLL', 'GLGLL', 'GLLGL', 'GLLLG', 'LGGLL', 'LLGGL', 'LLLGG', 'LGLGL', 'LGLLG', 'LLGLG'];
+  var FNC1 = 256;   // stands for Code 128's FNC1 symbol (value 102 in every code set) in a list of character codes
+
   var FORMATS = {
     code128: { name: 'Code 128', qz: [10, 10], x: 0.33, h: 15, text: 9 },
     ean13:   { name: 'EAN-13', qz: [11, 7], x: 0.33, h: 22.85, text: 9, ean: true },
     ean8:    { name: 'EAN-8', qz: [7, 7], x: 0.33, h: 18.23, text: 9, ean: true },
     upca:    { name: 'UPC-A', qz: [9, 9], x: 0.33, h: 22.85, text: 9, ean: true },
+    upce:    { name: 'UPC-E', qz: [9, 7], x: 0.33, h: 22.85, text: 9, ean: true },
+    gs1128:  { name: 'GS1-128', qz: [10, 10], x: 0.495, h: 31.75, text: 9 },
     code39:  { name: 'Code 39', qz: [10, 10], x: 0.33, h: 15, text: 9 },
     itf14:   { name: 'ITF-14', qz: [10, 10], x: 1.016, h: 32, text: 6 }
   };
+  var ADDON_GAP = 9, ADDON_QZ = 5;   // modules between main symbol and add-on (GS1: 7-12, 9-12 for UPC), and after it
 
   // GS1 check digit: weights 3, 1, 3, ... starting from the rightmost data digit.
   function gs1Check(digits) {
@@ -304,15 +400,18 @@ var BarcodeCore = (function () {
   function valueIn(set, code) { return set === 0 ? (code < 32 ? code + 64 : code - 32) : code - 32; }
   function isDigit(c) { return c >= 48 && c <= 57; }
 
+  // `s` is a string, or an array of character codes where FNC1 (256) stands for the FNC1 symbol.
   function code128Values(s) {
-    var codes = [];
-    for (var i = 0; i < s.length; i++) codes.push(s.charCodeAt(i));
+    var codes = [], i;
+    if (typeof s === 'string') { for (i = 0; i < s.length; i++) codes.push(s.charCodeAt(i)); }
+    else codes = s.slice();
     var n = codes.length, INF = 1e9;
     // f[i][set]: fewest symbols for codes[i..] when currently in `set`.
     var f = [], how = [];
     for (i = 0; i <= n; i++) { f.push([INF, INF, INF]); how.push([null, null, null]); }
     f[n] = [0, 0, 0];
     function stay(i, set) {   // encode the next char(s) without switching: [cost, step]
+      if (codes[i] === FNC1) return [1 + f[i + 1][set], 'fnc1'];   // FNC1 exists in all three sets
       if (set === 2) return i + 1 < n && isDigit(codes[i]) && isDigit(codes[i + 1]) ? [1 + f[i + 2][2], 'C'] : [INF];
       var best = inSet(set, codes[i]) ? [1 + f[i + 1][set], 'char'] : [INF];
       var other = 1 - set;   // Shift: one character from the other of A/B
@@ -336,7 +435,8 @@ var BarcodeCore = (function () {
     while (i < n) {
       var h = how[i][cur];
       if (h[2] !== cur) { values.push(TO[h[2]]); cur = h[2]; }
-      if (h[1] === 'C') { values.push((codes[i] - 48) * 10 + codes[i + 1] - 48); i += 2; }
+      if (h[1] === 'fnc1') { values.push(102); i++; }
+      else if (h[1] === 'C') { values.push((codes[i] - 48) * 10 + codes[i + 1] - 48); i += 2; }
       else if (h[1] === 'shift') { values.push(SHIFT, valueIn(1 - cur, codes[i])); i++; }
       else { values.push(valueIn(cur, codes[i])); i++; }
     }
@@ -499,9 +599,331 @@ var BarcodeCore = (function () {
              text: { kind: 'center', s: v[0] + ' ' + v.slice(1, 3) + ' ' + v.slice(3, 8) + ' ' + v.slice(8, 13) + ' ' + v[13] } };
   }
 
-  var ENCODERS = { code128: code128, ean13: ean13, ean8: ean8, upca: upca, code39: code39, itf14: itf14 };
+  // ----- UPC-E (zero-suppressed UPC-A) -----
+  // Six UPC-E digits stand for an 11-digit UPC-A (without its check digit); the last digit says
+  // where the zeros go.
+  function upceToUpca(ns, d) {
+    var last = +d[5];
+    if (last <= 2) return ns + d[0] + d[1] + d[5] + '0000' + d[2] + d[3] + d[4];
+    if (last === 3) return ns + d[0] + d[1] + d[2] + '00000' + d[3] + d[4];
+    if (last === 4) return ns + d[0] + d[1] + d[2] + d[3] + '00000' + d[4];
+    return ns + d.slice(0, 5) + '0000' + d[5];
+  }
+  // The six UPC-E digits for an 11-digit UPC-A (number system 0 or 1), or null if it can't be shortened.
+  function upcaToUpce(a) {
+    var ns = a[0], m = a.slice(1, 6), p = a.slice(6, 11), tries = [];
+    if (ns !== '0' && ns !== '1') return null;
+    if (m.slice(3) === '00' && m[2] <= '2' && p.slice(0, 2) === '00') tries.push(m[0] + m[1] + p[2] + p[3] + p[4] + m[2]);
+    if (m.slice(3) === '00' && p.slice(0, 3) === '000') tries.push(m[0] + m[1] + m[2] + p[3] + p[4] + '3');
+    if (m[4] === '0' && p.slice(0, 4) === '0000') tries.push(m.slice(0, 4) + p[4] + '4');
+    if (p.slice(0, 4) === '0000' && p[4] >= '5') tries.push(m + p[4]);
+    for (var i = 0; i < tries.length; i++) if (upceToUpca(ns, tries[i]) === a) return tries[i];
+    return null;
+  }
 
-  function encode(format, input, opts) { return ENCODERS[format](input, opts || {}); }
+  function upce(input) {
+    var d = digitsOnly(input, 'UPC-E');
+    if (d.error) return d;
+    var s = d.s, ns, six, check, notes = [], fromA = null;
+    if (s.length === 6) { ns = '0'; six = s; }
+    else if (s.length === 7 || s.length === 8) { ns = s[0]; six = s.slice(1, 7); if (s.length === 8) check = s[7]; }
+    else if (s.length === 11 || s.length === 12) {
+      if (s[0] !== '0' && s[0] !== '1') return { error: 'Only UPC-A codes starting with 0 or 1 can be shortened to UPC-E. Use the UPC-A tab for ' + s + '.' };
+      var c = withCheck(s, 11, 'UPC-A');
+      if (c.error) return c;
+      six = upcaToUpce(c.full.slice(0, 11));
+      if (!six) return { error: 'UPC-A ' + c.full + ' can’t be shortened to UPC-E: only codes with the zeros in particular places can (for example 0 12345 00006 5). Use the UPC-A tab for it.' };
+      ns = s[0]; check = c.full[11]; fromA = c.full;
+    } else {
+      return { error: 'UPC-E needs 6 digits, 7 starting with its number system (0 or 1), or all 8 with the check digit; a 12-digit UPC-A that can be shortened works too. You have ' + s.length + '.' };
+    }
+    if (ns !== '0' && ns !== '1') return { error: 'A UPC-E code starts with its number system, 0 or 1. This one starts with ' + ns + '.' };
+    var a11 = upceToUpca(ns, six), want = gs1Check(a11);
+    // Each UPC-A has one standard UPC-E form (e.g. a last digit of 3 needs a third digit of
+    // 3-9, since 0-2 there belongs to the "ends in 0-2" form); scanners may reject the others.
+    var canonical = upcaToUpce(a11);
+    if (canonical !== six) {
+      return { error: 'This isn’t a standard UPC-E: the same product (UPC-A ' + a11 + want + ') is written ' + ns + canonical + want + ', and scanners may reject other forms.', fix: ns + canonical + want };
+    }
+    if (check !== undefined && +check !== want) {
+      return { error: 'The check digit (the last one) should be ' + want + ', not ' + check + '. A scanner would reject this code.', fix: ns + six + want };
+    }
+    var full = ns + six + want;
+    if (ns === '1') notes.push({ text: 'GS1 uses UPC-E only for codes starting with 0. Number system 1 (“UPC-E1”) is an older variant that many scanners can’t read; consider UPC-A instead.' });
+    if (fromA) notes.push('Shortened from UPC-A ' + fromA + '.');
+    else {
+      if (check === undefined) notes.push('Check digit ' + want + ' added.');
+      notes.push('Stands for UPC-A ' + a11 + want + '.');
+    }
+    var par = UPCE_PARITY[want], bits = '101';
+    for (var i = 0; i < 6; i++) {
+      var even = (par[i] === 'E') !== (ns === '1');
+      bits += (even ? EAN_G : EAN_L)[+six[i]];
+    }
+    bits += '010101';
+    var tall = [];
+    for (var m = 0; m < bits.length; m++) tall.push(m < 3 || m >= 45);
+    return { bits: bits, tall: tall, value: full, upca: a11 + want, notes: notes, text: { kind: 'upce', s: full } };
+  }
+
+  // ----- EAN-2 / EAN-5 add-ons (for EAN-13, UPC-A and UPC-E) -----
+  function addonBits(s) {
+    var par;
+    if (s.length === 2) par = EAN2_PARITY[(+s) % 4];
+    else par = EAN5_PARITY[(3 * (+s[0] + +s[2] + +s[4]) + 9 * (+s[1] + +s[3])) % 10];
+    var bits = '1011';
+    for (var i = 0; i < s.length; i++) {
+      if (i) bits += '01';
+      bits += (par[i] === 'G' ? EAN_G : EAN_L)[+s[i]];
+    }
+    return bits;
+  }
+  function withAddon(enc, addon) {
+    if (!enc || enc.error || !addon) return enc;
+    var a = addon.replace(/[\s-]/g, '');
+    if (!/^\d+$/.test(a) || (a.length !== 2 && a.length !== 5)) {
+      return { error: 'An add-on is 2 digits (such as a magazine issue) or 5 digits (such as a book price). “' + addon + '” isn’t either.', field: 'addon' };
+    }
+    enc.addon = { s: a, bits: addonBits(a) };
+    enc.notes = (enc.notes || []).slice();
+    if (a.length === 5 && /^97[89]/.test(enc.value)) {
+      if (a === '90000') enc.notes.push('Add-on 90000: no suggested price.');
+      else if (a[0] === '5') enc.notes.push('Add-on ' + a + ': US price $' + (+a.slice(1, 3)) + '.' + a.slice(3) + '.');
+    }
+    return enc;
+  }
+
+  // ----- GS1-128: Code 128 with FNC1 and GS1 Application Identifiers -----
+  // Each AI's data: a list of parts { t: 'N' (digits) or 'X' (GS1 character set 82), min, max,
+  // check (last digit is a GS1 check digit), date ('d' YYMMDD, 'dt' YYMMDDHHMM, 'dh' YYMMDDHH), zero }.
+  var GS1_AI = {};
+  function N(min, max, extra) { var p = { t: 'N', min: min, max: max }; for (var k in extra) p[k] = extra[k]; return p; }
+  function X(min, max) { return { t: 'X', min: min, max: max }; }
+  function defAI(code, title, parts) { GS1_AI[code] = { title: title, parts: parts }; }
+  defAI('00', 'SSCC', [N(18, 18, { check: true })]);
+  defAI('01', 'GTIN', [N(14, 14, { check: true })]);
+  defAI('02', 'CONTENT', [N(14, 14, { check: true })]);
+  defAI('03', 'MTO GTIN', [N(14, 14, { check: true })]);
+  defAI('10', 'BATCH/LOT', [X(1, 20)]);
+  [['11', 'PROD DATE'], ['12', 'DUE DATE'], ['13', 'PACK DATE'], ['15', 'BEST BEFORE'], ['16', 'SELL BY'], ['17', 'USE BY']].forEach(function (d) {
+    defAI(d[0], d[1], [N(6, 6, { date: 'd' })]);
+  });
+  defAI('20', 'VARIANT', [N(2, 2)]);
+  defAI('21', 'SERIAL', [X(1, 20)]);
+  defAI('22', 'CPV', [X(1, 20)]);
+  defAI('30', 'VAR. COUNT', [N(1, 8)]);
+  defAI('37', 'COUNT', [N(1, 8)]);
+  defAI('240', 'ADDITIONAL ID', [X(1, 30)]);
+  defAI('241', 'CUST. PART No.', [X(1, 30)]);
+  defAI('250', 'SECONDARY SERIAL', [X(1, 30)]);
+  defAI('251', 'REF. TO SOURCE', [X(1, 30)]);
+  defAI('253', 'GDTI', [N(13, 13, { check: true }), X(0, 17)]);
+  defAI('254', 'GLN EXTENSION COMPONENT', [X(1, 20)]);
+  defAI('400', 'ORDER NUMBER', [X(1, 30)]);
+  defAI('401', 'GINC', [X(1, 30)]);
+  defAI('402', 'GSIN', [N(17, 17, { check: true })]);
+  defAI('403', 'ROUTE', [X(1, 30)]);
+  ['SHIP TO LOC', 'BILL TO', 'PURCHASE FROM', 'SHIP FOR LOC', 'LOC No.', 'PAY TO', 'PROD/SERV LOC'].forEach(function (t, i) {
+    defAI(String(410 + i), t, [N(13, 13, { check: true })]);
+  });
+  defAI('420', 'SHIP TO POST', [X(1, 20)]);
+  defAI('421', 'SHIP TO POST', [N(3, 3), X(1, 9)]);
+  // Measures: 3 digits for the quantity and unit, then the number of decimals (0-9); six digits.
+  var MEASURES = { 310: 'NET WEIGHT (kg)', 311: 'LENGTH (m)', 312: 'WIDTH (m)', 313: 'HEIGHT (m)', 314: 'AREA (m²)',
+    315: 'NET VOLUME (l)', 316: 'NET VOLUME (m³)', 320: 'NET WEIGHT (lb)', 321: 'LENGTH (in)', 322: 'LENGTH (ft)',
+    323: 'LENGTH (yd)', 324: 'WIDTH (in)', 325: 'WIDTH (ft)', 326: 'WIDTH (yd)', 327: 'HEIGHT (in)', 328: 'HEIGHT (ft)',
+    329: 'HEIGHT (yd)', 330: 'GROSS WEIGHT (kg)', 331: 'LENGTH (m), log', 332: 'WIDTH (m), log', 333: 'HEIGHT (m), log',
+    334: 'AREA (m²), log', 335: 'VOLUME (l), log', 336: 'VOLUME (m³), log', 337: 'KG PER m²', 340: 'GROSS WEIGHT (lb)',
+    341: 'LENGTH (in), log', 342: 'LENGTH (ft), log', 343: 'LENGTH (yd), log', 344: 'WIDTH (in), log', 345: 'WIDTH (ft), log',
+    346: 'WIDTH (yd), log', 347: 'HEIGHT (in), log', 348: 'HEIGHT (ft), log', 349: 'HEIGHT (yd), log', 350: 'AREA (in²)',
+    351: 'AREA (ft²)', 352: 'AREA (yd²)', 353: 'AREA (in²), log', 354: 'AREA (ft²), log', 355: 'AREA (yd²), log',
+    356: 'NET WEIGHT (troy oz)', 357: 'NET VOLUME (oz)', 360: 'NET VOLUME (qt)', 361: 'NET VOLUME (gal.)',
+    362: 'VOLUME (qt), log', 363: 'VOLUME (gal.), log', 364: 'VOLUME (in³)', 365: 'VOLUME (ft³)', 366: 'VOLUME (yd³)',
+    367: 'VOLUME (in³), log', 368: 'VOLUME (ft³), log', 369: 'VOLUME (yd³), log' };
+  Object.keys(MEASURES).forEach(function (k) {   // measures have 0-5 decimals; the amounts below have 0-9
+    for (var n = 0; n <= 5; n++) defAI(k + n, MEASURES[k] + (n ? ', ' + n + ' decimals' : ''), [N(6, 6)]);
+  });
+  for (var dec = 0; dec <= 9; dec++) {
+    defAI('390' + dec, 'AMOUNT', [N(1, 15)]);
+    defAI('391' + dec, 'AMOUNT (with ISO currency)', [N(3, 3), N(1, 15)]);
+    defAI('392' + dec, 'PRICE', [N(1, 15)]);
+    defAI('393' + dec, 'PRICE (with ISO currency)', [N(3, 3), N(1, 15)]);
+  }
+  defAI('7003', 'EXPIRY TIME', [N(10, 10, { date: 'dt' })]);
+  defAI('8003', 'GRAI', [N(1, 1, { zero: true }), N(13, 13, { check: true }), X(0, 16)]);
+  defAI('8004', 'GIAI', [X(1, 30)]);
+  defAI('8006', 'ITIP', [N(14, 14, { check: true }), N(2, 2), N(2, 2)]);           // GTIN, piece number, total pieces
+  defAI('8026', 'ITIP CONTENT', [N(14, 14, { check: true }), N(2, 2), N(2, 2)]);
+  defAI('8008', 'PROD TIME', [N(8, 8, { date: 'dh' }), N(0, 4, { mmss: true })]);   // YYMMDDHH, then optional MM or MMSS
+  defAI('8020', 'REF No.', [X(1, 25)]);
+  defAI('90', 'INTERNAL', [X(1, 30)]);
+  for (var internal = 91; internal <= 99; internal++) defAI(String(internal), 'INTERNAL', [X(1, 90)]);
+
+  // Element strings whose AI starts with these two digits have a predefined total length (AI
+  // included), so they need no FNC1 separator after them (GS1 General Specifications 7.8.5).
+  var GS1_PREDEFINED = { '00': 20, '01': 16, '02': 16, '03': 16, '04': 18, '11': 8, '12': 8, '13': 8, '14': 8, '15': 8,
+    '16': 8, '17': 8, '18': 8, '19': 8, '20': 4, '31': 10, '32': 10, '33': 10, '34': 10, '35': 10, '36': 10, '41': 16 };
+  var GS1_CHARSET = /^[!"%&'()*+,\-./0-9:;<=>?A-Z_a-z]*$/;   // GS1 AI encodable character set 82
+  // How many digits AIs have, by their first two digits; no AIs start with other prefixes.
+  var GS1_AI_LENGTH = {};
+  ['00', '01', '02', '03', '04', '10', '11', '12', '13', '15', '16', '17', '20', '21', '22', '30', '37',
+   '90', '91', '92', '93', '94', '95', '96', '97', '98', '99'].forEach(function (k) { GS1_AI_LENGTH[k] = 2; });
+  ['23', '24', '25', '40', '41', '42', '71'].forEach(function (k) { GS1_AI_LENGTH[k] = 3; });
+  ['31', '32', '33', '34', '35', '36', '39', '43', '70', '72', '80', '81', '82'].forEach(function (k) { GS1_AI_LENGTH[k] = 4; });
+
+  function validDate(s, kind) {
+    var yy = +s.slice(0, 2), mm = +s.slice(2, 4), dd = +s.slice(4, 6);
+    if (mm < 1 || mm > 12) return false;
+    var dim = [31, yy % 4 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mm - 1];
+    if (dd > dim) return false;
+    if (dd === 0 && kind !== 'd') return false;   // 00 means "whole month" for plain dates only
+    if (kind === 'dt') return +s.slice(6, 8) < 24 && +s.slice(8, 10) < 60;
+    if (kind === 'dh') return +s.slice(6, 8) < 24;
+    return true;
+  }
+
+  // Check one element's data against its AI. Returns { error, fix } or {}.
+  function checkElement(ai, value, spec) {
+    var pos = 0, parts = spec.parts;
+    if (/\s/.test(value)) return { error: '(' + ai + ') ' + spec.title + ': spaces aren’t allowed in GS1 data (only around the brackets).' };
+    // Only the last part can vary in length, so the total length fixes where every part ends.
+    // Data beyond that would be read by scanners as the start of another AI.
+    var total = parts.reduce(function (a, q) { return [a[0] + q.min, a[1] + q.max]; }, [0, 0]);
+    if (value.length < total[0] || value.length > total[1]) {
+      var want = total[0] === total[1] ? 'exactly ' + total[0] : total[0] === 0 ? 'up to ' + total[1] : total[0] + ' to ' + total[1];
+      var allDigits = parts.every(function (q) { return q.t === 'N'; });
+      return { error: '(' + ai + ') ' + spec.title + ' takes ' + want + (allDigits ? ' digits' : ' characters') + '; “' + value + '” has ' + value.length + '.' };
+    }
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], last = i === parts.length - 1;
+      var len = p.min === p.max ? p.max : last ? value.length - pos : p.max;
+      var chunk = value.slice(pos, pos + len);
+      if (p.t === 'N' && !/^\d*$/.test(chunk)) return { error: '(' + ai + ') ' + spec.title + ': “' + chunk + '” must be digits only.' };
+      if (p.t === 'X' && !GS1_CHARSET.test(chunk)) {
+        var bad = Array.from(chunk).find(function (ch) { return !GS1_CHARSET.test(ch); });
+        return { error: '(' + ai + ') ' + spec.title + ': “' + bad + '” isn’t allowed. GS1 data can use A–Z, a–z, 0–9 and ! " % & \' ( ) * + , - . / : ; < = > ? _ (no spaces).' };
+      }
+      if (p.zero && chunk !== '0') return { error: '(' + ai + ') ' + spec.title + ' starts with a 0.' };
+      if (p.check) {
+        var w = gs1Check(chunk.slice(0, -1));
+        if (+chunk[chunk.length - 1] !== w) {
+          var fixed = value.slice(0, pos + len - 1) + w + value.slice(pos + len);
+          return { error: 'The check digit of (' + ai + ') ' + spec.title + ' should be ' + w + ', not ' + chunk[chunk.length - 1] + '.', fixValue: fixed };
+        }
+      }
+      if (p.mmss && (chunk.length % 2 || !/^([0-5]\d)*$/.test(chunk))) {
+        return { error: '(' + ai + ') ' + spec.title + ': after YYMMDDHH comes nothing, MM or MMSS (minutes and seconds, 00–59); “' + chunk + '” isn’t one of those.' };
+      }
+      if (p.date && !validDate(chunk, p.date)) {
+        var form = p.date === 'dt' ? 'YYMMDDHHMM' : p.date === 'dh' ? 'YYMMDDHH' : 'YYMMDD';
+        return { error: '(' + ai + ') ' + spec.title + ': ' + chunk + ' isn’t a valid date (' + form + (p.date === 'd' ? '; DD may be 00 for a whole month' : '') + ').' };
+      }
+      pos += len;
+    }
+    return {};
+  }
+
+  // A date element as YYYY-MM-DD (YYYY-MM when DD is 00), placing the two-digit year within
+  // 49 years before or 50 after this year, as GS1 specifies; other values as they are.
+  function readable(e) {
+    var spec = GS1_AI[e.ai], p = spec && spec.parts[0];
+    if (!p || !p.date) return e.value;
+    var now = new Date().getFullYear(), y = Math.floor(now / 100) * 100 + +e.value.slice(0, 2);
+    if (y - now > 50) y -= 100; else if (now - y > 49) y += 100;
+    var s = y + '-' + e.value.slice(2, 4) + (e.value.slice(4, 6) === '00' ? '' : '-' + e.value.slice(4, 6));
+    if (p.date === 'dt') s += ' ' + e.value.slice(6, 8) + ':' + e.value.slice(8, 10);
+    if (p.date === 'dh') s += ' ' + e.value.slice(6, 8) + ':' + (e.value.slice(8, 10) || '00') + (e.value.length > 10 ? ':' + e.value.slice(10, 12) : '');
+    return s;
+  }
+
+  // Parse "(01)…(17)…" into elements; returns { elements, notes } or { error, fix }.
+  function parseGS1(input) {
+    // Spaces may surround the bracketed AIs; inside data they're reported (GS1 data has none).
+    // The spaces around each AI are trimmed from the data between AIs rather than matched by the
+    // regex: \s* on both sides of the brackets backtracks quadratically over long runs of spaces.
+    var s = input.trim();
+    if (!s) return { error: 'Type the data with each application identifier in brackets, e.g. (01)09501101530003(17)261231.' };
+    var re = /\(\s*(\d{2,4})\s*\)/g, m, marks = [];
+    while ((m = re.exec(s))) marks.push({ at: m.index, end: re.lastIndex, ai: m[1] });
+    if (!marks.length || marks[0].at !== 0) return { error: 'Start with an application identifier in brackets, such as (01) for a GTIN or (00) for an SSCC.' };
+    var dataOf = function (k) { return s.slice(marks[k].end, k + 1 < marks.length ? marks[k + 1].at : s.length).trim(); };
+    var elements = [], notes = [];
+    for (var i = 0; i < marks.length; i++) {
+      var value = dataOf(i);
+      var ai = marks[i].ai, spec = GS1_AI[ai], want = GS1_AI_LENGTH[ai.slice(0, 2)];
+      if (!want) return { error: '(' + ai + ') isn’t a GS1 application identifier: no AIs start with ' + ai.slice(0, 2) + '.' };
+      if (ai.length !== want) {
+        var like = Object.keys(GS1_AI).filter(function (k) { return k.slice(0, 2) === ai.slice(0, 2); })[0];
+        return { error: '(' + ai + ') isn’t a GS1 application identifier: AIs starting with ' + ai.slice(0, 2) + ' have ' + want + ' digits' +
+                 (like ? ', such as (' + like + ') ' + GS1_AI[like].title : '') + '.' };
+      }
+      if (!value) return { error: '(' + ai + ') has no data after it.' };
+      // The measure AIs (31xx-36xx) are all in the table, so an unknown one doesn't exist.
+      if (!spec && /^3[1-6]/.test(ai)) {
+        return { error: '(' + ai + ') isn’t a GS1 application identifier' + (GS1_AI[ai.slice(0, 3) + '0'] && +ai[3] > 5
+          ? ': measures like (' + ai.slice(0, 3) + 'n) take 0 to 5 decimals in their last digit.' : '.') };
+      }
+      if (!spec) {
+        var pre = GS1_PREDEFINED[ai.slice(0, 2)];
+        spec = { title: 'AI ' + ai, parts: pre ? [X(pre - ai.length, pre - ai.length)] : [X(1, 90)] };
+        notes.push({ text: '(' + ai + ') isn’t in this page’s table of GS1 AIs, so its data wasn’t checked; scanners and systems that don’t know it may reject the code.' });
+      }
+      var r = checkElement(ai, value, spec);
+      if (r.error) {
+        var fix;
+        if (r.fixValue) fix = marks.map(function (mk, k) {
+          return '(' + mk.ai + ')' + (k === i ? r.fixValue : dataOf(k));
+        }).join('');
+        return { error: r.error, fix: fix };
+      }
+      elements.push({ ai: ai, value: value, title: spec.title });
+    }
+    // GS1 allows an AI to repeat only with the same data.
+    var seen = {};
+    for (i = 0; i < elements.length; i++) {
+      var e = elements[i];
+      if (Object.prototype.hasOwnProperty.call(seen, e.ai)) {
+        if (seen[e.ai] !== e.value) return { error: '(' + e.ai + ') appears twice with different data; an AI can only be repeated with the same data.' };
+        notes.push('(' + e.ai + ') appears twice with the same data; the repeat can be left out.');
+      }
+      seen[e.ai] = e.value;
+    }
+    return { elements: elements, notes: notes };
+  }
+
+  function gs1128(input) {
+    var p = parseGS1(input);
+    if (p.error) return p;
+    var codes = [FNC1], dataChars = 0, el = p.elements;
+    el.forEach(function (e, i) {
+      var str = e.ai + e.value;
+      for (var k = 0; k < str.length; k++) codes.push(str.charCodeAt(k));
+      dataChars += str.length;
+      if (i < el.length - 1 && !GS1_PREDEFINED[e.ai.slice(0, 2)]) { codes.push(FNC1); dataChars++; }
+    });
+    var values = code128Values(codes), widths = [];
+    values.forEach(function (v) { C128[v].split('').forEach(function (d) { widths.push(+d); }); });
+    var hri = el.map(function (e) { return '(' + e.ai + ')' + e.value; }).join('');
+    var notes = p.notes.slice(), has = {};
+    el.forEach(function (e) { has[e.ai] = true; });
+    // GS1 requires these two to appear together: (02) says what's inside, (37) how many.
+    if (has['02'] && !has['37']) notes.push({ text: '(02) CONTENT should be used with (37) COUNT, the number of items inside.' });
+    if (has['37'] && !has['02'] && !has['8026']) notes.push({ text: '(37) COUNT should be used with (02) CONTENT, the GTIN of the items inside.' });
+    notes.unshift(el.map(function (e) { return e.title + ' ' + readable(e); }).join(' · '));
+    return { bits: widthsToBits(widths), value: hri, symbols: values.length, dataChars: dataChars, gs1: el,
+             notes: notes, text: { kind: 'center', s: hri } };
+  }
+
+  var ENCODERS = { code128: code128, ean13: ean13, ean8: ean8, upca: upca, upce: upce, gs1128: gs1128, code39: code39, itf14: itf14 };
+  var ADDON_FORMATS = { ean13: true, upca: true, upce: true };
+
+  // opts: { c39check, addon }
+  function encode(format, input, opts) {
+    opts = opts || {};
+    if (!Object.prototype.hasOwnProperty.call(ENCODERS, format)) return { error: 'Unknown barcode format.' };
+    var enc = ENCODERS[format](input, opts);
+    return ADDON_FORMATS[format] ? withAddon(enc, opts.addon) : enc;
+  }
 
   // ----- layout: bars and text in module units, y downwards -----
   // opts: { height (modules), showText, quiet, bearer }
@@ -512,7 +934,10 @@ var BarcodeCore = (function () {
     var kind = enc.text.kind, show = opts.showText;
     // Digits printed outside the bars need room even without quiet zones.
     if (show && kind === 'ean13') qz[0] = Math.max(qz[0], 8);
-    if (show && kind === 'upca') { qz[0] = Math.max(qz[0], 6); qz[1] = Math.max(qz[1], 6); }
+    if (show && (kind === 'upca' || kind === 'upce')) { qz[0] = Math.max(qz[0], 6); qz[1] = Math.max(qz[1], 6); }
+    // An add-on sits a fixed gap after the main symbol, with its own quiet zone after it.
+    var addon = enc.addon, addLen = addon ? addon.bits.length : 0;
+    if (addon) qz[1] = ADDON_GAP + addLen + (opts.quiet ? ADDON_QZ : 0);
     var bearer = enc.bearer && opts.bearer ? 5 : 0;
     // The bearer frame encloses the quiet zones; bars touching the frame would merge with it.
     if (bearer) { qz[0] = Math.max(qz[0], F.qz[0]); qz[1] = Math.max(qz[1], F.qz[1]); }
@@ -524,6 +949,17 @@ var BarcodeCore = (function () {
       var start = m, tall = enc.tall ? enc.tall[m] : false;
       while (m < len && enc.bits[m] === '1' && (enc.tall ? enc.tall[m] : false) === tall) m++;
       rects.push([x0 + start, y0, m - start, H + (tall ? ext : 0)]);
+    }
+    // Add-on bars start below the add-on's digits (printed above them) and end level with the
+    // main symbol's guard bars.
+    var addX = x0 + len + ADDON_GAP, addTop = show ? Math.round(0.72 * fs + 2) : 0;
+    if (addon) {
+      for (m = 0; m < addLen;) {
+        if (addon.bits[m] !== '1') { m++; continue; }
+        var a0 = m;
+        while (m < addLen && addon.bits[m] === '1') m++;
+        rects.push([addX + a0, y0 + addTop, m - a0, H + ext - addTop]);
+      }
     }
     var W = qz[0] + len + qz[1] + 2 * bearer;
     if (bearer) {   // frame around the symbol and its quiet zones
@@ -543,11 +979,20 @@ var BarcodeCore = (function () {
           for (var j = 0; j < 6; j++) { digit(s[1 + j], leftAt(j)); digit(s[7 + j], rightAt(j, 6)); }
         } else if (kind === 'ean8') {
           for (j = 0; j < 4; j++) { digit(s[j], leftAt(j)); digit(s[4 + j], rightAt(j, 4)); }
+        } else if (kind === 'upce') {
+          digit(s[0], x0 - 1, fs * 0.75, 'end');
+          for (j = 0; j < 6; j++) digit(s[1 + j], leftAt(j));
+          digit(s[7], x0 + len + 1, fs * 0.75, 'start');
         } else {
           digit(s[0], x0 - 1, fs * 0.75, 'end');
           for (j = 1; j < 6; j++) digit(s[j], leftAt(j));
           for (j = 0; j < 5; j++) digit(s[6 + j], rightAt(j, 6));
           digit(s[11], x0 + len + 1, fs * 0.75, 'start');
+        }
+        if (addon) {   // add-on digits above its bars, each over its 7 modules
+          for (j = 0; j < addon.s.length; j++) {
+            texts.push({ s: addon.s[j], x: addX + 4 + 9 * j + 3.5, y: y0 + 0.72 * fs, size: fs, anchor: 'middle' });
+          }
         }
         total = base + 1.5;
       } else {
@@ -559,8 +1004,10 @@ var BarcodeCore = (function () {
     return { W: W, H: total, rects: rects, texts: texts, len: len, qz: qz };
   }
 
-  return { FORMATS: FORMATS, C128: C128, C39: C39, EAN_L: EAN_L, EAN_G: EAN_G, EAN_R: EAN_R, I25: I25,
-           gs1Check: gs1Check, code128Values: code128Values, encode: encode, layout: layout };
+  return { FORMATS: FORMATS, C128: C128, C39: C39, EAN_L: EAN_L, EAN_G: EAN_G, EAN_R: EAN_R, I25: I25, FNC1: FNC1,
+           GS1_AI: GS1_AI, GS1_PREDEFINED: GS1_PREDEFINED, GS1_AI_LENGTH: GS1_AI_LENGTH, ADDON_FORMATS: ADDON_FORMATS,
+           gs1Check: gs1Check, code128Values: code128Values, upceToUpca: upceToUpca, upcaToUpce: upcaToUpce,
+           addonBits: addonBits, parseGS1: parseGS1, encode: encode, layout: layout };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCore;
 </script>
@@ -579,14 +1026,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     ean13: '12 digits (the check digit is added) or all 13. Retail products worldwide. An ISBN-10 or ISBN-13 for a book works too.',
     ean8: '7 digits (the check digit is added) or all 8. Small retail packages.',
     upca: '11 digits (the check digit is added) or all 12. Retail products in the US and Canada.',
+    upce: '6 digits, 7 starting with the number system (0 or 1), or all 8 with the check digit. A 12-digit UPC-A with enough zeros is shortened automatically. Small packages in the US and Canada.',
+    gs1128: 'Each application identifier in brackets followed by its data, such as (01) GTIN, (17) use-by date YYMMDD, (10) batch, (00) SSCC or (21) serial. Shipping and logistics labels; every value is checked against its AI.',
     code39: 'Capital letters, digits, space and - . $ / + %. Older industrial, library and ID-badge systems.',
     itf14: '13 digits (the check digit is added) or all 14. Outer shipping cartons (GTIN-14).'
   };
-  var EXAMPLES = { code128: 'ABC-12345', ean13: '590123412345', ean8: '9638507', upca: '03600029145', code39: 'CODE 39', itf14: '1540014128876' };
+  var EXAMPLES = { code128: 'ABC-12345', gs1128: '(01)09501101530003(17)261231(10)ABC123', ean13: '590123412345', ean8: '9638507',
+                   upca: '03600029145', upce: '0425261', code39: 'CODE 39', itf14: '1540014128876' };
+  var ADDON = BarcodeCore.ADDON_FORMATS;
 
   function $(id) { return document.getElementById(id); }
+  function own(obj, key) { return typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key); }
 
-  var state = { format: 'code128', data: {}, sizes: {} };
+  var state = { format: 'code128', data: {}, sizes: {}, addon: {} };
   var current = null;   // { format, enc, lay, x (mm), fg, bg (null = transparent) }
 
   // ---------- helpers ----------
@@ -625,7 +1077,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
 
   function baseName() {
     if (!current) return 'barcode';
-    var slug = current.enc.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+    var slug = (current.enc.value + (current.enc.addon ? '-' + current.enc.addon.s : '')).toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
     return 'barcode-' + current.format + (slug ? '-' + slug : '');
   }
 
@@ -645,7 +1098,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
       if (m.fix) {
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'small'; b.textContent = 'Use ' + m.fix;
-        b.addEventListener('click', function () { $('data').value = m.fix; changed(); });
+        // The list is redrawn after the fix, so put focus back on the field rather than lose it.
+        b.addEventListener('click', function () { $('data').value = m.fix; $('data').focus(); changed(); });
         li.appendChild(b);
       }
       ul.appendChild(li);
@@ -669,10 +1123,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
 
   function pxPerModule(c) { return Math.max(1, Math.round(c.x / 25.4 * +$('dpi').value)); }
 
+  // Scannability of a color pair (bars on background; a transparent background counts as white paper).
+  function colorWarnings(fg, bgHex, transparent) {
+    var msgs = [], bgC = transparent ? '#ffffff' : bgHex;
+    var lf = luminance(fg), lb = luminance(bgC);
+    var ratio = (Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05);
+    if (!transparent && lf > lb) msgs.push({ text: 'Light bars on a dark background don’t scan on most scanners. Use dark bars on a light background.' });
+    else if (ratio < 3) msgs.push({ text: 'Low contrast between the colors (' + ratio.toFixed(1) + ':1)' + (transparent ? ' on white paper' : '') + '. Black on white scans best.' });
+    // Most scanners read with red light, so what matters is the difference in the red channel
+    // (black on white: 1; red bars, or a green, cyan or mid-gray background: much less). Warn on
+    // low relative contrast (red bars on white) or low absolute contrast (dark bars on green).
+    var rf = lin(hexToRgb(fg)[0]), rb = lin(hexToRgb(bgC)[0]);
+    if (lf <= lb && ((rb > 0 && (rb - rf) / rb < 0.6) || rb - rf < 0.4)) {
+      msgs.push({ text: 'Scanners read with red light, and in red light these bars and this background look too alike (red, orange or yellow bars, or a green, blue or gray background). Black or dark blue bars on white are safest.' });
+    }
+    return msgs;
+  }
+
+  function encodeOpts(format, addon) {
+    return { c39check: $('c39check').checked, addon: ADDON[format] ? (addon != null ? addon : $('addon').value.trim()) : '' };
+  }
+
   function update() {
     var format = state.format;
     var input = $('data').value;
     state.data[format] = input;
+    if (ADDON[format]) state.addon[format] = $('addon').value;
+    $('addonwrap').hidden = $('addonhint').hidden = !ADDON[format];
     var sz = sizes();
     var x = parseFloat($('xdim').value), h = parseFloat($('height').value);
     if (!(x > 0)) x = sz.x;
@@ -692,7 +1169,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     var msgs = [];
     current = null;
     // Code 128 keeps spaces as typed; the other formats ignore spaces around the value.
-    var enc = input ? BarcodeCore.encode(format, format === 'code128' ? input : input.trim(), { c39check: $('c39check').checked }) : null;
+    var enc = input ? BarcodeCore.encode(format, format === 'code128' ? input : input.trim(), encodeOpts(format)) : null;
     if (enc && enc.error) {
       msgs.push({ cls: 'err', text: enc.error, fix: enc.fix });
     } else if (enc) {
@@ -707,7 +1184,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     if (current) {
       $('preview').innerHTML = svgMarkup(current);
       var L = current.lay;
-      $('info').textContent = F[format].name + ' · ' + current.enc.value + ' · ' +
+      $('info').textContent = F[format].name + ' · ' + current.enc.value + (current.enc.addon ? ' + ' + current.enc.addon.s : '') + ' · ' +
         fmt(L.W * x, 1) + ' × ' + fmt(L.H * x, 1) + ' mm' + ($('quiet').checked || (format === 'itf14' && $('bearer').checked) ? ' including margins' : '');
       var ppm = pxPerModule(current);
       var pw = Math.round(L.W * ppm), ph = Math.round(L.H * ppm);
@@ -718,20 +1195,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
       $('pxinfo').textContent = '→ ' + Math.round(L.W * ppm) + ' × ' + Math.round(L.H * ppm) + ' px, ' + ppm + ' px per bar module' +
         (Math.abs(ppm / +$('dpi').value * 25.4 - x) > 0.005 ? ' (prints at ' + fmt(ppm / +$('dpi').value * 25.4, 3) + ' mm)' : '');
 
-      // Scannability warnings
-      var bgC = transparent ? '#ffffff' : bgHex;
-      var lf = luminance(fg), lb = luminance(bgC);
-      var ratio = (Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05);
-      if (!transparent && lf > lb) msgs.push({ text: 'Light bars on a dark background don’t scan on most scanners. Use dark bars on a light background.' });
-      else if (ratio < 3) msgs.push({ text: 'Low contrast between the colors (' + ratio.toFixed(1) + ':1). Black on white scans best.' });
-      // Most scanners read with red light, so what matters is the difference in the red channel
-      // (black on white: 1; red bars, or a green, cyan or mid-gray background: much less).
-      var rf = lin(hexToRgb(fg)[0]), rb = lin(hexToRgb(bgC)[0]);
-      // Warn on low relative contrast (red bars on white) or low absolute contrast (dark bars on a
-      // background with little red, such as green or cyan).
-      if (lf <= lb && ((rb > 0 && (rb - rf) / rb < 0.6) || rb - rf < 0.4)) {
-        msgs.push({ text: 'Scanners read with red light, and in red light these bars and this background look too alike (red, orange or yellow bars, or a green, blue or gray background). Black or dark blue bars on white are safest.' });
-      }
+      msgs = msgs.concat(colorWarnings(fg, bgHex, transparent));
       if (!$('quiet').checked && !(format === 'itf14' && $('bearer').checked)) {
         msgs.push({ text: 'No blank margins. Leave at least ' + fmt(F[format].qz[0] * x, 1) + ' mm of empty space on each side wherever you place it.' });
       }
@@ -741,6 +1205,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
         if (h < F[format].h * (x / 0.33) * 0.8) msgs.push({ text: 'Shorter than standard for this bar width. Checkout scanners that read at an angle may struggle.' });
       }
       if (format === 'itf14' && (x < 0.495 || x > 1.016)) msgs.push({ text: 'ITF-14 bars should be 0.495 to 1.016 mm wide (GS1). Carton scanners may not read other sizes.' });
+      if (format === 'gs1128') {
+        if (current.enc.dataChars > 48) msgs.push({ text: 'GS1-128 allows at most 48 data characters (AIs and separators included); this has ' + current.enc.dataChars + '. Split the data over two barcodes.' });
+        if (L.W * x > 165) msgs.push({ text: 'GS1-128 symbols should be at most 165 mm wide; this one is ' + fmt(L.W * x, 1) + ' mm. Use thinner bars or split the data.' });
+        if (x < 0.25 || x > 1.016) msgs.push({ text: 'GS1-128 bars are 0.25 to 1.016 mm wide (0.495 mm or more on shipping labels).' });
+        else if (x < 0.495) msgs.push({ cls: 'ok', text: 'Shipping labels scanned in warehouses need bars of at least 0.495 mm.' });
+      }
       if (x < 0.19) msgs.push({ text: 'Bars this thin need a high-resolution printer and a close scan.' });
       if (format === 'code128' && current.enc.symbols > 50) msgs.push({ text: 'That’s a long code. A QR code may be easier to scan for this much text.' });
     } else {
@@ -749,10 +1219,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
       $('pxinfo').textContent = '';
     }
     setMessages(msgs);
-    $('data').setAttribute('aria-invalid', enc && enc.error ? 'true' : 'false');
+    var addonErr = !!(enc && enc.error && enc.field === 'addon');
+    $('data').setAttribute('aria-invalid', enc && enc.error && !addonErr ? 'true' : 'false');
+    $('addon').setAttribute('aria-invalid', addonErr ? 'true' : 'false');
     document.querySelectorAll('[data-export]').forEach(function (b) {
       b.disabled = !current || (current.pngTooBig && (b.dataset.export === 'png' || b.dataset.export === 'copy'));
     });
+    scheduleBatch();
   }
 
   // ---------- exports ----------
@@ -818,11 +1291,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
   function rgbTriple(hex) { return hexToRgb(hex).map(function (v) { return num(v / 255); }).join(' '); }
   function psString(s) { return '(' + s.replace(/[\\()]/g, '\\$&') + ')'; }
 
-  function pdfBlob() {
-    var c = current, L = c.lay, s = c.x / 25.4 * 72;
-    var body = 'q\n' + num(s) + ' 0 0 ' + num(s) + ' 0 0 cm\n';
-    if (c.bg) body += rgbTriple(c.bg) + ' rg\n0 0 ' + num(L.W) + ' ' + num(L.H) + ' re f\n';
-    body += rgbTriple(c.fg) + ' rg\n';
+  // PDF drawing operators for one layout, in module units with y up (the caller scales and places it).
+  function layoutOps(L, fg, bg) {
+    var body = '';
+    if (bg) body += rgbTriple(bg) + ' rg\n0 0 ' + num(L.W) + ' ' + num(L.H) + ' re f\n';
+    body += rgbTriple(fg) + ' rg\n';
     L.rects.forEach(function (r) { body += num(r[0]) + ' ' + num(L.H - r[1] - r[3]) + ' ' + num(r[2]) + ' ' + num(r[3]) + ' re\n'; });
     body += 'f\n';
     L.texts.forEach(function (t) {
@@ -830,24 +1303,36 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
       var tx = t.anchor === 'middle' ? t.x - w / 2 : t.anchor === 'end' ? t.x - w : t.x;
       body += 'BT /F1 ' + num(t.size) + ' Tf 1 0 0 1 ' + num(tx) + ' ' + num(L.H - t.y) + ' Tm ' + psString(t.s) + ' Tj ET\n';
     });
-    body += 'Q\n';
-    var Wpt = L.W * s, Hpt = L.H * s;
-    var objs = [
-      '<< /Type /Catalog /Pages 2 0 R >>',
-      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + num(Wpt) + ' ' + num(Hpt) + '] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
-      '<< /Length ' + body.length + ' >>\nstream\n' + body + 'endstream',
+    return body;
+  }
+
+  // A PDF file from pages [{ w, h (points), content }], with Helvetica available as /F1.
+  function pdfFile(pages) {
+    var objs = ['<< /Type /Catalog /Pages 2 0 R >>', '',
       '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-      '<< /Producer (quick-tools Barcode Generator) >>'
-    ];
+      '<< /Producer (quick-tools Barcode Generator) >>'];
+    var kids = [];
+    pages.forEach(function (p) {
+      var n = objs.length + 1;
+      kids.push(n + ' 0 R');
+      objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + num(p.w) + ' ' + num(p.h) + '] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + (n + 1) + ' 0 R >>');
+      objs.push('<< /Length ' + p.content.length + ' >>\nstream\n' + p.content + 'endstream');
+    });
+    objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pages.length + ' >>';
     // Everything is ASCII, so string length equals byte length for the xref offsets.
     var out = '%PDF-1.4\n', offsets = [];
     objs.forEach(function (o, i) { offsets.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
     var xref = out.length;
     out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
     offsets.forEach(function (off) { out += String(off).padStart(10, '0') + ' 00000 n \n'; });
-    out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R /Info 6 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R /Info 4 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
     return new Blob([out], { type: 'application/pdf' });
+  }
+
+  function pdfBlob() {
+    var c = current, L = c.lay, s = c.x / 25.4 * 72;
+    var content = 'q\n' + num(s) + ' 0 0 ' + num(s) + ' 0 0 cm\n' + layoutOps(L, c.fg, c.bg) + 'Q\n';
+    return pdfFile([{ w: L.W * s, h: L.H * s, content: content }]);
   }
 
   function epsBlob() {
@@ -884,50 +1369,306 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     pdf: function () { download(pdfBlob(), baseName() + '.pdf'); },
     eps: function () { download(epsBlob(), baseName() + '.eps'); },
     copytext: function () {
-      navigator.clipboard.writeText(current.enc.value).then(
+      navigator.clipboard.writeText(current.enc.value + (current.enc.addon ? ' ' + current.enc.addon.s : '')).then(
         function () { toast('Value copied'); }, function () { toast('Clipboard unavailable'); });
     }
   };
 
+  // ---------- label sheets ----------
+
+  var MM = 72 / 25.4;   // points per millimetre
+  var PAPER = { a4: [210, 297], letter: [215.9, 279.4] };
+  // Avery's published layouts (mm, rounded to 0.01): page, labels across × down, label size,
+  // top/left margin, gaps.
+  var SHEETS = {
+    l7160: { paper: 'a4', cols: 3, rows: 7, lw: 63.5, lh: 38.1, mt: 15.15, ml: 7.25, gx: 2.5, gy: 0 },
+    l7163: { paper: 'a4', cols: 2, rows: 7, lw: 99.1, lh: 38.1, mt: 15.15, ml: 4.65, gx: 2.5, gy: 0 },
+    l7651: { paper: 'a4', cols: 5, rows: 13, lw: 38.1, lh: 21.2, mt: 10.7, ml: 4.75, gx: 2.5, gy: 0 },
+    a5160: { paper: 'letter', cols: 3, rows: 10, lw: 66.68, lh: 25.4, mt: 12.7, ml: 4.76, gx: 3.18, gy: 0 },
+    a5163: { paper: 'letter', cols: 2, rows: 5, lw: 101.6, lh: 50.8, mt: 12.7, ml: 3.97, gx: 4.76, gy: 0 }
+  };
+  var GEOM = ['paper', 'cols', 'rows', 'lw', 'lh', 'mt', 'ml', 'gx', 'gy'];
+  var LABEL_PAD = 1.5;     // mm kept clear inside each label's edge
+  var MIN_BAR_H = 5;       // mm: shorter bars are refused rather than printed
+  var MAX_COPIES = 1000, MAX_LABELS = 10000, MAX_PAGES = 1000;
+  // The thinnest bars a format may be printed with on a label (EAN/UPC: 80% of 0.33 mm).
+  function minX(format) { return F[format].ean ? 0.264 : format === 'itf14' ? 0.495 : format === 'gs1128' ? 0.25 : 0.19; }
+
+  function applySheet(key) {
+    var s = SHEETS[key];
+    if (s) GEOM.forEach(function (id) { $(id).value = s[id]; });
+  }
+  function sheetGeom() {
+    var g = { paper: PAPER[$('paper').value] ? $('paper').value : 'a4' };
+    GEOM.slice(1).forEach(function (id) { g[id] = parseFloat($(id).value); });
+    return g;
+  }
+
+  // Fit an encoded value onto one label: shrink the bars if it's too wide (not below minX) and
+  // shorten them if it's too tall. Returns { lay, x, barH, ... } or { error }.
+  function fitLabel(format, enc, g, sz) {
+    var x = sz.x, h = sz.h;
+    var availW = g.lw - 2 * LABEL_PAD, availH = g.lh - 2 * LABEL_PAD;
+    var opts = function (height) { return { height: height, showText: $('showText').checked, quiet: true, bearer: $('bearer').checked }; };
+    var lay = BarcodeCore.layout(format, enc, opts(h / x));
+    if (lay.W * x > availW) x = availW / lay.W;   // the width in modules doesn't depend on the height
+    if (x < minX(format) - 1e-9) {
+      return { error: 'too wide for this label: its bars would have to be ' + fmt(x, 3) + ' mm, below the ' + minX(format) + ' mm minimum for ' + F[format].name };
+    }
+    lay = BarcodeCore.layout(format, enc, opts(h / x));
+    var barH = h, shortened = false;
+    if (lay.H * x > availH) {
+      var hMod = h / x - (lay.H * x - availH) / x;
+      if (hMod * x < MIN_BAR_H) return { error: 'the label is too short: the bars would be under ' + MIN_BAR_H + ' mm tall' };
+      lay = BarcodeCore.layout(format, enc, opts(hMod));
+      barH = hMod * x; shortened = true;
+    }
+    return { lay: lay, x: x, barH: barH, shrunk: x < sz.x - 1e-9, shortened: shortened };
+  }
+
+  // Encoding results by line, so typing in one line (or changing the layout) doesn't re-encode
+  // the whole list. A line is a value, plus an add-on after a space for EAN-13, UPC-A and UPC-E.
+  var encCache = new Map();
+  function encodeLine(format, line) {
+    var key = format + '\u0001' + $('c39check').checked + '\u0001' + line;
+    var hit = encCache.get(key);
+    if (hit) return hit;
+    var enc, m = ADDON[format] ? /^(\S+)\s+(\d+)$/.exec(line) : null;
+    if (m && (m[2].length === 2 || m[2].length === 5)) {
+      enc = BarcodeCore.encode(format, m[1], encodeOpts(format, m[2]));
+      // Not an add-on after all if the line is a number written with a space ("4006381 33393").
+      if (enc.error) {
+        var whole = BarcodeCore.encode(format, line, encodeOpts(format, ''));
+        if (!whole.error) enc = whole;
+      }
+    } else {
+      enc = BarcodeCore.encode(format, line, encodeOpts(format, ''));
+      // "number digits" where the number alone is fine: the digits were meant as an add-on.
+      if (enc.error && m && !BarcodeCore.encode(format, m[1], encodeOpts(format, '')).error) {
+        enc = { error: 'After the number, an add-on is 2 or 5 digits; “' + m[2] + '” has ' + m[2].length + '.' };
+      }
+    }
+    if (encCache.size > 20000) encCache.clear();
+    encCache.set(key, enc);
+    return enc;
+  }
+
+  function int(id, def) { var v = parseInt($(id).value, 10); return v >= 1 ? v : def; }
+
+  function batchPlan() {
+    var format = state.format, g = sheetGeom(), P = PAPER[g.paper], errors = [], items = [], sz = sizes();
+    // Blocked until every check below has passed; each early return keeps it blocked.
+    var plan = { format: format, g: g, items: items, errors: errors, copies: Math.min(int('copies', 1), MAX_COPIES), start: int('startAt', 1), blocked: true, labels: 0, pages: 0 };
+    plan.copiesCapped = int('copies', 1) > MAX_COPIES;
+    var bad = ['cols', 'rows', 'lw', 'lh'].some(function (k) { return !(g[k] > 0); }) ||
+      ['mt', 'ml', 'gx', 'gy'].some(function (k) { return !(g[k] >= 0); });
+    if (bad || g.cols % 1 || g.rows % 1) { plan.geomError = 'Fill in the label layout: numbers of labels, label size, margins and gaps.'; return plan; }
+    if (g.ml + g.cols * g.lw + (g.cols - 1) * g.gx > P[0] + 0.5 || g.mt + g.rows * g.lh + (g.rows - 1) * g.gy > P[1] + 0.5) {
+      plan.geomError = 'These labels don’t fit on ' + (g.paper === 'a4' ? 'an A4' : 'a Letter') + ' page. Check the numbers, size, margins and gaps.';
+      return plan;
+    }
+    plan.perPage = g.cols * g.rows;
+    if (plan.start > plan.perPage) { plan.geomError = 'The starting label must be on the first sheet (1 to ' + plan.perPage + ').'; return plan; }
+    if (sz.x < minX(format) - 1e-9) {
+      plan.geomError = 'The bar width set above (' + sz.x + ' mm) is thinner than labels of this format allow (' + minX(format) + ' mm for ' + F[format].name + ').';
+      return plan;
+    }
+    var lines = $('batch').value.split('\n'), overCap = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/\r$/, '');
+      if (!line.trim()) continue;
+      if (format !== 'code128') line = line.trim();
+      var enc = encodeLine(format, line);
+      if (enc.error) { errors.push({ line: i + 1, text: enc.error }); continue; }
+      var fit = fitLabel(format, enc, g, sz);
+      if (fit.error) { errors.push({ line: i + 1, text: 'Doesn’t fit: ' + fit.error + '.' }); continue; }
+      items.push({ line: i + 1, enc: enc, lay: fit.lay, x: fit.x, barH: fit.barH, shrunk: fit.shrunk, shortened: fit.shortened });
+      // Past the cap the sheet is refused anyway, so the rest of a huge list isn't checked
+      // (checking it on every change would make typing slow).
+      if (items.length * plan.copies > MAX_LABELS) { overCap = i < lines.length - 1; break; }
+    }
+    plan.labels = items.length * plan.copies;
+    plan.pages = plan.labels ? Math.ceil((plan.start - 1 + plan.labels) / plan.perPage) : 0;
+    if (overCap) {
+      plan.limitError = 'That’s more than ' + MAX_LABELS.toLocaleString('en') + ' labels; one sheet file can have at most ' +
+        MAX_LABELS.toLocaleString('en') + ' labels and ' + MAX_PAGES.toLocaleString('en') + ' pages. Split the list into several files.';
+    } else if (plan.labels > MAX_LABELS || plan.pages > MAX_PAGES) {
+      plan.limitError = 'That’s ' + plan.labels.toLocaleString('en') + ' labels on ' + plan.pages.toLocaleString('en') + ' pages; one sheet file can have at most ' +
+        MAX_LABELS.toLocaleString('en') + ' labels and ' + MAX_PAGES.toLocaleString('en') + ' pages. Split the list into several files.';
+    }
+    plan.blocked = !!(plan.geomError || plan.limitError || !plan.labels || (errors.length && !$('skipBad').checked));
+    return plan;
+  }
+
+  var lastBatch = '', lastStatus = '', batchSaveFailed = false;
+  function plural(n, one, many) { return n.toLocaleString('en') + ' ' + (n === 1 ? one : many); }
+
+  function renderBatch() {
+    var plan = batchPlan(), msgs = [], status = '';
+    var sheetName = $('sheet').value === 'custom' ? 'custom labels' : $('sheet').selectedOptions[0].textContent.split(' · ')[0];
+    if (plan.geomError) { msgs.push({ cls: 'err', text: plan.geomError }); status = plan.geomError; }
+    else if (!$('batch').value.trim()) msgs.push({ cls: 'ok', text: 'Type or paste values above to make a sheet of ' + sheetName + ' (' + plan.perPage.toLocaleString('en') + ' per page).' });
+    else {
+      if (plan.limitError) msgs.push({ cls: 'err', text: plan.limitError });
+      else if (plan.labels) {
+        msgs.push({ cls: 'ok', text: plural(plan.items.length, 'value', 'values') +
+          (plan.copies > 1 ? ' × ' + plural(plan.copies, 'copy', 'copies') : '') + ' → ' + plural(plan.labels, 'label', 'labels') +
+          ' on ' + plural(plan.pages, 'page', 'pages') + ' of ' + sheetName + ' (' + plan.perPage.toLocaleString('en') + ' per page' +
+          (plan.start > 1 ? ', starting at label ' + plan.start.toLocaleString('en') : '') + ').' });
+      }
+      if (plan.copiesCapped) msgs.push({ text: 'Copies are limited to ' + plural(MAX_COPIES, 'copy', 'copies') + ' of each value.' });
+      var n = plan.items.length;
+      var shrunk = plan.items.filter(function (it) { return it.shrunk; });
+      if (shrunk.length) {
+        var minx = Math.min.apply(null, shrunk.map(function (it) { return it.x; }));
+        msgs.push({ cls: 'ok', text: shrunk.length.toLocaleString('en') + ' of them ' + (shrunk.length === 1 ? 'was' : 'were') + ' made smaller to fit the label (bars down to ' + fmt(minx, 3) + ' mm).' });
+      }
+      var shortened = plan.items.filter(function (it) { return it.shortened; }).length;
+      if (shortened) msgs.push({ cls: 'ok', text: shortened.toLocaleString('en') + ' of them ' + (shortened === 1 ? 'has' : 'have') + ' shorter bars than set, to fit the label height.' });
+      // The same size warnings as the single barcode above.
+      if (plan.format === 'gs1128') {
+        var thin = plan.items.filter(function (it) { return it.x < 0.495 - 1e-9; }).length;
+        if (thin) msgs.push({ text: thin.toLocaleString('en') + ' of them ' + (thin === 1 ? 'has' : 'have') + ' bars under 0.495 mm, the minimum for shipping labels scanned in warehouses.' });
+        var long = plan.items.filter(function (it) { return it.enc.dataChars > 48; }).length;
+        if (long) msgs.push({ text: long.toLocaleString('en') + ' of them ' + (long === 1 ? 'has' : 'have') + ' more than the 48 data characters GS1-128 allows (AIs and separators included). Split the data over two barcodes.' });
+        var wide = plan.items.filter(function (it) { return it.lay.W * it.x > 165; }).length;
+        if (wide) msgs.push({ text: wide.toLocaleString('en') + ' of them ' + (wide === 1 ? 'is' : 'are') + ' wider than the 165 mm GS1-128 allows. Use thinner bars or split the data.' });
+      }
+      if (F[plan.format].ean) {
+        var low = plan.items.filter(function (it) { return it.barH < F[plan.format].h * (it.x / 0.33) * 0.8; }).length;
+        if (low) msgs.push({ text: low.toLocaleString('en') + ' of them ' + (low === 1 ? 'has' : 'have') + ' bars shorter than standard for their width; checkout scanners that read at an angle may struggle. A taller label helps.' });
+      }
+      if (n) colorWarnings(validHex($('fg').value) || '#000000', validHex($('bg').value) || '#ffffff', $('transparent').checked).forEach(function (w) { msgs.push(w); });
+      plan.errors.slice(0, 8).forEach(function (e) { msgs.push({ cls: 'err', text: 'Line ' + e.line + ': ' + e.text }); });
+      if (plan.errors.length > 8) msgs.push({ cls: 'err', text: 'And ' + plural(plan.errors.length - 8, 'more line', 'more lines') + ' with errors.' });
+      if (plan.errors.length && !$('skipBad').checked) msgs.push({ text: 'Fix these lines, or tick “Skip lines with errors” to leave them out.' });
+      else if (plan.errors.length) msgs.push({ text: (plan.errors.length === 1 ? 'That line is' : 'Those lines are') + ' left out of the sheet.' });
+      status = plan.limitError || (plan.labels ? plural(plan.labels, 'label', 'labels') + ' on ' + plural(plan.pages, 'page', 'pages') : 'No labels') +
+        (plan.errors.length ? '; ' + plural(plan.errors.length, 'line has an error', 'lines have errors') : '') + '.';
+    }
+    if (batchSaveFailed) msgs.push({ text: 'This list is too long to keep in this browser, so it won’t be here after a reload.' });
+    var key = JSON.stringify(msgs);
+    if (key !== lastBatch) {
+      lastBatch = key;
+      var ul = $('batchmsgs');
+      ul.replaceChildren();
+      msgs.forEach(function (m) { var li = document.createElement('li'); li.textContent = m.text; if (m.cls) li.className = m.cls; ul.appendChild(li); });
+    }
+    // Screen readers hear only this short summary, and only when it changes.
+    if (status !== lastStatus) { lastStatus = status; $('batchstatus').textContent = status; }
+    $('batch').setAttribute('aria-invalid', plan.errors.length || plan.geomError || plan.limitError ? 'true' : 'false');
+    if (!building) $('batchPdf').disabled = plan.blocked;
+    return plan;
+  }
+
+  // Check the list after a pause in typing rather than on every keystroke.
+  var batchTimer = null;
+  function scheduleBatch() {
+    clearTimeout(batchTimer);
+    batchTimer = setTimeout(function () { saveBatch(); renderBatch(); }, $('batch').value.length > 20000 ? 400 : 200);
+  }
+
+  // The list is stored on its own, so a very long one can't stop the other settings being saved.
+  var BATCH_KEY = STORE_KEY + ':batch';
+  function saveBatch() {
+    try { localStorage.setItem(BATCH_KEY, $('batch').value); batchSaveFailed = false; }
+    catch (e) {
+      batchSaveFailed = $('batch').value.length > 0;
+      try { localStorage.removeItem(BATCH_KEY); } catch (e2) { /* storage blocked */ }
+    }
+  }
+
+  // Builds the sheet one page at a time, yielding between pages so the page stays responsive.
+  var building = false;
+  function batchPdfBlob(plan, progress) {
+    var g = plan.g, P = PAPER[g.paper], Wpt = P[0] * MM, Hpt = P[1] * MM, per = plan.perPage;
+    var fg = validHex($('fg').value) || '#000000', bg = $('transparent').checked ? null : validHex($('bg').value) || '#ffffff';
+    var outline = '';
+    if ($('outlines').checked) {
+      for (var r = 0; r < g.rows; r++) for (var c = 0; c < g.cols; c++) {
+        outline += num((g.ml + c * (g.lw + g.gx)) * MM) + ' ' + num(Hpt - (g.mt + r * (g.lh + g.gy) + g.lh) * MM) + ' ' + num(g.lw * MM) + ' ' + num(g.lh * MM) + ' re\n';
+      }
+      outline = 'q\n0.7 G 0.3 w\n' + outline + 'S\nQ\n';
+    }
+    var pages = [], page = 0;
+    return new Promise(function (resolve) {
+      (function next() {
+        var content = outline;
+        for (var within = 0; within < per; within++) {
+          var k = page * per + within - (plan.start - 1);   // index into the sequence of labels
+          if (k < 0 || k >= plan.labels) continue;
+          var it = plan.items[Math.floor(k / plan.copies)];
+          var col = within % g.cols, row = Math.floor(within / g.cols);
+          var L = it.lay, wmm = L.W * it.x, hmm = L.H * it.x;
+          var ox = g.ml + col * (g.lw + g.gx) + (g.lw - wmm) / 2, oyTop = g.mt + row * (g.lh + g.gy) + (g.lh - hmm) / 2;
+          var s = it.x * MM;
+          content += 'q\n' + num(s) + ' 0 0 ' + num(s) + ' ' + num(ox * MM) + ' ' + num(Hpt - (oyTop + hmm) * MM) + ' cm\n' + layoutOps(L, fg, bg) + 'Q\n';
+        }
+        pages.push({ w: Wpt, h: Hpt, content: content });
+        page++;
+        if (progress) progress(page, plan.pages);
+        if (page < plan.pages) setTimeout(next, 0);
+        else resolve(pdfFile(pages));
+      })();
+    });
+  }
+
   // ---------- state ----------
 
   function setFormat(format, focus) {
-    if (!F[format]) format = 'code128';
+    if (!own(F, format)) format = 'code128';
     state.format = format;
     document.querySelectorAll('#tabs [data-format]').forEach(function (b) {
       b.setAttribute('aria-selected', String(b.dataset.format === format));
+      b.tabIndex = b.dataset.format === format ? 0 : -1;   // one tab stop; arrow keys move between tabs
     });
     $('hint').textContent = HINTS[format];
     $('data').placeholder = 'e.g. ' + EXAMPLES[format];
     $('data').value = state.data[format] != null ? state.data[format] : EXAMPLES[format];
-    $('data').inputMode = format === 'code128' || format === 'code39' ? 'text' : 'numeric';
+    $('data').inputMode = format === 'code128' || format === 'code39' || format === 'gs1128' ? 'text' : 'numeric';
+    $('addon').value = state.addon[format] || '';
     var sz = sizes();
     $('xdim').value = sz.x;
     $('height').value = sz.h;
     if (focus) $('data').focus();
   }
 
-  var SAVED = ['showText', 'quiet', 'fg', 'bg', 'transparent', 'dpi', 'c39check', 'bearer'];
+  var SAVED = ['showText', 'quiet', 'fg', 'bg', 'transparent', 'dpi', 'c39check', 'bearer',
+               'sheet', 'copies', 'startAt', 'skipBad', 'outlines'].concat(GEOM);   // the label list is saved separately
   function save() {
     var fields = {};
     SAVED.forEach(function (id) { var el = $(id); fields[id] = el.type === 'checkbox' ? el.checked : el.value; });
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ format: state.format, data: state.data, sizes: state.sizes, fields: fields }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ format: state.format, data: state.data, sizes: state.sizes, addon: state.addon, fields: fields }));
     } catch (e) { /* storage blocked: fine */ }
   }
 
   function load() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
-    if (s) {
-      if (s.data && typeof s.data === 'object') state.data = s.data;
-      if (s.sizes && typeof s.sizes === 'object') state.sizes = s.sizes;
+    // Label sheet: the usual Avery sheet for the browser's region until one is saved.
+    var us = /^en-(US|CA)$|^es-(MX|US)$/i.test(navigator.language || '');
+    $('sheet').value = us ? 'a5160' : 'l7160';
+    applySheet($('sheet').value);
+    if (s && typeof s === 'object') {
+      // Keep only well-formed entries for known formats, so an edited or outdated store can't
+      // put non-strings in the fields or non-numbers into the sizes.
+      Object.keys(F).forEach(function (k) {
+        if (s.data && typeof s.data[k] === 'string') state.data[k] = s.data[k];
+        if (s.addon && typeof s.addon[k] === 'string') state.addon[k] = s.addon[k];
+        var z = s.sizes && s.sizes[k];
+        if (z && typeof z === 'object' && +z.x > 0 && +z.h > 0 && isFinite(z.x) && isFinite(z.h)) state.sizes[k] = { x: +z.x, h: +z.h };
+      });
       Object.keys(s.fields || {}).forEach(function (id) {
         var el = $(id);
         if (!el || SAVED.indexOf(id) === -1) return;
         if (el.type === 'checkbox') el.checked = !!s.fields[id]; else el.value = s.fields[id];
       });
+      if (!$('sheet').value) { $('sheet').value = us ? 'a5160' : 'l7160'; applySheet($('sheet').value); }
     }
+    var list = null;
+    try { list = localStorage.getItem(BATCH_KEY); } catch (e) {}
+    $('batch').value = list != null ? list : (s && s.fields && typeof s.fields.batch === 'string' ? s.fields.batch : '');
     setFormat(s && s.format);
   }
 
@@ -944,6 +1685,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     var b = e.target.closest('[data-format]');
     if (b) { setFormat(b.dataset.format, true); changed(); }
   });
+  $('tabs').addEventListener('keydown', function (e) {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('#tabs [data-format]'));
+    var at = tabs.indexOf(document.activeElement), to = -1;
+    if (at < 0) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = (at + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') to = (at - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') to = 0;
+    else if (e.key === 'End') to = tabs.length - 1;
+    else return;
+    e.preventDefault();
+    setFormat(tabs[to].dataset.format, false);
+    tabs[to].focus();
+    changed();
+  });
   $('stdSize').addEventListener('click', function () {
     delete state.sizes[state.format];
     $('xdim').value = F[state.format].x;
@@ -956,6 +1711,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
   document.querySelector('.exports').addEventListener('click', function (e) {
     var b = e.target.closest('[data-export]');
     if (b && current) exporters[b.dataset.export]();
+  });
+  $('sheet').addEventListener('change', function () { applySheet($('sheet').value); });
+  GEOM.forEach(function (id) {
+    $(id).addEventListener('input', function () { $('sheet').value = 'custom'; });
+  });
+  $('batchPdf').addEventListener('click', function () {
+    // Run the pending check and save now, so a click right after typing uses (and keeps) the latest list.
+    clearTimeout(batchTimer);
+    saveBatch();
+    var plan = renderBatch(), btn = $('batchPdf'), label = btn.textContent;
+    if (plan.blocked || building || !plan.labels) return;
+    building = true;
+    btn.disabled = true;
+    batchPdfBlob(plan, function (done, total) {
+      if (total > 1) btn.textContent = 'Building page ' + done + ' of ' + total + '…';
+    }).then(function (blob) {
+      download(blob, 'labels-' + plan.format + '.pdf');
+    }).finally(function () {
+      building = false;
+      btn.textContent = label;
+      renderBatch();
+    });
   });
 
   load();
