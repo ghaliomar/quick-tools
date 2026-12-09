@@ -67,8 +67,10 @@ page without retyping it.
   Excel's text spilling into empty cells isn't a merge). It's only used when
   the paste replaces the whole input in Auto-detect and the clipboard's plain
   text holds exactly the same cells: the same grid, as spreadsheets write it,
-  or, as browsers write it, the same cells row by row with those covered by a
-  merge left out (a table's caption on the first line is set aside). Otherwise
+  or exactly the text a browser writes for that HTML (cells covered by a merge
+  left out, tabs and line breaks where Chrome puts them around empty cells and
+  block content such as paragraphs and lists; a caption on its own first
+  lines is set aside), and the HTML lays out as a full rectangle. Otherwise
   the text is used and the info line says why. Editing the
   pasted text drops the merges (the info line says so until the next table
   arrives; paste again to get them back). They're kept across reloads.
@@ -93,8 +95,8 @@ page without retyping it.
   options are yours, also while an edit briefly breaks the LaTeX or when you
   switch the format and back.
 - Up to 16,384 columns (as many as a spreadsheet) and 2 million cells, or 4
-  million once short rows are filled out; a merged cell or LaTeX column spec
-  spans at most 1,000 columns. Bigger tables get a message instead of a
+  million once short rows are filled out; a merged cell spans at most 1,000
+  columns. Bigger tables get a message instead of a
   conversion. A table too big for the browser's storage isn't saved, so a
   reload starts empty rather than with an older table.
 - **Preview** of the parsed table (the first 200 rows and 200 columns; the
@@ -133,9 +135,10 @@ page without retyping it.
   header rows, e.g. `Group / A`). The note under the output says so.
 - **Copy** or **Download** (`table.tex`, `.md`, `.html`, `.csv`, `.tsv`,
   `.json`); both use the generated text, so CSV keeps its CRLF line ends.
-  An output over a million characters shows only its beginning in the box
-  (laying out tens of megabytes would freeze the page); Copy and Download
-  still give all of it.
+  An output over a million characters shows only its beginning in the box,
+  which ends with a line saying where it was cut (laying out tens of megabytes
+  would freeze the page); Copy, Download, and selecting the whole box and
+  copying still give all of it.
 - The output tabs work with the arrow keys, and merged headings carry
   `scope="col"` / `"colgroup"` in the preview and the HTML output.
 - **Remembers your work** (input and settings) in `localStorage` under

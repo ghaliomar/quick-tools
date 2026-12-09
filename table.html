@@ -213,7 +213,7 @@
       <input type="text" id="texCaption" placeholder="Caption" aria-label="Caption" hidden>
       <input type="text" id="texLabel" placeholder="Label, e.g. tab:results" aria-label="Label" hidden>
     </div>
-    <textarea id="out" readonly spellcheck="false" aria-label="Converted output"></textarea>
+    <textarea id="out" readonly spellcheck="false" aria-label="Converted output" aria-describedby="outNote"></textarea>
     </div>
   </div>
   <p class="note" id="outNote"></p>
@@ -432,12 +432,14 @@ var TableCore = (function () {
   // opts.groups[r]: the row group (thead, tbody, tfoot) of row r; a rowspan stops at the end of
   // its group, as in browsers, and rowspan="0" runs to it. opts.hidden[r]: a row the browser
   // doesn't show; it's removed after layout, shortening the spans that cross it.
+  // A cell's `blk` (whether it starts or ends with block content, for HTML) is kept in
+  // `blocks` at the cell's top-left slot.
   function layoutCells(cellRows, placeholders, opts) {
     opts = opts || {};
-    var h = cellRows.length, occ = [], grid = [], merges = [], up = [], marks = 0;
+    var h = cellRows.length, occ = [], grid = [], merges = [], up = [], marks = 0, blocks = [];
     var end = [];   // last row of each row's group
     for (var r = h - 1; r >= 0; r--) end[r] = opts.groups && r + 1 < h && opts.groups[r + 1] === opts.groups[r] ? end[r + 1] : (opts.groups ? r : h - 1);
-    for (r = 0; r < h; r++) { occ.push([]); grid.push([]); }
+    for (r = 0; r < h; r++) { occ.push([]); grid.push([]); blocks.push([]); }
     for (r = 0; r < h; r++) {
       var c = 0;
       cellRows[r].forEach(function (cell) {
@@ -453,6 +455,7 @@ var TableCore = (function () {
         if ((marks += rs * cs) > MAX_CELLS) throw tooBig('cells', marks);
         for (var i = r; i < r + rs; i++) for (var j = c; j < c + cs; j++) { occ[i][j] = true; grid[i][j] = ''; }
         grid[r][c] = cell.text;
+        if (cell.blk) blocks[r][c] = cell.blk;
         if (rs > 1 || cs > 1) merges.push({ r: r, c: c, rs: rs, cs: cs });
         c += cs;
       });
@@ -469,16 +472,18 @@ var TableCore = (function () {
     var w = 0;
     grid.forEach(function (row) { if (row.length > w) w = row.length; });
     if (h * w > MAX_GRID) throw tooBig('grid', h * w);
-    var short = [];   // rows with slots no cell reaches, filled with empty cells
+    // Rows with slots no cell reaches, filled with empty cells. A row with no cells of its own
+    // (an empty <tr> under a rowspan) isn't one: it has nothing to be short of.
+    var short = [];
     var rows = grid.map(function (row, i) {
       var out = [];
-      for (var j = 0; j < w; j++) { if (row[j] == null) short[i] = true; out.push(row[j] == null ? '' : row[j]); }
+      for (var j = 0; j < w; j++) { if (row[j] == null && cellRows[i].length) short[i] = true; out.push(row[j] == null ? '' : row[j]); }
       return out;
     });
     if (opts.hidden && opts.hidden.some(Boolean)) {
-      var newIndex = [], kept = [], keptShort = [];
-      rows.forEach(function (row, i) { if (!opts.hidden[i]) { newIndex[i] = kept.length; kept.push(row); keptShort.push(!!short[i]); } });
-      short = keptShort;
+      var newIndex = [], kept = [], keptShort = [], keptBlocks = [];
+      rows.forEach(function (row, i) { if (!opts.hidden[i]) { newIndex[i] = kept.length; kept.push(row); keptShort.push(!!short[i]); keptBlocks.push(blocks[i]); } });
+      short = keptShort; blocks = keptBlocks;
       merges = merges.filter(function (m) { return !opts.hidden[m.r]; }).map(function (m) {
         var rs = 0;
         for (var i = m.r; i < m.r + m.rs; i++) if (!opts.hidden[i]) rs++;
@@ -486,10 +491,10 @@ var TableCore = (function () {
       });
       rows = kept;
     }
-    return { rows: rows, merges: cleanMerges(merges, rows.length, w), ragged: short.some(Boolean) };
+    return { rows: rows, merges: cleanMerges(merges, rows.length, w), ragged: short.some(Boolean), blocks: blocks };
   }
 
-  // Limits: a merged cell (or a LaTeX column spec) spans at most MAX_SPAN columns; a table has
+  // Limits: a merged cell spans at most MAX_SPAN columns; a table has
   // at most MAX_COLS columns (as many as a spreadsheet) and MAX_CELLS cells, and filling out
   // its short rows mustn't take it past MAX_GRID cells.
   var MAX_SPAN = 1000, MAX_COLS = 16384, MAX_CELLS = 2000000, MAX_GRID = 4000000;
@@ -509,58 +514,98 @@ var TableCore = (function () {
     opts = opts || {};
     var g = layoutCells(cellRows, false, opts);
     return { rows: g.rows, merges: g.merges, aligns: [], header: header == null ? null : header,
-             headCount: opts.headCount || 0, format: 'html', ragged: g.ragged };
+             headCount: opts.headCount || 0, format: 'html', ragged: g.ragged, blocks: g.blocks };
   }
 
   // ---------- LaTeX input ----------
 
   var LATEX_ENV = /\\begin\s*\{(tabular\*?|tabularx|longtable\*?|array)\}/;
   // A LaTeX table: \begin{tabular} (or tabular*, tabularx, longtable, array) with its \end.
-  // Text before it on its line may be LaTeX (`{\small`, `\begin{table}\centering`, math such as
-  // `A = \left(`), but not a cell of a delimited table: after text, a tab, or a comma or
-  // semicolon outside braces, before it means it's quoted in a TSV/CSV cell, as does a
-  // delimiter right after its \end. Nor is a snippet in a table whose other lines are mostly
-  // delimited data (a cheat sheet). Markdown is checked first.
+  // Text before it on its line may be LaTeX (`{\small`, `\begin{table}[h,t]\caption{a, b}`, math
+  // such as `A = \left(`), but a tab, comma or semicolon there outside {…} and […] means it's
+  // a cell of a TSV/CSV row. So do quotes around it ("\begin…\end{tabular}",), and so does a
+  // delimiter after its \end when most other lines hold that many delimiters too (a cheat
+  // sheet of snippets). Markdown is checked first.
   var LATEX_BEGIN = /\\begin\s*\{(tabular\*?|tabularx|longtable\*?|array)\}/g;
-  // Are most of these lines (and at least `min`) fields split by the same number of tabs,
-  // commas or semicolons? LaTeX table rows (with & or ending in \\) don't count as such
-  // lines, nor, for commas and semicolons, do commands and comments or separators in {…}, […].
-  function mostlyDelimited(lines, min) {
-    return ['\t', ',', ';'].some(function (d) {
-      var counts = {}, best = 0;
-      lines.forEach(function (l) {
-        var t = l.replace(/^\s+/, '');
-        if (/&|\\\\\s*$/.test(t)) return;
-        if (d !== '\t') {
-          if (/^[\\%]/.test(t)) return;
-          t = t.replace(/\{[^{}]*\}|\[[^\[\]]*\]/g, '');
+  var DELIMS3 = ['\t', ',', ';'];
+  // Tabs, commas and semicolons in s outside {…} and […], up to a % comment.
+  function delimsAtTop(s) {
+    var n = { '\t': 0, ',': 0, ';': 0 }, depth = 0;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch === '\\') { i++; continue; }
+      if (ch === '%') break;
+      if (ch === '{' || ch === '[') depth++;
+      else if ((ch === '}' || ch === ']') && depth) depth--;
+      else if (!depth && ch in n) n[ch]++;
+    }
+    return n;
+  }
+  // Per line of the text: how many tabs, commas and semicolons it has as delimited data (null
+  // for LaTeX rows with & or \\, and, for commas and semicolons, commands and comments; quoted
+  // fields don't count), plus a histogram, so each candidate table is checked without
+  // rereading the text.
+  function lineStats(text) {
+    var starts = [], per = [], hist = { '\t': {}, ',': {}, ';': {} }, blank = [], nonBlank = 0;
+    for (var i = 0; i <= text.length;) {
+      var j = text.indexOf('\n', i);
+      if (j < 0) j = text.length;
+      var t = text.slice(i, j).replace(/^\s+/, ''), c = null;
+      starts.push(i);
+      if (!t) blank.push(true);
+      else {
+        blank.push(false); nonBlank++;
+        if (!/&|\\\\\s*$/.test(t)) {
+          var q = /^[\\%]/.test(t) ? null : t.replace(/"[^"]*"/g, '');
+          c = { '\t': t.split('\t').length - 1, ',': q === null ? 0 : q.split(',').length - 1, ';': q === null ? 0 : q.split(';').length - 1 };
+          DELIMS3.forEach(function (d) { if (c[d]) hist[d][c[d]] = (hist[d][c[d]] || 0) + 1; });
         }
-        var n = t.split(d).length - 1;
-        if (n && (counts[n] = (counts[n] || 0) + 1) > best) best = counts[n];
-      });
-      return best >= Math.max(2, min) && best * 2 >= lines.length;
-    });
+      }
+      per.push(c);
+      i = j + 1;
+    }
+    return { starts: starts, per: per, hist: hist, blank: blank, nonBlank: nonBlank };
+  }
+  function lineAt(st, pos) {   // index of the line holding pos
+    var lo = 0, hi = st.starts.length - 1;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (st.starts[mid] <= pos) lo = mid; else hi = mid - 1; }
+    return lo;
   }
   function looksLikeLatex(text) {
-    var m, tries = 0;
+    var m, tries = 0, st = null, ends = {};
     LATEX_BEGIN.lastIndex = 0;
-    while ((m = LATEX_BEGIN.exec(text)) && tries++ < 20) {   // each try reads the whole text
-      var lineStart = text.lastIndexOf('\n', m.index) + 1, prefix = text.slice(lineStart, m.index);
-      prefix = prefix.replace(/^\s+/, '');   // indentation, tabs included, is fine
-      if (/\t/.test(prefix) || /[,;]/.test(prefix.replace(/\{[^{}]*\}/g, ''))) continue;
-      var endRe = new RegExp('\\\\end\\s*\\{' + m[1].replace('*', '\\*') + '\\}', 'g');
-      endRe.lastIndex = m.index;
-      var e = endRe.exec(text);
-      if (!e) continue;
-      var lineEnd = text.indexOf('\n', e.index);
+    while ((m = LATEX_BEGIN.exec(text)) && tries++ < 20) {
+      var lineStart = text.lastIndexOf('\n', m.index) + 1, prefix = text.slice(lineStart, m.index).replace(/^\s+/, '');
+      var pd = delimsAtTop(prefix);
+      if (pd['\t'] || pd[','] || pd[';']) continue;
+      // Its \end (remembered per environment: no \end after one place means none after later ones).
+      var env = m[1], cached = ends[env];
+      if (!cached || (cached.index >= 0 && cached.index < m.index)) {
+        var endRe = new RegExp('\\\\end\\s*\\{' + env.replace('*', '\\*') + '\\}', 'g');
+        endRe.lastIndex = m.index;
+        var e = endRe.exec(text);
+        cached = ends[env] = e ? { index: e.index, len: e[0].length } : { index: -1 };
+      }
+      if (cached.index < 0) continue;
+      var lineEnd = text.indexOf('\n', cached.index);
       if (lineEnd < 0) lineEnd = text.length;
-      // A delimiter (or closing quote) right after it: the end of a quoted TSV/CSV cell.
-      var suffix = text.slice(e.index + e[0].length, lineEnd);
-      if (/^"?[ \t]*[\t,;]/.test(suffix) || (/"$/.test(prefix) && /^"/.test(suffix))) continue;
-      // Delimited lines around it outnumbering the LaTeX's own lines: it's data quoting LaTeX.
-      var notBlank = function (l) { return l.trim(); };
-      var outside = (text.slice(0, lineStart) + '\n' + text.slice(lineEnd)).split('\n').filter(notBlank);
-      if (mostlyDelimited(outside, text.slice(lineStart, lineEnd).split('\n').filter(notBlank).length)) continue;
+      var suffix = text.slice(cached.index + cached.len, lineEnd);
+      if (/^"\s*([\t,;]|$)/.test(suffix) || (/"$/.test(prefix) && /^"/.test(suffix))) continue;   // a quoted cell
+      var sd = delimsAtTop(suffix.replace(/\s+$/, ''));
+      if (sd['\t'] || sd[','] || sd[';']) {
+        // Fields after it: data only if most other lines are split the same way.
+        st = st || lineStats(text);
+        var first = lineAt(st, lineStart), last = lineAt(st, lineEnd > lineStart ? lineEnd - 1 : lineStart), own = 0;
+        for (var k = first; k <= last; k++) if (!st.blank[k]) own++;
+        var others = st.nonBlank - own;
+        var data = DELIMS3.some(function (d) {
+          if (!sd[d]) return false;
+          var same = st.hist[d][sd[d]] || 0;
+          for (var k = first; k <= last; k++) if (st.per[k] && st.per[k][d] === sd[d]) same--;
+          return same >= Math.max(2, own) && same * 2 >= others;
+        });
+        if (data) continue;
+      }
       return true;
     }
     return false;
@@ -605,19 +650,20 @@ var TableCore = (function () {
   }
 
   // Column alignments from a column spec such as `|l|*{3}{r}|p{4cm}S[table-format=2.1]@{}`.
-  // At most MAX_SPAN columns, however large a *{n}{…} is.
+  // At most MAX_COLS (+1, to tell a table too wide) columns, however large a *{n}{…} is: as
+  // many as a table may have, so no column loses its alignment.
   function specAligns(spec, depth) {
     var out = [], i = 0;
     depth = depth || 0;
-    while (i < spec.length && out.length <= MAX_SPAN) {
+    while (i < spec.length && out.length <= MAX_COLS) {
       var ch = spec[i], g;
       if (ch === '@' || ch === '!' || ch === '>' || ch === '<') { g = group(spec, i + 1); i = g ? g.end : i + 1; continue; }
       if (ch === '*') {
         var n = group(spec, i + 1), body = n && group(spec, n.end);
         if (body) {
           var inner = depth < 8 ? specAligns(body.text, depth + 1) : [];
-          var times = Math.min(parseInt(n.text, 10) || 0, MAX_SPAN);
-          for (var t = 0; t < times && inner.length && out.length <= MAX_SPAN; t++) out = out.concat(inner);
+          var times = Math.min(parseInt(n.text, 10) || 0, MAX_COLS + 1);
+          for (var t = 0; t < times && inner.length && out.length <= MAX_COLS; t++) Array.prototype.push.apply(out, inner);
           i = body.end;
         } else i++;
         continue;
@@ -642,7 +688,7 @@ var TableCore = (function () {
       }
       i++;
     }
-    return out.slice(0, MAX_SPAN + 1);
+    return out.slice(0, MAX_COLS + 1);
   }
 
   // Split at top-level `sep` (a function telling how long a separator is at i, or 0): not
@@ -1217,7 +1263,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
   var outputText = '';    // the output as generated (the box shows CSV's CRLF line ends as LF)
   // The box shows at most this much: tens of megabytes of text take the browser many seconds
   // to lay out, while Copy and Download handle them at once.
-  var OUT_SHOW = 1000000;
+  var OUT_SHOW = 1000000, boxPartial = false;
   // A table pasted from a spreadsheet or web page, read from the clipboard's HTML so merged
   // cells survive. Used while the text box still holds exactly what that paste put there.
   var rich = null;          // { text, rows, merges, header, headCount }
@@ -1521,9 +1567,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
       outNote.textContent = notes.join(' ');
     }
     outputText = text;
-    if (text.length > OUT_SHOW) {
+    boxPartial = text.length > OUT_SHOW;
+    if (boxPartial) {
       var cut = text.lastIndexOf('\n', OUT_SHOW);
-      out.value = text.slice(0, cut > 0 ? cut + 1 : OUT_SHOW);
+      out.value = text.slice(0, cut > 0 ? cut + 1 : OUT_SHOW).replace(/\r\n/g, '\n') +
+        '\n… output cut here: the full table is ' + (text.length / 1e6).toFixed(1) + ' million characters. Use Copy or Download to get all of it.\n';
       outNote.textContent = (outNote.textContent ? outNote.textContent + ' ' : '') + 'The output is ' +
         (text.length / 1e6).toFixed(1) + ' million characters, so the box shows only its beginning; Copy and Download give all of it.';
     } else out.value = text;
@@ -1547,7 +1595,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
     if (!outputText) { toast('Nothing to copy'); return; }
     var done = function () { toast('Copied'); };
     var fallback = function () {
-      if (out.value !== outputText.replace(/\r\n/g, '\n')) { toast('Clipboard unavailable: use Download'); return; }   // the box holds only part
       out.focus(); out.select();
       try { document.execCommand('copy'); done(); } catch (e) { toast('Clipboard unavailable'); }
     };
@@ -1590,20 +1637,30 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
 
   // The text of a table cell as it reads: spaces collapsed (except in <pre>), <br> and block
   // ends as line breaks.
-  function cellText(el) {
-    var out = '';
+  // A cell's text, lines kept. `info`, if given, learns whether the cell starts (bs) or ends
+  // (be) with block content or a <br>, which decides how browsers write it as plain text.
+  var BLOCK_TAGS = /^(P|DIV|LI|H[1-6]|UL|OL|DL|DT|DD|BLOCKQUOTE|PRE|TR|SECTION|ARTICLE|HEADER|FOOTER|FIGURE|FIGCAPTION|ADDRESS|ASIDE|NAV|MAIN|FORM|FIELDSET|CENTER|HR|DETAILS|SUMMARY)$/;
+  function cellText(el, info) {
+    var out = '', first = null, last = null;   // the first and last of: text, a <br>, a block's edge
+    var mark = function (kind) { if (first === null) first = kind; last = kind; };
     (function walk(n, pre) {
-      if (n.nodeType === 3) { out += pre ? n.data.replace(/\r\n?/g, '\n') : n.data.replace(/[ \t\r\n\f]+/g, ' '); return; }
+      if (n.nodeType === 3) {
+        out += pre ? n.data.replace(/\r\n?/g, '\n') : n.data.replace(/[ \t\r\n\f]+/g, ' ');
+        if (/[^\s ]/.test(n.data)) mark('text');
+        return;
+      }
       if (n.nodeType !== 1) return;
       var tag = n.tagName;
-      if (tag === 'BR') { out += '\n'; return; }
+      if (tag === 'BR') { out += '\n'; mark('block'); return; }
       if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'TEMPLATE' || tag === 'NOSCRIPT') return;
       if (n.style && n.style.display === 'none') return;
-      var block = /^(P|DIV|LI|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TR)$/.test(tag);
-      if (block && out && out[out.length - 1] !== '\n') out += '\n';
+      var d = n.style && n.style.display;
+      var block = n !== el && (d ? /^(block|flex|grid|list-item|table)$/.test(d) : BLOCK_TAGS.test(tag));
+      if (block) { mark('block'); if (out && out[out.length - 1] !== '\n') out += '\n'; }
       for (var k = n.firstChild; k; k = k.nextSibling) walk(k, pre || tag === 'PRE');
-      if (block && out && out[out.length - 1] !== '\n') out += '\n';
+      if (block) { mark('block'); if (out && out[out.length - 1] !== '\n') out += '\n'; }
     })(el, false);
+    if (info) { info.bs = first === 'block'; info.be = last === 'block'; }
     return out.replace(/ /g, ' ').split('\n').map(function (l) { return l.replace(/[ \t]+/g, ' ').trim(); })
       .join('\n').replace(/^\n+|\n+$/g, '');
   }
@@ -1634,7 +1691,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
         // Excel marks text that merely spills into empty cells as colspan="N" with
         // mso-ignore:colspan: that's N cells, not a merge.
         var spill = cs > 1 && /mso-ignore\s*:\s*colspan/i.test(td.getAttribute('style') || '');
-        cells.push({ text: cellText(td), cs: spill ? 1 : cs, rs: rs, th: td.tagName === 'TH' });
+        var blk = {};
+        cells.push({ text: cellText(td, blk), cs: spill ? 1 : cs, rs: rs, th: td.tagName === 'TH', blk: blk });
         for (var k = 1; spill && k < cs; k++) cells.push({ text: '', cs: 1, rs: 1, th: td.tagName === 'TH' });
       });
       var sec = tr.parentNode, gi = sections.indexOf(sec);
@@ -1655,56 +1713,71 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
   // the text, so the HTML is used only if one of two strict checks passes:
   //  - spreadsheet style (Excel, Sheets, LibreOffice write covered cells as empty fields): the
   //    text has the grid's shape and every cell is equal;
-  //  - web-page style, as browsers write a table: cells covered by a merge are left out, lines
-  //    inside a cell (<br>, paragraphs, lists) become line breaks, empty cells at the start of a
-  //    row vanish, and other empty cells leave their tab. Then the text's non-empty pieces must
-  //    be the cells' non-empty lines, in order; lines of one cell apart by line breaks only;
-  //    cells of a row by exactly one tab per cell crossed (or by a line break, which browsers
-  //    write after block content); each row on a new line; nothing left over. And the HTML
-  //    must lay out as a full rectangle: a rowspan stretched over a row the page hid pushes a
-  //    later row's cells one column out, which the text alone can't show.
-  // A <caption>, which browsers put on the text's first line, is set aside first.
+  //  - web-page style: the text is what a browser writes for the HTML grid (see webText), up to
+  //    how many line breaks it puts in a row. And the HTML must lay out as a full rectangle: a
+  //    rowspan stretched over a row the page hid pushes a later row's cells one column out,
+  //    which the text alone can't show.
+  // A <caption>, which browsers put on the text's first lines, is set aside first: only lines
+  // without tabs that hold exactly its lines.
   function sameContent(grid, plain, caption) {
     var norm = function (s) { return s.replace(/[\s ]+/g, ' ').trim(); };
     plain = plain.replace(/\r\n?/g, '\n');
     if (caption) {
-      var capLines = caption.split('\n').length, lines = plain.split('\n');
-      if (norm(lines.slice(0, capLines).join(' ')) === norm(caption)) plain = lines.slice(capLines).join('\n');
+      var capLines = caption.split('\n'), lines = plain.split('\n');
+      if (capLines.length < lines.length && capLines.every(function (l, i) { return lines[i].indexOf('\t') < 0 && norm(lines[i]) === norm(l); }))
+        plain = lines.slice(capLines.length).join('\n');
     }
     var h = grid.rows.length, w = h ? grid.rows[0].length : 0;
     if (!h) return false;
+    // Neither check can pass for text far longer than the cells' own (spreadsheets add a
+    // separator per cell and quotes; browsers line breaks): give up early on such text.
+    var size = 0;
+    grid.rows.forEach(function (row) { row.forEach(function (c) { size += c.length + 4; }); });
+    if (plain.length > 2 * size + 1000) return false;
     var p = null;
     try { p = TableCore.parse(plain, 'tab'); } catch (e) { p = null; }
     if (p && p.rows.length === h && p.rows[0].length === w &&
         p.rows.every(function (r, i) { return r.every(function (c, j) { return norm(c) === norm(grid.rows[i][j]); }); })) return true;
-
     if (grid.ragged) return false;
-    // The text's non-empty pieces, each with the tabs and line breaks before it.
-    var pieces = [], tabs = 0, breaks = 0;
-    plain.split(/(\t|\n)/).forEach(function (t) {
-      if (t === '\t') tabs++;
-      else if (t === '\n') breaks++;
-      else if (norm(t)) { pieces.push({ text: norm(t), tabs: tabs, breaks: breaks }); tabs = breaks = 0; }
-    });
-    // The grid's, the same way: each with its row and which of the row's visible cells it's in.
-    var want = [], sg = TableCore.spanGrid({ rows: grid.rows, merges: grid.merges });
-    for (var r = 0; r < h; r++) {
-      for (var c = 0, k = 0; c < w; c++) {
-        if (sg[r][c] && sg[r][c].cov) continue;
-        grid.rows[r][c].split('\n').forEach(function (line) { if (norm(line)) want.push({ text: norm(line), r: r, k: k }); });
-        k++;
-      }
-    }
-    if (pieces.length !== want.length) return false;
-    for (var i = 0; i < want.length; i++) {
-      var a = pieces[i], b = want[i], prev = want[i - 1];
-      if (a.text !== b.text) return false;
-      if (!prev) continue;
-      if (prev.r !== b.r) { if (!a.breaks) return false; }                  // a new row
-      else if (prev.k === b.k) { if (!a.breaks || a.tabs) return false; }   // the same cell
-      else if (!a.breaks && a.tabs !== b.k - prev.k) return false;          // later cells of the row
-    }
+    var a = tokens(plain, norm), b = tokens(webText(grid), norm);
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
     return true;
+  }
+
+  // The plain text a browser (Chrome, checked against its real copies) writes for a table: rows
+  // on lines; cells covered by a merge left out; a tab before each cell once the line has
+  // something on it (so empty cells at the start of a line vanish); a cell starting with block
+  // content or a <br> puts a line break after that tab, and one ending with them ends the line.
+  function webText(grid) {
+    var sg = TableCore.spanGrid({ rows: grid.rows, merges: grid.merges }), blocks = grid.blocks || [], out = [];
+    grid.rows.forEach(function (row, r) {
+      var fresh = true, line = '';
+      row.forEach(function (text, c) {
+        if (sg[r][c] && sg[r][c].cov) return;
+        var b = (blocks[r] && blocks[r][c]) || {};
+        if (!fresh) line += '\t';
+        if (b.bs) { line += '\n'; fresh = true; }
+        if (text) { line += text; fresh = false; }
+        if (b.be) { line += '\n'; fresh = true; }
+      });
+      out.push(line);
+    });
+    return out.join('\n');
+  }
+
+  // Text as a list of tokens: each non-empty piece, each tab, and one break for any run of line
+  // breaks; separators at the very start and end are dropped.
+  function tokens(text, norm) {
+    var out = [];
+    text.split(/(\t|\n)/).forEach(function (t) {
+      if (t === '\t') out.push('\t');
+      else if (t === '\n') { if (out[out.length - 1] !== '\n') out.push('\n'); }
+      else if (norm(t)) out.push('=' + norm(t));
+    });
+    while (out.length && (out[0] === '\t' || out[0] === '\n')) out.shift();
+    while (out.length && (out[out.length - 1] === '\t' || out[out.length - 1] === '\n')) out.pop();
+    return out;
   }
 
   // A paste is handled in two steps: the paste event decides what it means (a new table?
@@ -1802,6 +1875,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
   });
   $('copyBtn').addEventListener('click', copy);
   $('dlBtn').addEventListener('click', download);
+  // Selecting the whole cut-short box and copying gives the whole output, not the part shown.
+  out.addEventListener('copy', function (e) {
+    if (!boxPartial || !e.clipboardData || out.selectionStart !== 0 || out.selectionEnd !== out.value.length) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', outputText);
+    toast('Copied the whole output');
+  });
   $('clearBtn').addEventListener('click', function () { newTable(); src.value = ''; update(); src.focus(); });
   $('exampleBtn').addEventListener('click', function () { newTable(); src.value = EXAMPLE; modeSel.value = 'auto'; headerBox.checked = true; update(); });
   $('openBtn').addEventListener('click', function () { $('file').click(); });
