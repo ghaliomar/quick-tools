@@ -13,6 +13,7 @@ GitHub Pages or from a file saved to disk.
 | [LaTeX Scratchpad](./latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
 | [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
 | [QR Code Generator](./qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
+| [Diff Checker](./diff/) | Compare two texts or files side by side or unified, with changed words highlighted; export a `.patch`. | Works fully offline |
 
 ### LaTeX Scratchpad — [`latex.html`](./latex.html)
 
@@ -113,6 +114,43 @@ as TypeScript, so this copy is v1.8.0 with the type annotations removed; the
 header comment explains the conversion. To update it, convert the new
 `qrcodegen.ts` the same way.
 
+### Diff Checker — [`diff/`](./diff/)
+
+Compares two versions of a text, such as code, a config file or a draft,
+without uploading either one.
+
+- **Input.** Paste into the *Original* and *Changed* panes, or open or drop a
+  file onto each. Dropping two files at once fills both. *Swap* exchanges them.
+  The comparison updates as you type.
+- **Views.** *Side by side* or *Unified*. Changed lines are paired up and the
+  changed words (or characters) within them are highlighted; lines with little
+  in common are marked as a whole. Unchanged stretches fold away, keeping 3, 10
+  or 25 lines of context (or everything); click a fold to open it.
+- **Navigation.** *Previous* / *Next*, or <kbd>p</kbd> / <kbd>n</kbd>. The
+  summary counts changes and lines removed and added, and notes when the only
+  difference is the line break at the end of the file.
+- **Ignore options.** Whitespace (lines that differ only in spaces, tabs or
+  indentation), case, and added or removed blank lines.
+- **Patch.** *Copy patch* / *Download patch* give a unified diff of the exact
+  texts. It includes every difference, even ones the ignore options hide, so it
+  applies cleanly: `patch notes.txt < changes.patch` always works, and when
+  both sides were opened from files with the same name (headers
+  `a/notes.txt` / `b/notes.txt`), so does `git apply`.
+- **Large files.** The comparison runs in a background worker, so the page
+  stays responsive, with a *Cancel* button if it takes a while. 50,000-line
+  files compare in well under a second. If the browser won't start the worker,
+  it compares on the page instead and gives up after 8 seconds on texts that
+  are very hard to compare.
+- **Remembers** the view and options in `localStorage` under
+  `quick-tools:diff`. The texts themselves are not saved, and there's no share
+  link, since they're often private.
+
+Diffing uses [jsdiff](https://github.com/kpdecker/jsdiff) 9.0.0 (BSD-3-Clause),
+stored as [`diff/jsdiff.js`](./diff/jsdiff.js): the library's `dist/diff.js`,
+wrapped in one function so its source can also be handed to the worker. The
+header comment explains this; to update it, replace the function body with the
+new `dist/diff.js`.
+
 ## Running locally
 
 Open any `.html` file directly in a browser. Some browser features (clipboard,
@@ -162,6 +200,7 @@ opens the first match).
 
 ## License
 
-The graph paper generator is CC0, and `qr/qrcodegen.js` is MIT (see above;
-its license text is in the file header). The other tools are my own work;
+The graph paper generator is CC0, `qr/qrcodegen.js` is MIT and
+`diff/jsdiff.js` is BSD-3-Clause (see above; their license texts are in the
+file headers). The other tools are my own work;
 add a `LICENSE` file if you want to set terms for them.
