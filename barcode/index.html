@@ -253,7 +253,7 @@ var BarcodeCore = (function () {
   var EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
   var EAN_R = EAN_L.map(function (p) { return p.replace(/./g, function (b) { return b === '0' ? '1' : '0'; }); });
   var EAN_G = EAN_R.map(function (p) { return p.split('').reverse().join(''); });
-  var EAN_PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLG', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+  var EAN_PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
 
   // Code 39: 9 elements (bar, space, ...), 1 = wide.
   var C39_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
