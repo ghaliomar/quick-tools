@@ -107,10 +107,25 @@ they stay in the browser.
 - **Remembers** the split and image options in `localStorage` under
   `quick-tools:pdf`. Files are never stored.
 
+Removed pages really are gone. A PDF library copies everything a page refers
+to, and plenty can lead from one page to another: links, form buttons, page
+actions, comments and their replies, form-field groups, article threads, and
+resource lists shared by every page (which name each page's images). So a
+deleted page, or its images or form values, could otherwise travel along hidden
+inside the saved file. Before copying, each page's resources are cut down to
+what its own content uses, and every reference the page can reach that leads to
+another page, the page tree, another page's comments or a form-field group is
+cut. Internal links are removed as a result; web links are kept. PDFs whose
+page structure is damaged (so the previews and the saved file could disagree
+about which page is which) are refused.
+
+Keyboard: the page list is one tab stop; arrow keys, <kbd>Home</kbd> and
+<kbd>End</kbd> move between pages and <kbd>Space</kbd> selects.
+
 Limits: encrypted PDFs (password-protected, or with editing restrictions) are
 refused with an explanation, because their pages can't be copied into a new
-file. Bookmarks and links between pages are dropped, and form fields from
-merged files may stop being fillable. Drag-to-reorder needs a mouse; on touch
+file. Bookmarks and links between pages are dropped, and form fields keep their
+look and values but can't be filled in the saved file. Drag-to-reorder needs a mouse; on touch
 screens, use the selection and the move buttons.
 
 How it's built: [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438 (Apache

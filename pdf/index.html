@@ -182,7 +182,7 @@
           <button type="button" class="primary" id="addBtn2">Choose files</button>
           <div class="hint">Pages from every file appear here. Drag to reorder, click to select<br>(<kbd>Shift</kbd> or <kbd>Ctrl/&#8984;</kbd> for several).</div>
         </div>
-        <ol class="grid" id="grid" aria-label="Pages in order"></ol>
+        <ol class="grid" id="grid" role="listbox" aria-multiselectable="true" aria-orientation="horizontal" aria-label="Pages in order. Arrow keys move between pages, Space selects."></ol>
       </div>
     </div>
 
@@ -227,8 +227,8 @@
   </div>
 
   <p class="foot">
-    Shortcuts: <kbd>Ctrl/&#8984;+A</kbd> select all, <kbd>R</kbd> / <kbd>Shift+R</kbd> rotate, <kbd>Delete</kbd> remove, <kbd>Ctrl/&#8984;+Z</kbd> undo, <kbd>Esc</kbd> deselect.<br>
-    Bookmarks and links between pages are not kept, and form fields from merged files may stop being fillable.<br>
+    Shortcuts: arrow keys move between pages, <kbd>Space</kbd> selects, <kbd>Ctrl/&#8984;+A</kbd> select all, <kbd>R</kbd> / <kbd>Shift+R</kbd> rotate, <kbd>Delete</kbd> remove, <kbd>Ctrl/&#8984;+Z</kbd> undo, <kbd>Esc</kbd> deselect.<br>
+    Removed pages can&rsquo;t ride along hidden in the saved file: bookmarks and links between pages are not kept (web links are), and form fields keep their look and values but can&rsquo;t be filled in.<br>
     Rendering by <a href="https://github.com/mozilla/pdf.js" target="_blank" rel="noopener">pdf.js</a> (Apache-2.0); editing by <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener">pdf-lib</a> (MIT).
   </p>
 </div>
@@ -320,7 +320,10 @@ var PdfCore = (function () {
     var i = 2;
     while (i + 4 < bytes.length) {
       if (bytes[i] !== 0xff) return 1;
-      var marker = bytes[i + 1], len = (bytes[i + 2] << 8) | bytes[i + 3];
+      while (i + 1 < bytes.length && bytes[i + 1] === 0xff) i++;   // fill bytes before a marker are allowed
+      var marker = bytes[i + 1];
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) { i += 2; continue; }   // markers without a length
+      var len = (bytes[i + 2] << 8) | bytes[i + 3];
       if (marker === 0xe1 && bytes[i + 4] === 0x45 && bytes[i + 5] === 0x78 && bytes[i + 6] === 0x69 && bytes[i + 7] === 0x66) {
         var t = i + 10, le = bytes[t] === 0x49;
         var u16 = function (o) { return le ? bytes[o] | (bytes[o + 1] << 8) : (bytes[o] << 8) | bytes[o + 1]; };
@@ -340,6 +343,244 @@ var PdfCore = (function () {
 
   var SIZES = { a4: [595.28, 841.89], letter: [612, 792] };
 
+  var ANNOT_SUBTYPES = ['Text', 'Link', 'FreeText', 'Line', 'Square', 'Circle', 'Polygon', 'PolyLine', 'Highlight',
+    'Underline', 'Squiggly', 'StrikeOut', 'Stamp', 'Caret', 'Ink', 'Popup', 'FileAttachment', 'Sound', 'Movie', 'Widget',
+    'Screen', 'PrinterMark', 'TrapNet', 'Watermark', '3D', 'Redact', 'RichMedia', 'Projection'];
+  var RESOURCE_KINDS = ['Font', 'XObject', 'ExtGState', 'ColorSpace', 'Pattern', 'Shading', 'Properties'];
+
+  // Every name (without its slash) written in a content stream, or null if it can't be decoded.
+  // Over-inclusive on purpose (names inside strings count too): it's only used to decide which
+  // resources a stream might use.
+  function contentNames(PDFLib, ctx, contents) {
+    var parts = [], names = new Set();
+    if (contents instanceof PDFLib.PDFArray) { for (var i = 0; i < contents.size(); i++) parts.push(contents.get(i)); }
+    else parts.push(contents);
+    for (var p = 0; p < parts.length; p++) {
+      var s = parts[p] instanceof PDFLib.PDFRef ? ctx.lookup(parts[p]) : parts[p];
+      if (!(s instanceof PDFLib.PDFRawStream)) return null;
+      var bytes;
+      try { bytes = PDFLib.decodePDFRawStream(s).decode(); } catch (e) { return null; }
+      var text = '';
+      for (var k = 0; k < bytes.length; k += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+      var re = /\/([^\s\/\[\]()<>{}%]*)/g, m;
+      while ((m = re.exec(text))) names.add(m[1].replace(/#([0-9a-fA-F]{2})/g, function (_, h) { return String.fromCharCode(parseInt(h, 16)); }));
+    }
+    return names;
+  }
+
+  // Before copying pages, make sure nothing from pages the user removed can come along hidden.
+  // pdf-lib's copyPages copies everything reachable from a page, and many things can lead from
+  // one page to another: links, form buttons and page actions, annotations' /P, reply comments
+  // (/IRT), popups, form-field trees (/Parent, /Kids), article beads, inherited attributes, and
+  // resource dictionaries shared by all pages (which list every page's images and forms). So:
+  //  - each page's resources (and each form's) are cut down to the names its content uses;
+  //  - everything a page can reach is walked, and references to any page, page-tree node or the
+  //    catalog, and to annotations other than through a page's own /Annots, are cut, as are
+  //    /Parent, /IRT and /Fields links between annotations and form fields;
+  //  - internal links, which could only lead nowhere after that, are removed (web links stay).
+  // Kept pages look the same; form fields lose their field structure (copyPages never carried
+  // the form over anyway). Runs once per document; the walk is shared, so it's linear in size.
+  function stripPageReferences(PDFLib, doc) {
+    if (doc.__quickToolsStripped) return;
+    doc.__quickToolsStripped = true;
+    var N = PDFLib.PDFName, ctx = doc.context;
+    var TYPE = N.of('Type'), PAGE = N.of('Page'), PAGES = N.of('Pages'), CATALOG = N.of('Catalog'), KIDS = N.of('Kids');
+    var SUBTYPE = N.of('Subtype'), RESOURCES = N.of('Resources'), CONTENTS = N.of('Contents'), ANNOTS = N.of('Annots');
+    var DROP = new Set([N.of('Parent'), N.of('IRT'), N.of('Fields'), N.of('PieceInfo')]);   // PieceInfo: private app data
+    var annotNames = new Set(ANNOT_SUBTYPES.map(function (s) { return N.of(s); }));
+    var FORM = N.of('Form'), XOBJECT = N.of('XObject');
+
+    function lookup(v) { return v instanceof PDFLib.PDFRef ? ctx.lookup(v) : v; }
+    function dictOf(v) { return v instanceof PDFLib.PDFStream ? v.dict : v; }
+    function typeOf(d) { return lookup(d.get(TYPE)); }
+
+    // Pages and page-tree nodes, found by walking the tree itself: a page without /Type, which
+    // pdf-lib skips, is still a page.
+    var pageTags = new Set(), treeTags = new Set();
+    if (ctx.trailerInfo.Root) treeTags.add(ctx.trailerInfo.Root.toString());
+    (function walkTree(ref, depth) {
+      if (!(ref instanceof PDFLib.PDFRef) || depth > 64) return;
+      var tag = ref.toString();
+      if (pageTags.has(tag) || treeTags.has(tag)) return;
+      var d = dictOf(ctx.lookup(ref));
+      if (!(d instanceof PDFLib.PDFDict)) return;
+      var kids = lookup(d.get(KIDS));
+      if (kids instanceof PDFLib.PDFArray) { treeTags.add(tag); for (var i = 0; i < kids.size(); i++) walkTree(kids.get(i), depth + 1); }
+      else pageTags.add(tag);
+    })(doc.catalog.get(PAGES), 0);
+    var pages = doc.getPages();
+    pages.forEach(function (p) { pageTags.add(p.ref.toString()); });
+
+    function isTreeNode(v) {
+      var d = dictOf(v);
+      if (!(d instanceof PDFLib.PDFDict)) return false;
+      var t = typeOf(d);
+      return t === PAGE || t === PAGES || t === CATALOG;
+    }
+    function isAnnot(v) {
+      var d = dictOf(v);
+      if (!(d instanceof PDFLib.PDFDict) || v instanceof PDFLib.PDFStream) return false;
+      return typeOf(d) === N.of('Annot') || annotNames.has(lookup(d.get(SUBTYPE)));
+    }
+    function forbidden(v) {
+      if (v instanceof PDFLib.PDFRef) {
+        var tag = v.toString();
+        if (pageTags.has(tag) || treeTags.has(tag)) return true;
+        v = ctx.lookup(v);
+      }
+      return isTreeNode(v) || isAnnot(v);
+    }
+    function internalLink(annot) {
+      if (lookup(annot.get(SUBTYPE)) !== N.of('Link')) return false;
+      if (annot.get(N.of('Dest'))) return true;   // explicit page or named destination in this file
+      var act = lookup(annot.get(N.of('A')));
+      return act instanceof PDFLib.PDFDict && lookup(act.get(N.of('S'))) === N.of('GoTo');
+    }
+
+    // A copy of a resource dictionary keeping only the entries `names` mentions, or null if the
+    // content draws a form that has no resources of its own (it would use these, so keep all).
+    // Loops over the (few) names a stream uses, not over the dictionary, which may list every
+    // page's resources.
+    function pruned(res, names) {
+      var keys = [];
+      names.forEach(function (nm) { keys.push(N.of(nm)); });
+      var xo = lookup(res.get(XOBJECT));
+      if (xo instanceof PDFLib.PDFDict) {
+        var inherits = keys.some(function (k) {
+          var s = lookup(xo.get(k));
+          return s instanceof PDFLib.PDFStream && lookup(s.dict.get(SUBTYPE)) === FORM && !s.dict.get(RESOURCES);
+        });
+        if (inherits) return null;
+      }
+      var out = ctx.obj({});
+      res.entries().forEach(function (kv) {
+        var sub = lookup(kv[1]);
+        if (RESOURCE_KINDS.indexOf(kv[0].decodeText()) === -1 || !(sub instanceof PDFLib.PDFDict)) { out.set(kv[0], kv[1]); return; }
+        var keep = ctx.obj({});
+        keys.forEach(function (k) { var v = sub.get(k); if (v !== undefined) keep.set(k, v); });
+        out.set(kv[0], keep);
+      });
+      return out;
+    }
+    // Forms and tiling patterns carry their own content and resources.
+    function pruneStream(s) {
+      var res = lookup(s.dict.get(RESOURCES));
+      if (!(res instanceof PDFLib.PDFDict)) return;
+      var names = contentNames(PDFLib, ctx, s);
+      var p = names && pruned(res, names);
+      if (p) s.dict.set(RESOURCES, p);
+    }
+
+    // A form widget is about to lose its /Parent (the field tree leads to other pages' fields).
+    // Give it its own field's name, type and value first, so it stays a valid stand-alone field.
+    var WIDGET = N.of('Widget'), PARENT = N.of('Parent'), T = N.of('T');
+    function adoptField(w) {
+      var parts = [], own = lookup(w.get(T)), node = lookup(w.get(PARENT));
+      if (own && own.decodeText) parts.push(own.decodeText());
+      for (var depth = 0; node instanceof PDFLib.PDFDict && depth < 32; depth++) {
+        var t = lookup(node.get(T));
+        if (t && t.decodeText) parts.unshift(t.decodeText());
+        ['FT', 'Ff', 'V', 'DV', 'DA', 'Q'].forEach(function (k) {
+          var key = N.of(k);
+          if (!w.has(key) && node.has(key)) w.set(key, node.get(key));
+        });
+        node = lookup(node.get(PARENT));
+      }
+      if (parts.length) w.set(T, PDFLib.PDFHexString.fromText(parts.join('.')));
+    }
+
+    var seen = new Set(), stack = [];
+    function scrub(container) {
+      if (container instanceof PDFLib.PDFRawStream) pruneStream(container);
+      var d = dictOf(container);
+      if (d instanceof PDFLib.PDFDict && d.get(PARENT) && lookup(d.get(SUBTYPE)) === WIDGET) adoptField(d);
+      if (d instanceof PDFLib.PDFDict) {
+        d.entries().forEach(function (kv) {
+          if (DROP.has(kv[0]) || forbidden(kv[1])) d.delete(kv[0]); else stack.push(kv[1]);
+        });
+      } else if (d instanceof PDFLib.PDFArray) {
+        for (var k = 0; k < d.size(); k++) {
+          var x = d.get(k);
+          if (forbidden(x)) d.set(k, PDFLib.PDFNull); else stack.push(x);
+        }
+      }
+    }
+    function drain() {   // iterative, so long chains (beads, /Next actions) can't overflow the stack
+      while (stack.length) {
+        var v = stack.pop();
+        if (v instanceof PDFLib.PDFRef) {
+          var tag = v.toString();
+          if (seen.has(tag)) continue;
+          seen.add(tag);
+          v = ctx.lookup(v);
+        }
+        if (v instanceof PDFLib.PDFDict || v instanceof PDFLib.PDFArray || v instanceof PDFLib.PDFStream) scrub(v);
+      }
+    }
+
+    var FALLBACK = { MediaBox: function () { return ctx.obj([0, 0, 612, 792]); }, Rotate: function () { return ctx.obj(0); },
+                     Resources: function () { return ctx.obj({}); } };
+    pages.forEach(function (page) {
+      var node = page.node;
+      seen.add(page.ref.toString());
+      // copyPages also copies inherited attributes; make them the page's own so they're cleaned.
+      ['Resources', 'MediaBox', 'CropBox', 'Rotate'].forEach(function (k) {
+        var key = N.of(k);
+        if (!node.has(key)) { var v = node.getInheritableAttribute(key); if (v !== undefined) node.set(key, v); }
+      });
+      node.delete(N.of('B'));   // article beads chain through other pages
+      node.delete(N.of('PieceInfo'));   // application-private data (Illustrator keeps whole artboards there)
+
+      // Resources: only what this page's content uses (shared dictionaries list every page's).
+      var res = lookup(node.get(RESOURCES));
+      if (res instanceof PDFLib.PDFDict) {
+        var contents = node.get(CONTENTS);
+        var names = contents ? contentNames(PDFLib, ctx, contents) : new Set();
+        var p = names && pruned(res, names);
+        if (p) node.set(RESOURCES, p);
+      }
+
+      // The page's own annotations, minus internal links. They're the only way annotations
+      // may be reached.
+      var annots = lookup(node.get(ANNOTS)), keep = [];
+      if (annots instanceof PDFLib.PDFArray) {
+        for (var i = 0; i < annots.size(); i++) {
+          var a = annots.get(i), ad = lookup(a);
+          if (ad instanceof PDFLib.PDFDict && internalLink(ad)) continue;
+          if (a instanceof PDFLib.PDFRef && (pageTags.has(a.toString()) || treeTags.has(a.toString()))) continue;
+          keep.push(a);
+        }
+      }
+      if (node.get(ANNOTS)) node.set(ANNOTS, ctx.obj(keep));
+
+      node.entries().forEach(function (kv) {
+        var k = kv[0].decodeText();
+        if (k === 'Parent' || k === 'Annots') return;   // copyPages handles /Parent; annots below
+        if (forbidden(kv[1])) {
+          if (k === 'CropBox') node.set(kv[0], node.get(N.of('MediaBox')) || FALLBACK.MediaBox());
+          else if (FALLBACK[k]) node.set(kv[0], FALLBACK[k]());
+          else node.delete(kv[0]);
+        } else stack.push(kv[1]);
+      });
+      keep.forEach(function (a) {
+        if (a instanceof PDFLib.PDFRef) { if (seen.has(a.toString())) return; seen.add(a.toString()); }
+        var ad = lookup(a);
+        if (ad instanceof PDFLib.PDFDict) scrub(ad);
+      });
+      drain();
+    });
+  }
+
+  // A page's own /Rotate, inherited if need be. As in pdf.js, anything that isn't a whole
+  // multiple of 90 (including a non-number) counts as 0.
+  function baseRotation(PDFLib, page) {
+    var r;
+    try { r = page.node.Rotate(); } catch (e) { r = null; }
+    var a = r instanceof PDFLib.PDFNumber ? r.asNumber() : 0;
+    if (!Number.isInteger(a) || a % 90) return 0;
+    return ((a % 360) + 360) % 360;
+  }
+
   // Build one PDF from items in order. Each item is
   //   { doc: PDFDocument, key, index, rotation }  (a page from a loaded PDF), or
   //   { image: { bytes, type: 'jpg'|'png', width, height }, key, rotation }.
@@ -355,6 +596,7 @@ var PdfCore = (function () {
     });
     var copied = new Map();
     for (var entry of byDoc) {
+      stripPageReferences(PDFLib, entry[1].doc);
       var pages = await out.copyPages(entry[1].doc, entry[1].indices);
       entry[1].indices.forEach(function (idx, k) { copied.set(entry[0] + ':' + idx, pages[k]); });
     }
@@ -363,7 +605,7 @@ var PdfCore = (function () {
       var it = items[i], page;
       if (it.doc) {
         page = out.addPage(copied.get(it.key + ':' + it.index));
-        page.setRotation(PDFLib.degrees(((page.getRotation().angle + it.rotation) % 360 + 360) % 360));
+        page.setRotation(PDFLib.degrees(((baseRotation(PDFLib, page) + it.rotation) % 360 + 360) % 360));
       } else {
         var img = embedded.get(it.key);
         if (!img) {
@@ -391,7 +633,25 @@ var PdfCore = (function () {
     return out.save();
   }
 
-  return { parseRanges: parseRanges, splitEvery: splitEvery, crc32: crc32, zip: zip, jpegOrientation: jpegOrientation, build: build };
+  // Make a ZIP entry name unique: "x.pdf", then "x (2).pdf", "x (3).pdf", ...
+  function uniqueName(name, seen) {
+    var out = name, k = 2, stem = name.replace(/\.pdf$/i, '');
+    while (seen[out]) out = stem + ' (' + (k++) + ').pdf';
+    seen[out] = true;
+    return out;
+  }
+
+  // True when the bytes look like a PDF: "%PDF-" within the first 1024 bytes, as readers allow.
+  function looksLikePdf(bytes) {
+    var n = Math.min(bytes.length - 5, 1024);
+    for (var i = 0; i <= n; i++) {
+      if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2d) return true;
+    }
+    return false;
+  }
+
+  return { parseRanges: parseRanges, splitEvery: splitEvery, crc32: crc32, zip: zip, jpegOrientation: jpegOrientation,
+           build: build, stripPageReferences: stripPageReferences, uniqueName: uniqueName, looksLikePdf: looksLikePdf };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
 </script>
@@ -413,6 +673,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   var pages = [];          // { id, src, index, rotation, selected }
   var undoStack = [];
   var anchor = null;       // last clicked page id, for shift-click ranges
+  var activeId = null;     // the page card that holds the list's single tab stop
   var nextId = 1;
   var thumbs = new Map();  // "src:index" -> canvas
   var cards = new Map();   // page id -> card element
@@ -447,15 +708,40 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
 
   // ---------- pdf.js setup: a worker built from the page's own copy of the worker code ----------
 
-  (function setupWorker() {
-    if (!window.pdfjsLib) return;
+  // The worker is handed to pdf.js only after it has sent its first message ("ready"). If it
+  // fails to start (an error event, or no answer at all), pdf.js runs on the page instead.
+  // Every getDocument call waits for this.
+  var workerReady = new Promise(function (resolve) {
+    if (!window.pdfjsLib) { resolve('none'); return; }
+    var settled = false;
+    function onPage() {
+      if (settled) return;
+      settled = true;
+      pdfjsLib.GlobalWorkerOptions.workerPort = null;
+      try { pdfjsWorkerCode(); } catch (e) { /* reported when a file is opened */ }
+      resolve('page');
+    }
+    var w;
     try {
       var url = URL.createObjectURL(new Blob(['(' + pdfjsWorkerCode.toString() + ')()'], { type: 'text/javascript' }));
-      pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url);
-    } catch (e) {
-      pdfjsWorkerCode();   // no worker: pdf.js runs on the page instead
-    }
-  })();
+      w = new Worker(url);
+    } catch (e) { onPage(); return; }
+    w.addEventListener('message', function first() {
+      w.removeEventListener('message', first);
+      if (settled) return;
+      settled = true;
+      pdfjsLib.GlobalWorkerOptions.workerPort = w;
+      resolve('worker');
+    });
+    w.addEventListener('error', function (e) {
+      if (settled) return;
+      if (e && e.preventDefault) e.preventDefault();
+      w.terminate();
+      onPage();
+    });
+    setTimeout(function () { if (!settled) { w.terminate(); onPage(); } }, 15000);
+  });
+  window.__pdfWorkerMode = workerReady;   // lets tests see which mode was used
 
   // ---------- state and undo ----------
 
@@ -497,7 +783,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     return file.arrayBuffer ? file.arrayBuffer().then(function (b) { return new Uint8Array(b); })
       : new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(new Uint8Array(r.result)); }; r.onerror = rej; r.readAsArrayBuffer(file); });
   }
-  function isPdf(bytes) { return bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; }   // %PDF
   function isPng(bytes) { return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47; }
   function isJpeg(bytes) { return bytes[0] === 0xff && bytes[1] === 0xd8; }
 
@@ -547,12 +832,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     thumbs.set(src.id + ':0', c);
     URL.revokeObjectURL(loaded.url);
     sources.push(src);
+    snapshot();   // one undo step per added file, taken just before its pages appear
     pages.push({ id: nextId++, src: src.id, index: 0, rotation: 0, selected: false });
   }
 
   async function addPdf(file, bytes) {
     // pdf-lib does the editing, and it can't work with encrypted files; check that first.
     var lib;
+    await workerReady;
     try { lib = await PDFLib.PDFDocument.load(bytes, { updateMetadata: false }); }
     catch (e) {
       if (/encrypted/i.test(e.message)) {
@@ -568,9 +855,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     var doc;
     try { doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise; }   // pdf.js takes ownership of what it's given
     catch (e) { notice(file.name + ': couldn’t be displayed (' + (e && e.message) + ').'); return; }
+    // The previews come from pdf.js and the saved file from pdf-lib. If they disagree about the
+    // pages (a damaged page tree), what you see wouldn't be what gets saved, so refuse the file.
+    if (doc.numPages !== lib.getPageCount()) {
+      if (doc.loadingTask) doc.loadingTask.destroy();
+      notice(file.name + ': this PDF’s page structure is damaged (it has ' + doc.numPages + ' pages for display but ' +
+        lib.getPageCount() + ' for editing), so it can’t be edited safely here. Re-saving it with another app may fix it.');
+      return;
+    }
     var src = { id: nextId++, name: file.name, kind: 'pdf', color: COLORS[sources.length % COLORS.length],
                 pdfjs: doc, lib: lib, count: lib.getPageCount() };
     sources.push(src);
+    snapshot();   // one undo step per added file, taken just before its pages appear
     for (var i = 0; i < src.count; i++) pages.push({ id: nextId++, src: src.id, index: i, rotation: 0, selected: false });
   }
 
@@ -579,17 +875,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     var files = Array.prototype.slice.call(list);
     if (!files.length) return;
     adding = adding.then(async function () {
-      snapshot();
-      var before = pages.length;
       for (var i = 0; i < files.length; i++) {
         setStatus('Reading ' + files[i].name + '…');
         try {
           var bytes = await readBytes(files[i]);
-          if (isPdf(bytes)) await addPdf(files[i], bytes); else await addImage(files[i], bytes);
+          if (PdfCore.looksLikePdf(bytes)) await addPdf(files[i], bytes); else await addImage(files[i], bytes);
         } catch (e) { notice(files[i].name + ': ' + (e && e.message || e)); }
         render();
       }
-      if (pages.length === before) undoStack.pop();
       setStatus('');
     });
   }
@@ -623,6 +916,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     while (queue.length) {
       var key = queue.shift(), parts = key.split(':'), src = srcById(+parts[0]);
       if (!src || !src.pdfjs || thumbs.has(key)) continue;
+      // Skip pages removed since they were queued; a card that comes back (undo) asks again.
+      if (!pages.some(function (p) { return p.src + ':' + p.index === key; })) continue;
       try {
         var page = await src.pdfjs.getPage(+parts[1] + 1);
         var vp0 = page.getViewport({ scale: 1 });
@@ -659,13 +954,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   function makeCard(p) {
     var li = document.createElement('li');
     li.className = 'card';
-    li.tabIndex = 0;
+    li.setAttribute('role', 'option');
+    li.tabIndex = -1;
     li.draggable = true;
     li.dataset.id = p.id;
-    li.innerHTML = '<span class="num"></span>' +
-      '<div class="ctools"><button type="button" data-act="l" title="Rotate left">' + ICON.l + '</button>' +
-      '<button type="button" data-act="r" title="Rotate right">' + ICON.r + '</button>' +
-      '<button type="button" data-act="x" title="Delete page">' + ICON.x + '</button></div>' +
+    // The per-page buttons are for the mouse; keyboard and screen-reader users have the toolbar
+    // and shortcuts, so the buttons stay out of the tab order and the accessibility tree.
+    li.innerHTML = '<span class="num" aria-hidden="true"></span>' +
+      '<div class="ctools" aria-hidden="true"><button type="button" tabindex="-1" data-act="l" title="Rotate left">' + ICON.l + '</button>' +
+      '<button type="button" tabindex="-1" data-act="r" title="Rotate right">' + ICON.r + '</button>' +
+      '<button type="button" tabindex="-1" data-act="x" title="Delete page">' + ICON.x + '</button></div>' +
       '<div class="thumb"><div class="ph"></div></div>' +
       '<div class="meta"><span class="dot"></span><span class="lbl"></span></div>';
     cards.set(p.id, li);
@@ -675,9 +973,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   function render() {
     var keep = new Set(pages.map(function (p) { return p.id; }));
     cards.forEach(function (el, id) { if (!keep.has(id)) { el.remove(); cards.delete(id); } });
+    if (activeId == null || !keep.has(activeId)) activeId = pages.length ? pages[0].id : null;
     pages.forEach(function (p, i) {
       var card = cards.get(p.id) || makeCard(p), src = srcById(p.src);
       if (grid.children[i] !== card) grid.insertBefore(card, grid.children[i] || null);
+      card.tabIndex = p.id === activeId ? 0 : -1;   // one tab stop for the whole list
       card.querySelector('.num').textContent = i + 1;
       card.setAttribute('aria-selected', p.selected ? 'true' : 'false');
       var label = src.kind === 'image' ? src.name : src.name + ' · p. ' + (p.index + 1);
@@ -716,8 +1016,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     ['rotL', 'rotR', 'delBtn', 'moveFirst', 'moveLast'].forEach(function (id) { $(id).disabled = !nSel; });
     $('selAll').disabled = !n;
     $('undoBtn').disabled = !undoStack.length;
-    $('saveAll').disabled = !n;
-    $('saveSel').disabled = !nSel;
+    $('saveAll').disabled = busy || !n;
+    $('saveSel').disabled = busy || !nSel;
     var names = Array.from(new Set(pages.map(function (p) { return srcById(p.src).name; })));
     $('outName').placeholder = names.length === 1 ? baseName(names[0]) + (pages.length < srcById(pages[0].src).count || pages.some(function (p) { return p.rotation; }) ? '-edited' : '') : (n ? 'combined' : 'document');
     updateSplit();
@@ -784,10 +1084,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     render();
   }
 
+  // Everything a save needs is read before the first await, so editing the pages while a
+  // file is being built can't change or break what comes out.
   function saveList(list, suffix) {
+    var items = itemsFor(list), opts = buildOpts(), name = outBase() + (suffix || '') + '.pdf';
     withBusy('Building the PDF…', async function () {
-      var bytes = await PdfCore.build(PDFLib, itemsFor(list), buildOpts());
-      download(bytes, outBase() + (suffix || '') + '.pdf', 'application/pdf');
+      download(await PdfCore.build(PDFLib, items, opts), name, 'application/pdf');
     });
   }
 
@@ -812,25 +1114,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     $('splitBtn').disabled = busy || !pages.length || !!r.error;
     $('splitBtn').textContent = r.groups && r.groups.length === 1 ? 'Download PDF' : 'Download ZIP';
   }
-  function groupName(g) {
+  function groupName(base, g) {
     var a = g[0] + 1, b = g[g.length - 1] + 1, contiguous = g.length === b - a + 1;
-    return outBase() + '-' + (g.length === 1 ? 'p' + a : contiguous ? 'p' + a + '-' + b : 'part') + '.pdf';
+    return base + '-' + (g.length === 1 ? 'p' + a : contiguous ? 'p' + a + '-' + b : 'part') + '.pdf';
   }
   function split() {
     var r = splitGroups();
     if (r.error || !r.groups.length) return;
-    withBusy('Building ' + r.groups.length + ' PDFs…', async function () {
-      var files = [], seen = {};
-      for (var i = 0; i < r.groups.length; i++) {
-        setStatus('Building PDF ' + (i + 1) + ' of ' + r.groups.length + '…');
-        var list = r.groups[i].map(function (k) { return pages[k]; });
-        var name = groupName(r.groups[i]);
-        if (seen[name]) name = name.replace(/\.pdf$/, '-' + (i + 1) + '.pdf');
-        seen[name] = true;
-        files.push({ name: name, bytes: await PdfCore.build(PDFLib, itemsFor(list), buildOpts()) });
+    // Resolve every part (its pages, rotations and file name) before building starts.
+    var base = outBase(), opts = buildOpts(), seen = {};
+    var jobs = r.groups.map(function (g) {
+      return { name: PdfCore.uniqueName(groupName(base, g), seen), items: itemsFor(g.map(function (k) { return pages[k]; })) };
+    });
+    withBusy('Building ' + jobs.length + ' PDFs…', async function () {
+      var files = [];
+      for (var i = 0; i < jobs.length; i++) {
+        setStatus('Building PDF ' + (i + 1) + ' of ' + jobs.length + '…');
+        files.push({ name: jobs[i].name, bytes: await PdfCore.build(PDFLib, jobs[i].items, opts) });
       }
       if (files.length === 1) download(files[0].bytes, files[0].name, 'application/pdf');
-      else download(PdfCore.zip(files), outBase() + '-split.zip', 'application/zip');
+      else download(PdfCore.zip(files), base + '-split.zip', 'application/zip');
     });
   }
 
@@ -883,27 +1186,55 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   workspace.addEventListener('click', function (e) {
     if (e.target === workspace || e.target === grid) { pages.forEach(function (q) { q.selected = false; }); render(); }
   });
+  // Roving tab stop: the focused card becomes the list's one tab stop.
+  grid.addEventListener('focusin', function (e) {
+    var card = e.target.closest('.card');
+    if (!card || +card.dataset.id === activeId) return;
+    activeId = +card.dataset.id;
+    cards.forEach(function (c, id) { c.tabIndex = id === activeId ? 0 : -1; });
+  });
+  function columns() {
+    var kids = grid.children, top = kids.length ? kids[0].offsetTop : 0, n = 0;
+    while (n < kids.length && kids[n].offsetTop === top) n++;
+    return Math.max(1, n);
+  }
   grid.addEventListener('keydown', function (e) {
     var card = e.target.closest('.card');
     if (!card || e.target !== card) return;
+    var kids = Array.prototype.slice.call(grid.children), at = kids.indexOf(card), to = -1;
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       var p = pageById(+card.dataset.id);
       p.selected = !p.selected; anchor = p.id;
       render();
-    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      var sib = e.key === 'ArrowRight' ? card.nextElementSibling : card.previousElementSibling;
-      if (sib) { e.preventDefault(); sib.focus(); }
+      return;
     }
+    if (e.key === 'ArrowRight') to = at + 1;
+    else if (e.key === 'ArrowLeft') to = at - 1;
+    else if (e.key === 'ArrowDown') to = at + columns();
+    else if (e.key === 'ArrowUp') to = at - columns();
+    else if (e.key === 'Home') to = 0;
+    else if (e.key === 'End') to = kids.length - 1;
+    else return;
+    e.preventDefault();
+    to = Math.max(0, Math.min(kids.length - 1, to));
+    kids[to].focus();
   });
   document.addEventListener('keydown', function (e) {
     var tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
     var mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+    if (mod && e.key.toLowerCase() === 'z') { if (!e.shiftKey) { e.preventDefault(); undo(); } }   // Shift+Z is redo elsewhere; there's no redo here
     else if (mod && e.key.toLowerCase() === 'a' && pages.length) { e.preventDefault(); pages.forEach(function (p) { p.selected = true; }); render(); }
     else if (mod || e.altKey) return;
-    else if (e.key === 'Delete' || e.key === 'Backspace') { if (selected().length) { e.preventDefault(); remove(selected()); } }
+    else if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (!selected().length) return;
+      e.preventDefault();
+      // Keep keyboard focus in the list: on the card now at the deleted one's position.
+      var at = Array.prototype.indexOf.call(grid.children, document.activeElement);
+      remove(selected());
+      if (at >= 0 && grid.children.length) grid.children[Math.min(at, grid.children.length - 1)].focus();
+    }
     else if (e.key === 'r' || e.key === 'R') { if (selected().length) { e.preventDefault(); rotate(selected(), e.shiftKey ? -90 : 90); } }
     else if (e.key === 'Escape') { pages.forEach(function (p) { p.selected = false; }); render(); }
   });
@@ -927,36 +1258,57 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     dragIds = null;
   });
   function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') !== -1; }
+  // The card nearest the pointer, and which side of it the pages would go. Used everywhere in
+  // the workspace, so a drop in the gap between cards lands where the insert line shows.
+  // First the row nearest the pointer vertically, then the nearest card in that row, so a drop
+  // past the end of a short last row goes after its last card.
+  function nearestCard(x, y) {
+    var list = [], rowDy = Infinity;
+    cards.forEach(function (c) {
+      var r = c.getBoundingClientRect();
+      var dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      list.push({ c: c, r: r, dy: dy });
+      if (dy < rowDy) rowDy = dy;
+    });
+    var best = null, bestDx = Infinity;
+    list.forEach(function (o) {
+      if (o.dy > rowDy + 1) return;
+      var dx = x < o.r.left ? o.r.left - x : x > o.r.right ? x - o.r.right : 0;
+      if (dx < bestDx) { bestDx = dx; best = { card: o.c, before: x < o.r.left + o.r.width / 2 }; }
+    });
+    return best;
+  }
   workspace.addEventListener('dragover', function (e) {
     if (hasFiles(e)) { e.preventDefault(); workspace.classList.add('drag'); return; }
     if (!dragIds) return;
     e.preventDefault();
-    var card = e.target.closest('.card');
+    var hit = nearestCard(e.clientX, e.clientY);
+    if (hit && hit.card === dropTarget && hit.card.classList.contains(hit.before ? 'drop-before' : 'drop-after')) return;
     clearDrop();
-    if (!card) return;
-    var r = card.getBoundingClientRect();
-    dropTarget = card;
-    card.classList.add(e.clientX < r.left + r.width / 2 ? 'drop-before' : 'drop-after');
+    if (!hit) return;
+    dropTarget = hit.card;
+    hit.card.classList.add(hit.before ? 'drop-before' : 'drop-after');
   });
   workspace.addEventListener('dragleave', function (e) {
     if (!workspace.contains(e.relatedTarget)) { workspace.classList.remove('drag'); clearDrop(); }
   });
   workspace.addEventListener('drop', function (e) {
     workspace.classList.remove('drag');
-    if (hasFiles(e)) { e.preventDefault(); addFiles(e.dataTransfer.files); return; }
+    // Handled here, so the window-level handler below must not add the same files again.
+    if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); addFiles(e.dataTransfer.files); return; }
     if (!dragIds) return;
     e.preventDefault();
     var list = pages.filter(function (p) { return dragIds.indexOf(p.id) !== -1; });
-    var beforeId = null;
-    if (dropTarget) {
-      var tid = +dropTarget.dataset.id, idx = pages.findIndex(function (p) { return p.id === tid; });
-      if (dropTarget.classList.contains('drop-before')) beforeId = tid;
-      else {
-        var after = pages.slice(idx + 1).find(function (p) { return dragIds.indexOf(p.id) === -1; });
-        beforeId = after ? after.id : null;
-      }
-    } else if (e.target.closest('.card')) return;
+    var hit = nearestCard(e.clientX, e.clientY);
     clearDrop();
+    if (!hit) return;
+    var tid = +hit.card.dataset.id, beforeId;
+    if (hit.before) beforeId = tid;
+    else {
+      var idx = pages.findIndex(function (p) { return p.id === tid; });
+      var after = pages.slice(idx + 1).find(function (p) { return dragIds.indexOf(p.id) === -1; });
+      beforeId = after ? after.id : null;
+    }
     moveBefore(list, beforeId);
   });
   // Dropping a file outside the workspace shouldn't navigate away from the page.
