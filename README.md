@@ -348,7 +348,16 @@ opens the first match).
 
 ## License
 
-The graph paper generator is CC0, `qr/qrcodegen.js` is MIT and
-`diff/jsdiff.js` is BSD-3-Clause (see above; their license texts are in the
-file headers). The other tools are my own work;
-add a `LICENSE` file if you want to set terms for them.
+Third-party code in this repository keeps its own license:
+
+| File | What it is | License | License text |
+| --- | --- | --- | --- |
+| [`graphpaper.html`](./graphpaper.html) | Incompetech Graph Paper Generators 2.3 | CC0 1.0 | [creativecommons.org](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [`qr/qrcodegen.js`](./qr/qrcodegen.js) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
+| [`diff/jsdiff.js`](./diff/jsdiff.js) | jsdiff 9.0.0 | BSD-3-Clause | file header |
+| [`pdf/pdfjs.js`](./pdf/pdfjs.js), [`pdf/pdfjs-worker.js`](./pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`pdf/LICENSE-pdfjs.txt`](./pdf/LICENSE-pdfjs.txt) |
+| [`pdf/pdf-lib.js`](./pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
+
+The sections above describe how each was converted or wrapped, where it was.
+The other tools are my own work; add a `LICENSE` file if you want to set terms
+for them.
