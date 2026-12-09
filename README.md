@@ -141,7 +141,8 @@ they stay in the browser.
     digital signature invalidates it (you're warned), and Adobe Reader
     extensions, which any change breaks, are removed with a note. Scripts in
     the PDF are never run here; the document's own are kept in the saved file,
-    and those of form fields go with the fields when the form is flattened.
+    and those of form fields go with the fields when the form is flattened
+    (signed signature fields are kept as they are).
   - *Signatures.* Draw one with a mouse, pen or finger (smoothed, with undo),
     type your name in a handwriting font from your system, or use an image
     (a paper-white background can be made transparent). Drag it onto a page,
