@@ -203,14 +203,20 @@ written for this page; there's no library.
   page spells out a US price). Drawn 9 modules after the main symbol, with its
   digits above shorter bars, as the GS1 specification shows.
 - **GS1-128.** Type each application identifier in brackets followed by its
-  data. Each element is checked against its AI: fixed or maximum length,
-  digits or the GS1 character set, check digits (SSCC, GTIN, GLN and others,
-  with a button that puts in the right one), and dates (YYMMDD, with 00 for a
-  whole month). About 600 AIs are known (the common ones, all the 31xx–36xx
-  measures and the 39xx amounts); unknown ones are accepted with a note. The
-  symbol starts with FNC1, and an FNC1 separator follows every
-  variable-length element except the last, as the specification requires. The
-  page warns when the data passes GS1-128's 48-character or 165 mm limits.
+  data; spaces are allowed around the brackets but not inside data. Each AI
+  must have the number of digits GS1 assigns to its first two (so `(310)` or
+  `(23)` is refused), and each element is checked against its AI: exact length
+  for fixed-length data (extra characters are refused, since scanners would read
+  them as another AI) or a maximum, digits or the GS1 character set, check
+  digits (SSCC, GTIN, GLN and others, with a button that puts in the right
+  one), and dates and times (YYMMDD with 00 for a whole month; HHMM and the
+  optional MM or MMSS of (8008)). About 400 AIs are known: the common ones, all
+  the 31xx–36xx measures (0 to 5 decimals; others are refused) and the 39xx
+  amounts. Other AIs in valid ranges are accepted with a note, and (02) without
+  (37), or the reverse, gets a reminder. The symbol starts with FNC1, and an
+  FNC1 separator follows every variable-length element except the last, as the
+  specification requires. The page warns when the data passes GS1-128's
+  48-character or 165 mm limits.
 - **Size.** Bar width (the X-dimension) and height in mm, with *Standard size*
   for each format (EAN/UPC: 0.33 mm × 22.85 mm, shown as a percentage between
   the allowed 80% and 200%; ITF-14: 1.016 mm × 32 mm). Blank margins (quiet
@@ -227,18 +233,28 @@ written for this page; there's no library.
   prints at the right size; the page shows when rounding to whole pixels
   changes the bar width slightly. *Copy image* puts the PNG on the clipboard
   and *Copy value* copies the encoded digits, check digit included.
-- **Label sheets.** Paste one value per line (for EAN/UPC, an add-on can follow
-  after a space) and download a PDF of labels for the current format, with the
-  size, colors and text settings above. Presets for Avery L7160, L7163 and
-  L7651 (A4) and 5160 and 5163 (Letter), or a custom layout: page, labels
-  across and down, label size, margins and gaps. Each barcode is centered on
-  its label; one that's too wide is made smaller, but never below the format's
-  minimum bar width (0.264 mm for EAN/UPC), and one that's too tall gets
-  shorter bars. Copies of each value and "start at label N" (for a partly used
-  sheet) are supported, as are label outlines for a test print. Lines with
-  errors are listed by line number, and either skipped or block the download.
+- **Label sheets.** Paste one value per line (for EAN-13, UPC-A and UPC-E, a 2-
+  or 5-digit add-on can follow after a space) and download a PDF of labels for
+  the current format, with the size, colors and text settings above. The
+  background color is drawn behind each barcode; with a transparent background
+  the labels' own paper shows through, so the color warnings assume white paper.
+  Presets for Avery L7160, L7163 and L7651 (A4) and 5160 and 5163 (Letter), or a
+  custom layout: page, labels across and down, label size, margins and gaps.
+  Each barcode is centered on its label; one that's too wide is made smaller,
+  but never below the format's minimum bar width (EAN/UPC 0.264 mm, ITF-14
+  0.495 mm, GS1-128 0.25 mm, others 0.19 mm), and one that's too tall gets
+  shorter bars. The same color and size warnings as for a single barcode apply
+  (bars under 0.495 mm on GS1-128 shipping labels, EAN/UPC bars shorter than
+  standard). Copies of each value (up to 1,000) and "start at label N" (for a
+  partly used sheet) are supported, as are label outlines for a test print. A
+  file holds at most 10,000 labels and 1,000 pages; large sheets are built a
+  page at a time with a progress count. Lines with errors are listed by line
+  number (the first eight, then a count) and either skipped or block the
+  download.
 - **Remembers** formats, values (and add-ons), sizes, options and the label
-  sheet in `localStorage` under `quick-tools:barcode`.
+  sheet layout in `localStorage` under `quick-tools:barcode`, and the label list
+  separately under `quick-tools:barcode:batch`; a list too long for the browser
+  to keep is flagged instead of breaking the other settings.
 
 ### QR Code Generator — [`qr/`](./qr/)
 
