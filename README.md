@@ -11,6 +11,7 @@ GitHub Pages or from a file saved to disk.
 | Tool | What it does | Network |
 | --- | --- | --- |
 | [LaTeX Scratchpad](./latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
+| [Table Converter](./table.html) | Paste cells from a spreadsheet, CSV or Markdown and get a LaTeX, Markdown or HTML table. | Works fully offline |
 | [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
 | [QR Code Generator](./qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
 
@@ -43,6 +44,41 @@ to paste into slides, docs or chat.
 Rendering is done by the
 [CodeCogs FxTex API](https://fxeditor.codecogs.com/docs/1-fxtexserver_api.php),
 so the equation text is sent to CodeCogs and the page doesn't work offline.
+
+### Table Converter — [`table.html`](./table.html)
+
+For getting a table out of a spreadsheet and into a paper, a README or a web
+page without retyping it.
+
+- **Input.** Paste cells copied from Excel, Google Sheets or Numbers, or paste
+  CSV or a Markdown table, or open/drop a `.csv`, `.tsv`, `.txt` or `.md` file.
+  The format is detected (tab, semicolon, comma, pipe or Markdown) and can be
+  set by hand. Quoted cells with line breaks, tabs or `""` are handled the way
+  spreadsheets write them; a stray quote is kept as text. Short rows are padded
+  with empty cells.
+- **Preview** of the parsed table. Columns of numbers are right-aligned
+  automatically; the button above each column cycles left / center / right.
+- **LaTeX.**
+  - `booktabs` rules or a full `\hline` grid.
+  - Special characters (`& % $ # _ { } ~ ^ \ < > |`) are escaped; switch this
+    off when cells already contain LaTeX such as `$x^2$`.
+  - *Align numbers on the decimal point* turns columns of plain numbers into
+    `siunitx` `S` columns with a matching `table-format`, and braces the header
+    cells.
+  - Optional `table` float with caption and label.
+  - The note under the output lists the packages to load.
+- **Markdown** (GitHub style) with alignment colons and padded columns. Pipes
+  are escaped and line breaks become `<br>`. Markdown needs a header row, so an
+  empty one is added if the table has none.
+- **HTML**: a `<table>` with `<thead>` and inline `text-align` for centered or
+  right-aligned columns.
+- **Copy** or **Download** (`table.tex`, `table.md`, `table.html`).
+- **Remembers your work** (input and settings) in `localStorage` under
+  `quick-tools:table`. There's no share link, since tables are often private.
+
+Spreadsheet files (`.xlsx`, `.ods`) can't be opened directly: copy the cells
+and paste them. pdfLaTeX handles accented letters, but symbols outside Latin
+scripts (CJK, emoji, most Greek) need XeLaTeX or LuaLaTeX.
 
 ### Graph Paper — [`graphpaper.html`](./graphpaper.html)
 
