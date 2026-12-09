@@ -11,7 +11,7 @@ GitHub Pages or from a file saved to disk.
 | Tool | What it does | Network |
 | --- | --- | --- |
 | [LaTeX Scratchpad](./latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
-| [Table Converter](./table.html) | Paste cells from a spreadsheet, CSV or Markdown and get a LaTeX, Markdown or HTML table. | Works fully offline |
+| [Table Converter](./table.html) | Paste cells from a spreadsheet (merged cells included), CSV, Markdown or LaTeX and get a LaTeX, Markdown, HTML, CSV, TSV or JSON table. | Works fully offline |
 | [PDF Toolkit](./pdf/) | Merge, split, reorder, rotate and delete PDF pages, or turn images into a PDF, without uploading anything. | Works fully offline |
 | [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
 | [Barcode Generator](./barcode/) | Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E (with EAN-2/EAN-5 add-ons), Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS, or as sheets of labels. | Works fully offline |
@@ -54,28 +54,99 @@ For getting a table out of a spreadsheet and into a paper, a README or a web
 page without retyping it.
 
 - **Input.** Paste cells copied from Excel, Google Sheets or Numbers, or paste
-  CSV or a Markdown table, or open/drop a `.csv`, `.tsv`, `.txt` or `.md` file.
-  The format is detected (tab, semicolon, comma, pipe or Markdown) and can be
-  set by hand. Quoted cells with line breaks, tabs or `""` are handled the way
-  spreadsheets write them; a stray quote is kept as text. Short rows are padded
-  with empty cells.
-- **Preview** of the parsed table. Columns of numbers are right-aligned
-  automatically; the button above each column cycles left / center / right.
+  CSV, a Markdown table or a LaTeX table, or open/drop a `.csv`, `.tsv`,
+  `.txt`, `.md` or `.tex` file. The format is detected (tab, semicolon, comma,
+  pipe, Markdown or LaTeX) and can be set by hand. Quoted cells with line
+  breaks, tabs or `""` are handled the way spreadsheets write them; a stray
+  quote is kept as text. Short rows are padded with empty cells.
+- **Merged cells.** When you paste a table that has merged cells (from a
+  spreadsheet or a web page), the page reads the HTML version of the clipboard
+  as well as the text, so the merges survive. The HTML is parsed into an inert
+  document and only its text is used, laid out the way browsers do (rowspans
+  stop at the end of their `<thead>`/`<tbody>`, hidden rows are left out, and
+  Excel's text spilling into empty cells isn't a merge). It's only used when
+  the paste replaces the whole input in Auto-detect and the clipboard's plain
+  text holds exactly the same cells: the same grid, as spreadsheets write it,
+  or exactly the text a browser writes for that HTML (cells covered by a merge
+  left out, tabs and line breaks where Chrome puts them around empty cells and
+  block content such as paragraphs and lists; a caption on its own first
+  lines is set aside), and the HTML lays out as a full rectangle. Otherwise
+  the text is used and the info line says why. Editing the
+  pasted text drops the merges (the info line says so until the next table
+  arrives; paste again to get them back). They're kept across reloads.
+- **LaTeX input.** `tabular`, `tabular*`, `tabularx`, `longtable` and `array`,
+  with or without a `table` float, detected by `\begin{…}` and its `\end{…}`
+  (also inside a group such as `{\small …}` or in math such as
+  `A = \left(\begin{array}…`), unless it's quoted in a cell of CSV or
+  tab-separated data. The column spec sets the
+  alignments (`l c r`, `p{…}`, `X`, `S`, `w{…}{…}`, `*{n}{…}`, `|`, `@{…}`);
+  `\multicolumn` and `\multirow` become merged cells (text written under a
+  `\multirow`, where it expects an empty cell, is kept and ends it); a
+  `tabular` or `minipage` nested in a cell stays in that cell; rules and `%`
+  comments are ignored; the usual escapes (`\&`, `\_`, `\textbackslash{}`, `~`, …) are
+  undone, and other commands are kept as text and listed in the info line. The
+  rows above the first `\midrule` (or above an `\hline` that only rules off
+  the header) are the header. `longtable`'s repeated head and "continued" foot
+  are left out.
+- **Guesses from the input** (whether there's a header row; a LaTeX table's
+  style, `siunitx`, float, caption and label, so the page's own LaTeX output
+  converts back unchanged) apply when a table arrives (pasted, opened, the
+  example) and, one by one, when what the input says changes: editing
+  `\caption{…}` in the input updates the caption (and when typing or editing
+  turns the input into LaTeX, only the options it states are taken).
+  Otherwise the checkbox and options are yours, also while an edit briefly
+  breaks the LaTeX or when you switch the format and back.
+- Up to 16,384 columns (as many as a spreadsheet) and 2 million cells, or 4
+  million once short rows are filled out; a merged cell spans at most 1,000
+  columns. Bigger tables get a message instead of a
+  conversion. A table too big for the browser's storage isn't saved, so a
+  reload starts empty rather than with an older table.
+- **Preview** of the parsed table (the first 200 rows and 200 columns; the
+  output has them all), merged cells included. Columns of numbers
+  are right-aligned automatically; the button above each column cycles
+  left / center / right.
 - **LaTeX.**
   - `booktabs` rules or a full `\hline` grid.
+  - Merged cells as `\multicolumn` and `\multirow` (the note lists the
+    `multirow` package), with `\cline` / `\cmidrule` instead of full rules
+    where a `\multirow` crosses them. Headings spanning columns are centered,
+    and a header of several rows gets booktabs-style `\cmidrule(lr)`s under
+    its group headings.
   - Special characters (`& % $ # _ { } ~ ^ \ < > |`) are escaped; switch this
     off when cells already contain LaTeX such as `$x^2$`.
   - *Align numbers on the decimal point* turns columns of plain numbers into
     `siunitx` `S` columns with a matching `table-format`, and braces the header
     cells.
-  - Optional `table` float with caption and label.
+  - Optional `table` float with caption and label (while escaping is on, the
+    label drops `\ { } % #`, which `\label` can't hold).
+  - A row starting with `[` or `*` gets an empty `{}` first, so LaTeX doesn't
+    read it as an argument of the `\\` or rule before it.
   - The note under the output lists the packages to load.
 - **Markdown** (GitHub style) with alignment colons and padded columns. Pipes
-  are escaped and line breaks become `<br>`. Markdown needs a header row, so an
+  are escaped and line breaks become `<br>` (text that reads as a `<br>` tag is
+  written `\<br>`, so it stays text). Markdown needs a header row, so an
   empty one is added if the table has none.
-- **HTML**: a `<table>` with `<thead>` and inline `text-align` for centered or
-  right-aligned columns.
-- **Copy** or **Download** (`table.tex`, `table.md`, `table.html`).
+- **HTML**: a `<table>` with `<thead>`, `colspan` / `rowspan` for merged cells
+  (the head grows to include every row its merged cells reach), and inline
+  `text-align` for centered or right-aligned columns.
+- **CSV** (RFC 4180: CRLF line ends; fields with a comma, quote or line break
+  quoted, quotes doubled), **TSV** (quoted the way Excel and Google Sheets
+  copy, so it pastes back cleanly) and **JSON** (with a header row, an array of
+  objects keyed by column name, empty names becoming `Column N` and repeats
+  `name (2)`; keys stay in column order even when they're numbers like `2024`;
+  without a header row, an array of arrays; values stay text, so `007` keeps
+  its zeros).
+- Markdown, CSV, TSV and JSON can't merge cells: a merged cell's text goes in
+  its top-left cell and the cells it covered are left empty (JSON keys join
+  header rows, e.g. `Group / A`). The note under the output says so.
+- **Copy** or **Download** (`table.tex`, `.md`, `.html`, `.csv`, `.tsv`,
+  `.json`); both use the generated text, so CSV keeps its CRLF line ends.
+  An output over a million characters shows only its beginning in the box,
+  which ends with a line saying where it was cut (laying out tens of megabytes
+  would freeze the page); Copy, Download, and selecting the whole box and
+  copying still give all of it.
+- The output tabs work with the arrow keys, and merged headings carry
+  `scope="col"` / `"colgroup"` in the preview and the HTML output.
 - **Remembers your work** (input and settings) in `localStorage` under
   `quick-tools:table`. There's no share link, since tables are often private.
 
