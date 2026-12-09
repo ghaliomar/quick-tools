@@ -66,13 +66,17 @@ page without retyping it.
   stop at the end of their `<thead>`/`<tbody>`, hidden rows are left out, and
   Excel's text spilling into empty cells isn't a merge). It's only used when
   the paste replaces the whole input in Auto-detect and the clipboard's plain
-  text holds the same cells (or, for web pages, the same text in the same
-  order); otherwise the text is used and the info line says why. Editing the
+  text holds exactly the same cells: the same grid, as spreadsheets write it,
+  or, as browsers write it, the same cells row by row with those covered by a
+  merge left out (a table's caption on the first line is set aside). Otherwise
+  the text is used and the info line says why. Editing the
   pasted text drops the merges (the info line says so until the next table
   arrives; paste again to get them back). They're kept across reloads.
 - **LaTeX input.** `tabular`, `tabular*`, `tabularx`, `longtable` and `array`,
-  with or without a `table` float, detected when `\begin{…}` starts a line (or
-  follows other commands on it) and has its `\end{…}`. The column spec sets the
+  with or without a `table` float, detected by `\begin{…}` and its `\end{…}`
+  (also inside a group such as `{\small …}` or in math such as
+  `A = \left(\begin{array}…`), unless it's quoted in a cell of CSV or
+  tab-separated data. The column spec sets the
   alignments (`l c r`, `p{…}`, `X`, `S`, `w{…}{…}`, `*{n}{…}`, `|`, `@{…}`);
   `\multicolumn` and `\multirow` become merged cells; a `tabular` or
   `minipage` nested in a cell stays in that cell; rules and `%` comments are
@@ -83,11 +87,18 @@ page without retyping it.
   are left out.
 - **Guesses from the input** (whether there's a header row; a LaTeX table's
   style, `siunitx`, float, caption and label, so the page's own LaTeX output
-  converts back unchanged) apply when a table arrives: pasted, opened, or the
-  input turning into LaTeX. After that the checkbox and options are yours.
-- Tables over 1,000 columns or 2 million cells get a message instead of a
-  conversion.
-- **Preview** of the parsed table, merged cells included. Columns of numbers
+  converts back unchanged) apply when a table arrives (pasted, opened, the
+  example) and, one by one, when what the input says changes: editing
+  `\caption{…}` in the input updates the caption. Otherwise the checkbox and
+  options are yours, also while an edit briefly breaks the LaTeX or when you
+  switch the format and back.
+- Up to 16,384 columns (as many as a spreadsheet) and 2 million cells, or 4
+  million once short rows are filled out; a merged cell or LaTeX column spec
+  spans at most 1,000 columns. Bigger tables get a message instead of a
+  conversion. A table too big for the browser's storage isn't saved, so a
+  reload starts empty rather than with an older table.
+- **Preview** of the parsed table (the first 200 rows and 200 columns; the
+  output has them all), merged cells included. Columns of numbers
   are right-aligned automatically; the button above each column cycles
   left / center / right.
 - **LaTeX.**
@@ -122,6 +133,9 @@ page without retyping it.
   header rows, e.g. `Group / A`). The note under the output says so.
 - **Copy** or **Download** (`table.tex`, `.md`, `.html`, `.csv`, `.tsv`,
   `.json`); both use the generated text, so CSV keeps its CRLF line ends.
+  An output over a million characters shows only its beginning in the box
+  (laying out tens of megabytes would freeze the page); Copy and Download
+  still give all of it.
 - The output tabs work with the arrow keys, and merged headings carry
   `scope="col"` / `"colgroup"` in the preview and the HTML output.
 - **Remembers your work** (input and settings) in `localStorage` under

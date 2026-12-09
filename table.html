@@ -323,7 +323,14 @@ var TableCore = (function () {
   // Order matters on ties: tab (what spreadsheets copy), then semicolon (European CSV,
   // where commas are decimal marks), then comma, then pipe.
   function detectDelimiter(text) {
-    var sample = text.length > 20000 ? text.slice(0, 20000) : text;
+    // A sample: the first 20,000 characters, or the first three lines if they're longer.
+    var end = text.length;
+    if (end > 20000) {
+      var nl = -1;
+      for (var k = 0; k < 3 && (nl = text.indexOf('\n', nl + 1)) >= 0; k++);
+      end = nl < 0 ? text.length : Math.max(20000, nl);
+    }
+    var sample = text.slice(0, end);
     var best = null;
     ['tab', 'semicolon', 'comma', 'pipe'].forEach(function (key) {
       if (sample.indexOf(DELIMS[key]) === -1) return;
@@ -358,9 +365,11 @@ var TableCore = (function () {
       res = { rows: parseDsv(text, DELIMS[format]), aligns: [] };
       if (format === 'pipe') stripOuterEmpty(res.rows);
     }
-    var width = 0;
-    res.rows.forEach(function (r) { if (r.length > width) width = r.length; });
-    if (width > MAX_COLS || width * res.rows.length > MAX_CELLS) throw tooBig(res.rows.length, width);
+    var width = 0, cells = 0;
+    res.rows.forEach(function (r) { if (r.length > width) width = r.length; cells += r.length; });
+    if (width > MAX_COLS) throw tooBig('cols', width);
+    if (cells > MAX_CELLS) throw tooBig('cells', cells);
+    if (width * res.rows.length > MAX_GRID) throw tooBig('grid', width * res.rows.length);
     var ragged = res.rows.some(function (r) { return r.length !== width; });
     res.rows = res.rows.map(function (r) {
       var out = r.map(function (c) { return c.replace(/\r\n?/g, '\n').trim(); });
@@ -432,16 +441,16 @@ var TableCore = (function () {
     for (r = 0; r < h; r++) {
       var c = 0;
       cellRows[r].forEach(function (cell) {
-        if ((cell.cs || 1) > MAX_COLS) throw tooBig(h, cell.cs);
+        if ((cell.cs || 1) > MAX_SPAN) throw tooBig('span', cell.cs);
         var cs = Math.max(1, cell.cs || 1);
         if (placeholders && occ[r][c]) { c += cs; return; }
         while (occ[r][c]) c++;
-        if (c + cs > MAX_COLS) throw tooBig(h, c + cs);
+        if (c + cs > MAX_COLS) throw tooBig('cols', c + cs);
         var rs = cell.rs == null ? 1 : cell.rs;
         if (rs < 0) { up.push({ r: r, c: c, rs: Math.min(-rs, r + 1), cs: cs, text: cell.text }); rs = 1; }
         else if (rs === 0) rs = end[r] - r + 1;   // HTML rowspan="0": to the end of its row group
         rs = Math.max(1, Math.min(rs, end[r] - r + 1));
-        if ((marks += rs * cs) > MAX_CELLS) throw tooBig(h, c + cs);
+        if ((marks += rs * cs) > MAX_CELLS) throw tooBig('cells', marks);
         for (var i = r; i < r + rs; i++) for (var j = c; j < c + cs; j++) { occ[i][j] = true; grid[i][j] = ''; }
         grid[r][c] = cell.text;
         if (rs > 1 || cs > 1) merges.push({ r: r, c: c, rs: rs, cs: cs });
@@ -459,15 +468,17 @@ var TableCore = (function () {
     });
     var w = 0;
     grid.forEach(function (row) { if (row.length > w) w = row.length; });
-    if (h * w > MAX_CELLS) throw tooBig(h, w);
-    var rows = grid.map(function (row) {
+    if (h * w > MAX_GRID) throw tooBig('grid', h * w);
+    var short = [];   // rows with slots no cell reaches, filled with empty cells
+    var rows = grid.map(function (row, i) {
       var out = [];
-      for (var j = 0; j < w; j++) out.push(row[j] == null ? '' : row[j]);
+      for (var j = 0; j < w; j++) { if (row[j] == null) short[i] = true; out.push(row[j] == null ? '' : row[j]); }
       return out;
     });
     if (opts.hidden && opts.hidden.some(Boolean)) {
-      var newIndex = [], kept = [];
-      rows.forEach(function (row, i) { if (!opts.hidden[i]) { newIndex[i] = kept.length; kept.push(row); } });
+      var newIndex = [], kept = [], keptShort = [];
+      rows.forEach(function (row, i) { if (!opts.hidden[i]) { newIndex[i] = kept.length; kept.push(row); keptShort.push(!!short[i]); } });
+      short = keptShort;
       merges = merges.filter(function (m) { return !opts.hidden[m.r]; }).map(function (m) {
         var rs = 0;
         for (var i = m.r; i < m.r + m.rs; i++) if (!opts.hidden[i]) rs++;
@@ -475,13 +486,19 @@ var TableCore = (function () {
       });
       rows = kept;
     }
-    return { rows: rows, merges: cleanMerges(merges, rows.length, w) };
+    return { rows: rows, merges: cleanMerges(merges, rows.length, w), ragged: short.some(Boolean) };
   }
 
-  var MAX_CELLS = 2000000;
-  function tooBig(h, w) {
-    var e = new Error('This table is too big to convert here (' + h + ' rows, ' + w + ' columns or more). The limit is ' +
-      MAX_COLS + ' columns and 2 million cells.');
+  // Limits: a merged cell (or a LaTeX column spec) spans at most MAX_SPAN columns; a table has
+  // at most MAX_COLS columns (as many as a spreadsheet) and MAX_CELLS cells, and filling out
+  // its short rows mustn't take it past MAX_GRID cells.
+  var MAX_SPAN = 1000, MAX_COLS = 16384, MAX_CELLS = 2000000, MAX_GRID = 4000000;
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function tooBig(kind, n) {
+    var e = new Error(kind === 'span' ? 'A merged cell spans ' + num(n) + ' columns; the most this page handles is ' + num(MAX_SPAN) + '.'
+      : kind === 'cols' ? 'This table has ' + num(n) + ' columns or more; the most this page handles is ' + num(MAX_COLS) + ', as many as a spreadsheet.'
+      : kind === 'grid' ? 'With its short rows filled out, this table would have ' + num(n) + ' cells; the most this page converts is ' + num(MAX_GRID) + '.'
+      : 'This table has more than ' + num(MAX_CELLS) + ' cells, the most this page converts.');
     e.userMessage = true;
     return e;
   }
@@ -492,20 +509,61 @@ var TableCore = (function () {
     opts = opts || {};
     var g = layoutCells(cellRows, false, opts);
     return { rows: g.rows, merges: g.merges, aligns: [], header: header == null ? null : header,
-             headCount: opts.headCount || 0, format: 'html', ragged: false };
+             headCount: opts.headCount || 0, format: 'html', ragged: g.ragged };
   }
 
   // ---------- LaTeX input ----------
 
   var LATEX_ENV = /\\begin\s*\{(tabular\*?|tabularx|longtable\*?|array)\}/;
-  // A LaTeX table: \begin{tabular} (or tabular*, tabularx, longtable, array) on a line that
-  // starts with a command (after spaces, $ or \[), so `\begin{table}\centering\begin{tabular}`
-  // on one line counts; and its \end. A snippet quoted in a CSV cell or a Markdown table isn't one.
-  var LATEX_START = /(^|\n)[ \t]*(?:\$\$?|\\\[)?[ \t]*(?:\\[^\n]*?)?\\begin\s*\{(tabular\*?|tabularx|longtable\*?|array)\}/;
+  // A LaTeX table: \begin{tabular} (or tabular*, tabularx, longtable, array) with its \end.
+  // Text before it on its line may be LaTeX (`{\small`, `\begin{table}\centering`, math such as
+  // `A = \left(`), but not a cell of a delimited table: after text, a tab, or a comma or
+  // semicolon outside braces, before it means it's quoted in a TSV/CSV cell, as does a
+  // delimiter right after its \end. Nor is a snippet in a table whose other lines are mostly
+  // delimited data (a cheat sheet). Markdown is checked first.
+  var LATEX_BEGIN = /\\begin\s*\{(tabular\*?|tabularx|longtable\*?|array)\}/g;
+  // Are most of these lines (and at least `min`) fields split by the same number of tabs,
+  // commas or semicolons? LaTeX table rows (with & or ending in \\) don't count as such
+  // lines, nor, for commas and semicolons, do commands and comments or separators in {…}, […].
+  function mostlyDelimited(lines, min) {
+    return ['\t', ',', ';'].some(function (d) {
+      var counts = {}, best = 0;
+      lines.forEach(function (l) {
+        var t = l.replace(/^\s+/, '');
+        if (/&|\\\\\s*$/.test(t)) return;
+        if (d !== '\t') {
+          if (/^[\\%]/.test(t)) return;
+          t = t.replace(/\{[^{}]*\}|\[[^\[\]]*\]/g, '');
+        }
+        var n = t.split(d).length - 1;
+        if (n && (counts[n] = (counts[n] || 0) + 1) > best) best = counts[n];
+      });
+      return best >= Math.max(2, min) && best * 2 >= lines.length;
+    });
+  }
   function looksLikeLatex(text) {
-    var m = LATEX_START.exec(text);
-    if (!m) return false;
-    return new RegExp('\\\\end\\s*\\{' + m[2].replace('*', '\\*') + '\\}').test(text.slice(m.index));
+    var m, tries = 0;
+    LATEX_BEGIN.lastIndex = 0;
+    while ((m = LATEX_BEGIN.exec(text)) && tries++ < 20) {   // each try reads the whole text
+      var lineStart = text.lastIndexOf('\n', m.index) + 1, prefix = text.slice(lineStart, m.index);
+      prefix = prefix.replace(/^\s+/, '');   // indentation, tabs included, is fine
+      if (/\t/.test(prefix) || /[,;]/.test(prefix.replace(/\{[^{}]*\}/g, ''))) continue;
+      var endRe = new RegExp('\\\\end\\s*\\{' + m[1].replace('*', '\\*') + '\\}', 'g');
+      endRe.lastIndex = m.index;
+      var e = endRe.exec(text);
+      if (!e) continue;
+      var lineEnd = text.indexOf('\n', e.index);
+      if (lineEnd < 0) lineEnd = text.length;
+      // A delimiter (or closing quote) right after it: the end of a quoted TSV/CSV cell.
+      var suffix = text.slice(e.index + e[0].length, lineEnd);
+      if (/^"?[ \t]*[\t,;]/.test(suffix) || (/"$/.test(prefix) && /^"/.test(suffix))) continue;
+      // Delimited lines around it outnumbering the LaTeX's own lines: it's data quoting LaTeX.
+      var notBlank = function (l) { return l.trim(); };
+      var outside = (text.slice(0, lineStart) + '\n' + text.slice(lineEnd)).split('\n').filter(notBlank);
+      if (mostlyDelimited(outside, text.slice(lineStart, lineEnd).split('\n').filter(notBlank).length)) continue;
+      return true;
+    }
+    return false;
   }
 
   // A balanced {…} group at i (after optional spaces): { text, end }, or null.
@@ -546,22 +604,20 @@ var TableCore = (function () {
     return out;
   }
 
-  var MAX_COLS = 1000;
-
   // Column alignments from a column spec such as `|l|*{3}{r}|p{4cm}S[table-format=2.1]@{}`.
-  // At most MAX_COLS columns, however large a *{n}{…} is.
+  // At most MAX_SPAN columns, however large a *{n}{…} is.
   function specAligns(spec, depth) {
     var out = [], i = 0;
     depth = depth || 0;
-    while (i < spec.length && out.length <= MAX_COLS) {
+    while (i < spec.length && out.length <= MAX_SPAN) {
       var ch = spec[i], g;
       if (ch === '@' || ch === '!' || ch === '>' || ch === '<') { g = group(spec, i + 1); i = g ? g.end : i + 1; continue; }
       if (ch === '*') {
         var n = group(spec, i + 1), body = n && group(spec, n.end);
         if (body) {
           var inner = depth < 8 ? specAligns(body.text, depth + 1) : [];
-          var times = Math.min(parseInt(n.text, 10) || 0, MAX_COLS);
-          for (var t = 0; t < times && inner.length && out.length <= MAX_COLS; t++) out = out.concat(inner);
+          var times = Math.min(parseInt(n.text, 10) || 0, MAX_SPAN);
+          for (var t = 0; t < times && inner.length && out.length <= MAX_SPAN; t++) out = out.concat(inner);
           i = body.end;
         } else i++;
         continue;
@@ -586,7 +642,7 @@ var TableCore = (function () {
       }
       i++;
     }
-    return out.slice(0, MAX_COLS + 1);
+    return out.slice(0, MAX_SPAN + 1);
   }
 
   // Split at top-level `sep` (a function telling how long a separator is at i, or 0): not
@@ -1078,10 +1134,11 @@ var TableCore = (function () {
 
   // Object keys from the header row: empty ones become "Column N", repeats get " (2)", " (3)", ….
   function jsonKeys(head) {
-    var used = Object.create(null);
+    var used = Object.create(null), next = Object.create(null);   // next: the suffix to try for a name
     return head.map(function (h, i) {
-      var base = h.replace(/\s+/g, ' ').trim() || 'Column ' + (i + 1), key = base, n = 2;
+      var base = h.replace(/\s+/g, ' ').trim() || 'Column ' + (i + 1), key = base, n = next[base] || 2;
       while (used[key]) key = base + ' (' + (n++) + ')';
+      if (key !== base) next[base] = n;
       used[key] = true;
       return key;
     });
@@ -1104,13 +1161,13 @@ var TableCore = (function () {
       }
       names.push(parts.join(' / '));
     }
-    var keys = jsonKeys(names);
+    var keys = jsonKeys(names).map(function (k) { return '    ' + JSON.stringify(k) + ': '; });
     // Written by hand: a JavaScript object would put keys such as "2024" first, out of column
     // order (and "__proto__" needs care too).
     var body = model.rows.slice(hr);
     if (!body.length) return '[]\n';
     return '[\n' + body.map(function (r) {
-      return '  {\n' + keys.map(function (k, i) { return '    ' + JSON.stringify(k) + ': ' + JSON.stringify(r[i]); }).join(',\n') + '\n  }';
+      return '  {\n' + keys.map(function (k, i) { return k + JSON.stringify(r[i]); }).join(',\n') + '\n  }';
     }).join(',\n') + '\n]\n';
   }
 
@@ -1134,7 +1191,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
   if (typeof document === 'undefined') return;
 
   var STORE_KEY = 'quick-tools:table';
-  var PREVIEW_ROWS = 200;
+  var PREVIEW_ROWS = 200, PREVIEW_COLS = 200;
   var EXT = { latex: 'tex', md: 'md', html: 'html', csv: 'csv', tsv: 'tsv', json: 'json' };
   var TYPE = { latex: 'application/x-tex', md: 'text/markdown', html: 'text/html', csv: 'text/csv',
                tsv: 'text/tab-separated-values', json: 'application/json' };
@@ -1158,16 +1215,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
   var signature = '';     // column count + first row, to tell when a different table was pasted
   var model = { rows: [], aligns: [], header: true, override: override, merges: [] };
   var outputText = '';    // the output as generated (the box shows CSV's CRLF line ends as LF)
+  // The box shows at most this much: tens of megabytes of text take the browser many seconds
+  // to lay out, while Copy and Download handle them at once.
+  var OUT_SHOW = 1000000;
   // A table pasted from a spreadsheet or web page, read from the clipboard's HTML so merged
   // cells survive. Used while the text box still holds exactly what that paste put there.
   var rich = null;          // { text, rows, merges, header, headCount }
-  var pendingRich = null;   // read in the paste event, taken up by the input event that follows
   var richDropped = false;  // the pasted table's merged cells were dropped because its text was edited
   var pasteNote = '';       // why a paste's merged cells weren't used
-  // Guesses from the input (header row, LaTeX options) apply when a table arrives: pasted,
-  // opened, the example, a format change, or the input turning into another format. After
-  // that the controls are the user's.
-  var arrived = false, toAuto = false, lastFormat = null, restoring = true;
+  // Guesses from the input (header row, LaTeX options) apply when a table arrives (pasted,
+  // opened, the example) or when what the input says changes. Each guess is remembered by
+  // what it would set, so editing that briefly breaks a LaTeX table, or switching the format
+  // away and back, doesn't apply it again over the user's choices.
+  var arrived = false, restoring = true, lastHeaderGuess = null, lastOptionGuess = null;
 
   var toastTimer = null;
   function toast(text) {
@@ -1192,8 +1252,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
     catch (e) {
-      // Over the storage quota: keep at least the text and settings.
-      try { data.rich = null; localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e2) {}
+      // Over the storage quota: keep at least the text and settings, or else the settings
+      // alone, so a reload never brings back an older table.
+      data.rich = null;
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+      catch (e2) {
+        data.text = ''; data.signature = '';
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e3) { try { localStorage.removeItem(STORE_KEY); } catch (e4) {} }
+      }
     }
   }
 
@@ -1265,28 +1331,40 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
       span.textContent = err && err.userMessage ? err.message : 'Couldn’t read this table (' + (err && err.message || err) + ').';
       info.appendChild(span);
       renderPreview(); renderOutput(); save();
-      arrived = toAuto = false; restoring = false;
+      arrived = false; restoring = false;
       return;
     }
-    var fresh = arrived || toAuto || (!restoring && res.format !== lastFormat);
     var sig = res.rows.length ? res.rows[0].length + '\u0000' + res.rows[0].join('\u0000') : '';
     if (sig !== signature) { override = []; signature = sig; }
-    // Header: Markdown always has one (in Auto-detect); LaTeX and pasted HTML say so too, but
-    // only for a table that just arrived; afterwards the checkbox wins.
+    // Header: Markdown always has one (in Auto-detect). LaTeX and pasted HTML say so too; that
+    // guess applies when the table arrives or the guess itself changes, and the checkbox wins
+    // otherwise. On a reload the stored settings win.
     if (res.format === 'md' && modeSel.value === 'auto' && res.header != null) headerBox.checked = res.header;
-    else if (fresh && (res.format === 'latex' || res.format === 'html') && res.header != null) headerBox.checked = res.header;
-    // A LaTeX table that just arrived sets the options it was written with, so the page's own
-    // output converts back unchanged.
-    var tookOptions = false;
-    if (res.format === 'latex' && res.rows.length && (arrived || (!restoring && lastFormat !== 'latex'))) {
-      if (res.style) texStyle.value = res.style;
-      texSi.checked = !!res.siunitx;
-      texFloat.checked = !!res.float;
-      texCaption.value = res.caption || '';
-      texLabel.value = res.label || '';
-      tookOptions = true;
+    else if ((res.format === 'latex' || res.format === 'html') && res.header != null) {
+      var hg = res.format + ':' + res.header;
+      if (!restoring && (arrived || hg !== lastHeaderGuess)) headerBox.checked = res.header;
+      lastHeaderGuess = hg;
     }
-    arrived = toAuto = false; restoring = false; lastFormat = res.format;
+    // A LaTeX table sets the options it was written with, so the page's own output converts
+    // back unchanged: each one when the table arrives, or when what the input says about it
+    // changes (editing \caption{…} there updates the caption, not the style).
+    var tookOptions = false, took = [], whole = arrived;
+    if (res.format === 'latex' && res.rows.length) {
+      var guess = { style: res.style || null, si: !!res.siunitx, float: !!res.float, caption: res.caption || '', label: res.label || '' };
+      var last = lastOptionGuess || {};
+      var take = function (k, name) {
+        if (restoring || !(arrived || guess[k] !== last[k])) return false;
+        took.push(name); tookOptions = true;
+        return true;
+      };
+      if (guess.style && take('style', 'style')) texStyle.value = guess.style;
+      if (take('si', 'siunitx')) texSi.checked = guess.si;
+      if (take('float', 'table float')) texFloat.checked = guess.float;
+      if (take('caption', 'caption')) texCaption.value = guess.caption;
+      if (take('label', 'label')) texLabel.value = guess.label;
+      lastOptionGuess = guess;
+    }
+    arrived = false; restoring = false;
     model = {
       rows: res.rows, aligns: res.aligns, header: headerBox.checked,
       headCount: res.headCount || 0, override: override, merges: res.merges || []
@@ -1305,7 +1383,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
         addInfo('Other LaTeX commands were kept as text: ' + res.macros.slice(0, 4).map(function (m) { return '\\' + m; }).join(', ') +
           (res.macros.length > 4 ? ', …' : '') + ' (the LaTeX output escapes them while “Escape special characters” is on).');
       }
-      if (tookOptions) addInfo('LaTeX options' + (res.float ? ', caption and label' : '') + ' set from the input.');
+      if (tookOptions) addInfo(whole ? 'LaTeX options' + (res.float ? ', caption and label' : '') + ' set from the input.'
+        : 'LaTeX ' + took.join(', ') + ' set from the input.');
       if (w === 1 && h > 1 && modeSel.value === 'auto') addInfo('Only one column found. Pick the format by hand if that’s wrong.');
     }
     else if (src.value.trim() && res.format === 'latex') info.textContent = 'No LaTeX table found: it needs \\begin{tabular} (or tabular*, tabularx, longtable, array) and its \\end.';
@@ -1333,8 +1412,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
       preview.appendChild(p);
       return;
     }
-    var al = TableCore.aligns(model);
-    var siCols = tab === 'latex' && texSi.checked ? al.map(function (_, c) { return TableCore.siFormat(model, c); }) : [];
+    var al = TableCore.aligns(model), cols = Math.min(al.length, PREVIEW_COLS);
+    var siCols = tab === 'latex' && texSi.checked ? al.slice(0, cols).map(function (_, c) { return TableCore.siFormat(model, c); }) : [];
     var table = document.createElement('table');
     var thead = document.createElement('thead');
     // The alignment buttons sit in a presentational row, so screen readers don't take them
@@ -1342,7 +1421,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
     var ar = document.createElement('tr');
     ar.className = 'alignrow';
     ar.setAttribute('role', 'presentation');
-    al.forEach(function (a, c) {
+    al.slice(0, cols).forEach(function (a, c) {
       var td = document.createElement('td');
       td.setAttribute('role', 'presentation');
       td.style.textAlign = a === 'r' ? 'right' : a === 'c' ? 'center' : 'left';
@@ -1367,7 +1446,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
       var isHead = i < hr;
       var tr = document.createElement('tr');
       if (isHead) tr.className = 'hdr';
-      r.forEach(function (s, c) {
+      r.slice(0, cols).forEach(function (s, c) {
         var e = sg[i][c];
         if (e && e.cov) return;
         var cell = document.createElement(isHead ? 'th' : 'td');
@@ -1377,7 +1456,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
         if (c === 0) cell.className = 'c0';
         if (isHead) cell.scope = e && e.a && e.a.cs > 1 ? 'colgroup' : 'col';
         if (e && e.a) {
-          if (e.a.cs > 1) cell.colSpan = e.a.cs;
+          if (e.a.cs > 1) cell.colSpan = Math.min(e.a.cs, cols - c);
           if (e.a.rs > 1) cell.rowSpan = Math.min(e.a.rs, shown.length - i);
           cell.classList.add('merged');
         }
@@ -1388,11 +1467,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
     table.appendChild(thead);
     table.appendChild(tbody);
     preview.appendChild(table);
-    var hidden = model.rows.length - shown.length;
-    if (hidden > 0) {
+    var hidden = model.rows.length - shown.length, hiddenCols = al.length - cols;
+    if (hidden > 0 || hiddenCols > 0) {
       var more = document.createElement('div');
       more.className = 'more';
-      more.textContent = hidden + ' more rows not shown in the preview. The output includes every row.';
+      more.textContent = (hidden > 0 ? hidden + ' more rows' : '') + (hidden > 0 && hiddenCols > 0 ? ' and ' : '') +
+        (hiddenCols > 0 ? hiddenCols + ' more columns' : '') + ' not shown in the preview. The output includes ' +
+        (hidden > 0 && hiddenCols > 0 ? 'all of them.' : hidden > 0 ? 'every row.' : 'every column.');
       preview.appendChild(more);
     }
   }
@@ -1440,14 +1521,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
       outNote.textContent = notes.join(' ');
     }
     outputText = text;
-    out.value = text;
+    if (text.length > OUT_SHOW) {
+      var cut = text.lastIndexOf('\n', OUT_SHOW);
+      out.value = text.slice(0, cut > 0 ? cut + 1 : OUT_SHOW);
+      outNote.textContent = (outNote.textContent ? outNote.textContent + ' ' : '') + 'The output is ' +
+        (text.length / 1e6).toFixed(1) + ' million characters, so the box shows only its beginning; Copy and Download give all of it.';
+    } else out.value = text;
     fitOutput();
   }
 
   // Grow the output box to show the whole result, up to most of the screen.
   function fitOutput() {
-    out.style.height = 'auto';
     var max = Math.max(240, Math.round(window.innerHeight * 0.75));
+    // Hundreds of lines are surely taller than that, and measuring a long text takes a while.
+    for (var lines = 0, i = -1; lines < 300 && (i = out.value.indexOf('\n', i + 1)) >= 0; lines++);
+    if (lines >= 300) { out.style.height = max + 'px'; return; }
+    out.style.height = 'auto';
     out.style.height = Math.min(out.scrollHeight + 2, max) + 'px';
   }
 
@@ -1458,6 +1547,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
     if (!outputText) { toast('Nothing to copy'); return; }
     var done = function () { toast('Copied'); };
     var fallback = function () {
+      if (out.value !== outputText.replace(/\r\n/g, '\n')) { toast('Clipboard unavailable: use Download'); return; }   // the box holds only part
       out.focus(); out.select();
       try { document.execCommand('copy'); done(); } catch (e) { toast('Clipboard unavailable'); }
     };
@@ -1478,7 +1568,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
   }
 
   // A new table replaces the input: earlier paste state goes, and guesses from it apply.
-  function newTable() { rich = null; pendingRich = null; richDropped = false; pasteNote = ''; arrived = true; }
+  function newTable() { rich = null; richDropped = false; pasteNote = ''; arrived = true; }
 
   function openFile(f) {
     if (!f) return;
@@ -1556,61 +1646,109 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
     });
     if (!rows.length || firstVisible === null) return null;
     var header = headCount > 0 || (firstVisible.cells.length > 0 && firstVisible.cells.every(function (c) { return c.th; })) || null;
-    return { rows: rows, header: header, opts: { groups: groups, hidden: hidden, headCount: headCount } };
+    var caption = table.caption && !isHidden(table.caption) ? cellText(table.caption) : '';
+    return { rows: rows, header: header, caption: caption, opts: { groups: groups, hidden: hidden, headCount: headCount } };
   }
 
-  // Does the clipboard's plain text hold the same table as its HTML? First cell by cell; if the
-  // shapes differ (web pages leave out cells covered by a rowspan and break lines inside cells),
-  // then the same characters in the same order, ignoring spaces, line breaks and quotes.
-  function sameContent(grid, plain) {
-    var norm = function (s) { return s.replace(/[\s "]+/g, ''); };
-    var p;
-    try { p = TableCore.parse(plain, 'auto'); } catch (e) { return false; }
-    if (p.rows.length === grid.rows.length && p.rows.length && p.rows[0].length === grid.rows[0].length &&
+  // Does the clipboard's plain text hold the same table as its HTML? A page can put different
+  // data in each, and hidden rows or other quirks can leave the HTML's layout disagreeing with
+  // the text, so the HTML is used only if one of two strict checks passes:
+  //  - spreadsheet style (Excel, Sheets, LibreOffice write covered cells as empty fields): the
+  //    text has the grid's shape and every cell is equal;
+  //  - web-page style, as browsers write a table: cells covered by a merge are left out, lines
+  //    inside a cell (<br>, paragraphs, lists) become line breaks, empty cells at the start of a
+  //    row vanish, and other empty cells leave their tab. Then the text's non-empty pieces must
+  //    be the cells' non-empty lines, in order; lines of one cell apart by line breaks only;
+  //    cells of a row by exactly one tab per cell crossed (or by a line break, which browsers
+  //    write after block content); each row on a new line; nothing left over. And the HTML
+  //    must lay out as a full rectangle: a rowspan stretched over a row the page hid pushes a
+  //    later row's cells one column out, which the text alone can't show.
+  // A <caption>, which browsers put on the text's first line, is set aside first.
+  function sameContent(grid, plain, caption) {
+    var norm = function (s) { return s.replace(/[\s ]+/g, ' ').trim(); };
+    plain = plain.replace(/\r\n?/g, '\n');
+    if (caption) {
+      var capLines = caption.split('\n').length, lines = plain.split('\n');
+      if (norm(lines.slice(0, capLines).join(' ')) === norm(caption)) plain = lines.slice(capLines).join('\n');
+    }
+    var h = grid.rows.length, w = h ? grid.rows[0].length : 0;
+    if (!h) return false;
+    var p = null;
+    try { p = TableCore.parse(plain, 'tab'); } catch (e) { p = null; }
+    if (p && p.rows.length === h && p.rows[0].length === w &&
         p.rows.every(function (r, i) { return r.every(function (c, j) { return norm(c) === norm(grid.rows[i][j]); }); })) return true;
-    return norm(grid.rows.map(function (r) { return r.join(''); }).join('')) === norm(plain);
+
+    if (grid.ragged) return false;
+    // The text's non-empty pieces, each with the tabs and line breaks before it.
+    var pieces = [], tabs = 0, breaks = 0;
+    plain.split(/(\t|\n)/).forEach(function (t) {
+      if (t === '\t') tabs++;
+      else if (t === '\n') breaks++;
+      else if (norm(t)) { pieces.push({ text: norm(t), tabs: tabs, breaks: breaks }); tabs = breaks = 0; }
+    });
+    // The grid's, the same way: each with its row and which of the row's visible cells it's in.
+    var want = [], sg = TableCore.spanGrid({ rows: grid.rows, merges: grid.merges });
+    for (var r = 0; r < h; r++) {
+      for (var c = 0, k = 0; c < w; c++) {
+        if (sg[r][c] && sg[r][c].cov) continue;
+        grid.rows[r][c].split('\n').forEach(function (line) { if (norm(line)) want.push({ text: norm(line), r: r, k: k }); });
+        k++;
+      }
+    }
+    if (pieces.length !== want.length) return false;
+    for (var i = 0; i < want.length; i++) {
+      var a = pieces[i], b = want[i], prev = want[i - 1];
+      if (a.text !== b.text) return false;
+      if (!prev) continue;
+      if (prev.r !== b.r) { if (!a.breaks) return false; }                  // a new row
+      else if (prev.k === b.k) { if (!a.breaks || a.tabs) return false; }   // the same cell
+      else if (!a.breaks && a.tabs !== b.k - prev.k) return false;          // later cells of the row
+    }
+    return true;
   }
 
-  var pasting = false;   // the next input event comes from this paste
+  // A paste is handled in two steps: the paste event decides what it means (a new table?
+  // merged cells to keep? a hint?), and the input event that follows, if the paste changed the
+  // text at all, puts that into effect.
+  var pasting = null;
   src.addEventListener('paste', function (e) {
-    pendingRich = null;
-    pasting = true;
     var cd = e.clipboardData;
+    var pz = pasting = { whole: src.value === '' || (src.selectionStart === 0 && src.selectionEnd === src.value.length), note: '', rich: null };
+    setTimeout(function () { if (pasting === pz) pasting = null; }, 0);   // nothing was inserted
     if (!cd) return;
-    var whole = src.value === '' || (src.selectionStart === 0 && src.selectionEnd === src.value.length);
-    if (whole) newTable();
     var plain = cd.getData('text/plain'), parsed = htmlTableCells(cd.getData('text/html')), grid = null;
     if (parsed) {
       try { grid = TableCore.fromCells(parsed.rows, parsed.header, parsed.opts); }
-      catch (err) { grid = null; if (err && err.userMessage) pasteNote = 'The clipboard’s HTML table wasn’t used. ' + err.message; }
+      catch (err) { grid = null; if (err && err.userMessage) pz.note = 'The clipboard’s HTML table wasn’t used. ' + err.message; }
     }
     if (!grid) return;
     if (!plain) {
       // HTML only: paste the table's text, tab-separated.
       e.preventDefault();
-      var tsv = TableCore.toTsv({ rows: grid.rows, merges: [] }).replace(/\n$/, '');
-      if (grid.merges.length && whole && modeSel.value === 'auto') pendingRich = grid;
-      src.setRangeText(tsv, src.selectionStart, src.selectionEnd, 'end');
+      if (grid.merges.length && pz.whole && modeSel.value === 'auto') pz.rich = grid;
+      src.setRangeText(TableCore.toTsv({ rows: grid.rows, merges: [] }).replace(/\n$/, ''), src.selectionStart, src.selectionEnd, 'end');
       src.dispatchEvent(new Event('input'));
       return;
     }
     if (!grid.merges.length) return;   // nothing the plain text doesn't already have
-    if (!whole) { pasteNote = 'The pasted table had merged cells; to keep them, select all and paste so it replaces the whole input.'; return; }
-    if (modeSel.value !== 'auto') { pasteNote = 'Merged cells are only read in Auto-detect: choose Auto-detect, select all and paste again.'; return; }
-    if (!sameContent(grid, plain)) { pasteNote = 'The clipboard’s table and its text didn’t match, so the merged cells weren’t used.'; return; }
-    pendingRich = grid;
+    if (!pz.whole) pz.note = 'The pasted table had merged cells; to keep them, select all and paste so it replaces the whole input.';
+    else if (modeSel.value !== 'auto') pz.note = 'Merged cells are only read in Auto-detect: choose Auto-detect, select all and paste again.';
+    else if (!sameContent(grid, plain, parsed.caption)) pz.note = 'The clipboard’s table and its text didn’t match, so the merged cells weren’t used.';
+    else pz.rich = grid;
   });
 
   var timer = null;
   src.addEventListener('input', function () {
-    if (!pasting) pasteNote = '';   // a hint about a paste goes once the text is edited
-    pasting = false;
-    if (pendingRich) {
-      rich = { text: src.value, rows: pendingRich.rows, merges: pendingRich.merges, header: pendingRich.header,
-               headCount: pendingRich.headCount || 0 };
-      pendingRich = null;
-      richDropped = false;
-    }
+    var pz = pasting;
+    pasting = null;
+    if (pz) {
+      if (pz.whole) newTable();
+      if (pz.note) pasteNote = pz.note;
+      if (pz.rich) {
+        rich = { text: src.value, rows: pz.rich.rows, merges: pz.rich.merges, header: pz.rich.header, headCount: pz.rich.headCount || 0 };
+        richDropped = false;
+      }
+    } else pasteNote = '';   // a hint about a paste goes once the text is edited
     clearTimeout(timer);
     timer = setTimeout(update, src.value.length > 200000 ? 300 : 80);
   });
@@ -1623,8 +1761,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
       src.dispatchEvent(new Event('input'));
     }
   });
-  // Switching to Auto-detect lets the input say again whether it has a header row.
-  modeSel.addEventListener('change', function () { toAuto = modeSel.value === 'auto'; pasteNote = ''; update(); });
+  modeSel.addEventListener('change', function () { pasteNote = ''; update(); });
   headerBox.addEventListener('change', update);
   [texStyle, texEscape, texSi, texFloat].forEach(function (el) {
     el.addEventListener('change', function () { renderPreview(); renderOutput(); save(); });
