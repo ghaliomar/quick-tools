@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table Converter</title>
+<meta name="description" content="Paste a table from a spreadsheet and get LaTeX, Markdown or HTML.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233a5fcd'/%3E%3Cpath d='M6 8h20M6 14h20M6 19h20M6 24h20M13 8v16M20 8v16' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M6 8h20' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #222;
+    --muted: #777;
+    --line: #ddd;
+    --accent: #3a5fcd;
+    --bg: #fafafa;
+    --panel: #ffffff;
+    --head: #f1f3f8;
+    --warn: #a15c00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e6e6e6;
+      --muted: #999;
+      --line: #3a3a3a;
+      --accent: #7b9cff;
+      --bg: #1b1b1d;
+      --panel: #242427;
+      --head: #2c2e36;
+      --warn: #f0b35a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 40px; }
+  .apphead { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
+  .tagline { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .panel.input:focus-within { border-color: var(--accent); }
+  .panel.input.drag { border-color: var(--accent); border-style: dashed; }
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 150px;
+    resize: vertical;
+    padding: 14px;
+    border: 0;
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+    color: inherit;
+    font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    tab-size: 8;
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+  }
+  textarea:focus { outline: none; }
+  textarea[readonly] { border-radius: 0; min-height: 200px; }
+
+  .bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 10px;
+    border-top: 1px solid var(--line);
+    font-size: 0.85rem;
+  }
+  .bar.top { border-top: 0; border-bottom: 1px solid var(--line); }
+  .bar label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+  .bar select, .bar button, .bar input[type=text] {
+    font: inherit;
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .bar select, .bar button { cursor: pointer; }
+  .bar input[type=text] { width: 12em; cursor: text; }
+  .bar button:hover, .bar select:hover, .bar input[type=text]:focus { border-color: var(--accent); outline: none; }
+  .bar .spacer { flex: 1; }
+  .info { color: var(--muted); }
+  .info .warn { color: var(--warn); }
+
+  .tabs { display: flex; gap: 4px; }
+  .tabs button {
+    font: inherit; font-size: 0.9rem;
+    padding: 5px 12px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-selected=true] { border-color: var(--line); background: var(--bg); color: var(--ink); font-weight: 600; }
+
+  .preview { overflow: auto; max-height: 420px; padding: 0; }
+  .preview .empty { color: var(--muted); font-size: 0.9rem; padding: 18px 14px; margin: 0; }
+  .preview table { border-collapse: collapse; font-size: 0.88rem; min-width: 100%; }
+  .preview th, .preview td {
+    border-bottom: 1px solid var(--line);
+    padding: 5px 10px;
+    white-space: pre-wrap;
+    vertical-align: top;
+    max-width: 320px;
+  }
+  .preview th + th, .preview td + td { border-left: 1px solid var(--line); }
+  .preview thead tr.hdr th { background: var(--head); font-weight: 600; }
+  .preview .alignrow th { padding: 3px 6px; background: var(--panel); position: sticky; top: 0; z-index: 1; }
+  .alignbtn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 6px;
+    border: 1px solid var(--line); border-radius: 4px;
+    background: var(--bg); color: var(--muted);
+    font: 0.72rem system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .alignbtn:hover { border-color: var(--accent); color: var(--ink); }
+  .alignbtn svg { width: 14px; height: 14px; }
+  .alignbtn.si { color: var(--accent); }
+  .more { color: var(--muted); font-size: 0.8rem; padding: 8px 10px; }
+
+  .note { margin: 8px 2px 0; min-height: 1.3em; font-size: 0.82rem; color: var(--muted); }
+  .note code { font: 0.8rem ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    padding: 8px 14px; border-radius: 6px;
+    background: var(--ink); color: var(--bg);
+    font-size: 0.85rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+  .foot { margin-top: 28px; color: var(--muted); font-size: 0.75rem; text-align: center; }
+  .foot a { color: inherit; }
+  @media (max-width: 520px) { .bar input[type=text] { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="apphead">
+    <h1>Table Converter</h1>
+  </div>
+  <p class="tagline">Paste cells from Excel, Google Sheets or Numbers, or a CSV or Markdown table, and get LaTeX, Markdown or HTML. Everything happens in this page; nothing is uploaded.</p>
+
+  <div class="panel input" id="inputPanel">
+    <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Table input"
+      placeholder="Paste cells from a spreadsheet, or a CSV or Markdown table. You can also drop a .csv, .tsv or .md file here."></textarea>
+    <div class="bar">
+      <label>Format
+        <select id="mode">
+          <option value="auto">Auto-detect</option>
+          <option value="tab">Tab-separated</option>
+          <option value="comma">Comma-separated</option>
+          <option value="semicolon">Semicolon-separated</option>
+          <option value="pipe">Pipe-separated</option>
+          <option value="md">Markdown table</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="header" checked> First row is a header</label>
+      <span class="spacer"></span>
+      <button type="button" id="openBtn" title="Open a .csv, .tsv, .txt or .md file">Open file</button>
+      <button type="button" id="exampleBtn" title="Replace the input with an example table">Example</button>
+      <button type="button" id="clearBtn">Clear</button>
+      <input type="file" id="file" accept=".csv,.tsv,.tab,.txt,.md,.markdown,text/csv,text/tab-separated-values,text/plain,text/markdown" hidden>
+    </div>
+  </div>
+  <p class="note info" id="info" aria-live="polite"></p>
+
+  <h2>Preview</h2>
+  <div class="panel preview" id="preview"><p class="empty">The parsed table shows up here. Click the buttons above each column to change its alignment.</p></div>
+
+  <h2>Output</h2>
+  <div class="panel">
+    <div class="bar top">
+      <div class="tabs" role="tablist" id="tabs">
+        <button type="button" role="tab" data-tab="latex" aria-selected="true">LaTeX</button>
+        <button type="button" role="tab" data-tab="md" aria-selected="false">Markdown</button>
+        <button type="button" role="tab" data-tab="html" aria-selected="false">HTML</button>
+      </div>
+      <span class="spacer"></span>
+      <button type="button" id="copyBtn">Copy</button>
+      <button type="button" id="dlBtn">Download</button>
+    </div>
+    <div class="bar top" id="latexOpts">
+      <label>Style
+        <select id="texStyle">
+          <option value="booktabs">booktabs rules</option>
+          <option value="grid">full grid</option>
+        </select>
+      </label>
+      <label title="Turn & % $ # _ { } ~ ^ \ < > | into commands that print them. Turn this off if cells already contain LaTeX, such as $x^2$."><input type="checkbox" id="texEscape" checked> Escape special characters</label>
+      <label title="Use siunitx S columns for columns of plain numbers, so they line up on the decimal point."><input type="checkbox" id="texSi"> Align numbers on the decimal point (siunitx)</label>
+      <label><input type="checkbox" id="texFloat"> Table float</label>
+      <input type="text" id="texCaption" placeholder="Caption" aria-label="Caption" hidden>
+      <input type="text" id="texLabel" placeholder="Label, e.g. tab:results" aria-label="Label" hidden>
+    </div>
+    <textarea id="out" readonly spellcheck="false" aria-label="Converted output"></textarea>
+  </div>
+  <p class="note" id="outNote"></p>
+
+  <p class="foot">Your last table and settings are kept in this browser. Spreadsheet files (.xlsx, .ods) can't be opened directly: copy the cells and paste them.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- conversion core (no DOM; also loaded by tests) ----------
+var TableCore = (function () {
+  'use strict';
+
+  var DELIMS = { tab: '\t', comma: ',', semicolon: ';', pipe: '|' };
+  var NAMES = { tab: 'Tab-separated', comma: 'Comma-separated', semicolon: 'Semicolon-separated', pipe: 'Pipe-separated', md: 'Markdown table' };
+
+  // RFC 4180-style parser; also handles the quoting Excel and Sheets use when copying cells
+  // (they wrap a cell in quotes when it contains a tab, line break or quote).
+  // A quote only opens a quoted cell at the start of the cell, and only counts as quoting if
+  // the closing quote is followed by the delimiter or the end of the line. Otherwise, as in
+  // `"best", but slow` typed into a tab-separated table, the cell is read literally.
+  function parseDelimited(text, delim) {
+    var rows = [], row = [], field = '', i = 0, n = text.length;
+    var inQ = false, qStart = -1, literal = false;
+    function endOfCell(j) { return j >= n || text[j] === delim || text[j] === '\r' || text[j] === '\n'; }
+    // Not real quoting after all: reread this cell from its opening quote, literally.
+    function backtrack() { inQ = false; literal = true; field = ''; i = qStart; }
+    for (;;) {
+      while (i < n) {
+        var ch = text[i];
+        if (inQ) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+            if (endOfCell(i + 1)) { inQ = false; i++; continue; }
+            backtrack(); continue;
+          }
+          field += ch; i++; continue;
+        }
+        if (ch === '"' && !literal && qStart < 0 && field.trim() === '') { inQ = true; qStart = i; field = ''; i++; continue; }
+        if (ch === delim) { row.push(field); field = ''; qStart = -1; literal = false; i++; continue; }
+        if (ch === '\r' || ch === '\n') {
+          row.push(field); rows.push(row); row = []; field = ''; qStart = -1; literal = false;
+          i += (ch === '\r' && text[i + 1] === '\n') ? 2 : 1;
+          continue;
+        }
+        field += ch; i++;
+      }
+      if (!inQ) break;
+      backtrack();      // a quote that is never closed
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function parseDsv(text, delim) {
+    var rows = parseDelimited(text, delim);
+    // Drop truly empty lines (one empty cell); keep rows of empty cells, which come from spreadsheets.
+    return rows.filter(function (r) { return !(r.length === 1 && r[0].trim() === ''); });
+  }
+
+  var MD_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  function isMdSep(line) { return line.indexOf('|') !== -1 && MD_SEP.test(line); }
+
+  function splitMdRow(line) {
+    var s = line.trim();
+    if (s[0] === '|') s = s.slice(1);
+    if (s.length && s[s.length - 1] === '|' && s[s.length - 2] !== '\\') s = s.slice(0, -1);
+    var cells = [], cur = '';
+    for (var i = 0; i < s.length; i++) {
+      if (s[i] === '\\' && s[i + 1] === '|') { cur += '|'; i++; continue; }
+      if (s[i] === '|') { cells.push(cur); cur = ''; continue; }
+      cur += s[i];
+    }
+    cells.push(cur);
+    return cells.map(function (c) { return c.trim().replace(/<br\s*\/?>/gi, '\n'); });
+  }
+
+  function looksLikeMarkdown(text) {
+    var lines = text.split(/\r?\n/);
+    for (var i = 1; i < lines.length; i++) {
+      if (isMdSep(lines[i]) && lines[i - 1].indexOf('|') !== -1) return true;
+    }
+    return false;
+  }
+
+  function parseMarkdown(text) {
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.indexOf('|') !== -1; });
+    var rows = [], aligns = null, sepAt = -1;
+    lines.forEach(function (l) {
+      if (sepAt === -1 && rows.length && isMdSep(l)) {
+        sepAt = rows.length;
+        aligns = splitMdRow(l).map(function (c) {
+          var left = c[0] === ':', right = c[c.length - 1] === ':';
+          return left && right ? 'c' : right ? 'r' : left ? 'l' : null;
+        });
+        return;
+      }
+      rows.push(splitMdRow(l));
+    });
+    return { rows: rows, aligns: aligns || [], header: sepAt === 1 };
+  }
+
+  // Pick the delimiter that splits most rows into the same number (> 1) of cells.
+  // Order matters on ties: tab (what spreadsheets copy), then semicolon (European CSV,
+  // where commas are decimal marks), then comma, then pipe.
+  function detectDelimiter(text) {
+    var sample = text.length > 20000 ? text.slice(0, 20000) : text;
+    var best = null;
+    ['tab', 'semicolon', 'comma', 'pipe'].forEach(function (key) {
+      if (sample.indexOf(DELIMS[key]) === -1) return;
+      var rows = parseDsv(sample, DELIMS[key]).slice(0, 100);
+      if (sample.length < text.length) rows.pop();   // the last sampled row may be cut off
+      if (!rows.length) return;
+      var counts = {}, mode = 0, freq = 0;
+      rows.forEach(function (r) {
+        counts[r.length] = (counts[r.length] || 0) + 1;
+        if (counts[r.length] > freq) { freq = counts[r.length]; mode = r.length; }
+      });
+      if (mode < 2) return;
+      var score = freq / rows.length;
+      if (!best || score > best.score + 0.1) best = { key: key, score: score };
+    });
+    return best ? best.key : 'tab';
+  }
+
+  // Parse text into { rows, aligns, header (only for markdown), format, ragged }.
+  function parse(text, mode) {
+    if (!text.trim()) return { rows: [], aligns: [], format: mode === 'auto' ? null : mode, ragged: false };
+    var format = mode && mode !== 'auto' ? mode : (looksLikeMarkdown(text) ? 'md' : detectDelimiter(text));
+    var res;
+    if (format === 'md') res = parseMarkdown(text);
+    else {
+      res = { rows: parseDsv(text, DELIMS[format]), aligns: [] };
+      if (format === 'pipe') stripOuterEmpty(res.rows);
+    }
+    var width = 0;
+    res.rows.forEach(function (r) { if (r.length > width) width = r.length; });
+    var ragged = res.rows.some(function (r) { return r.length !== width; });
+    res.rows = res.rows.map(function (r) {
+      var out = r.map(function (c) { return c.replace(/\r\n?/g, '\n').trim(); });
+      while (out.length < width) out.push('');
+      return out;
+    });
+    res.format = format;
+    res.ragged = ragged;
+    return res;
+  }
+
+  // "| a | b |" lines split on "|" leave an empty first and last cell.
+  function stripOuterEmpty(rows) {
+    if (!rows.length) return;
+    var first = rows.every(function (r) { return r.length > 1 && r[0].trim() === ''; });
+    var last = rows.every(function (r) { return r.length > 1 && r[r.length - 1].trim() === ''; });
+    rows.forEach(function (r, i) {
+      if (first) r.shift();
+      if (last) r.pop();
+    });
+  }
+
+  // ---------- column analysis ----------
+
+  var LOOSE_NUM = /^[+\-−]?(\d+\.?\d*|\.\d+)([eE][+\-]?\d+)?$/;
+  function isLooseNumber(s) {
+    var t = s.replace(/^\((.*)\)$/, '$1').replace(/[$€£¥%\s,  ]/g, '');
+    return t !== '' && LOOSE_NUM.test(t);
+  }
+  var PLAIN_NUM = /^[+\-]?(\d+)(?:\.(\d+))?$/;
+
+  function bodyRows(model) { return model.header ? model.rows.slice(1) : model.rows; }
+
+  function columnCells(model, c) {
+    return bodyRows(model).map(function (r) { return r[c]; }).filter(function (s) { return s !== ''; });
+  }
+
+  function autoAlign(model, c) {
+    var cells = columnCells(model, c);
+    return cells.length && cells.every(isLooseNumber) ? 'r' : 'l';
+  }
+
+  // siunitx table-format for a column of plain numbers, or null if the column isn't one.
+  function siFormat(model, c) {
+    var cells = columnCells(model, c);
+    if (!cells.length) return null;
+    var ints = 1, decs = 0, sign = false;
+    for (var i = 0; i < cells.length; i++) {
+      var m = PLAIN_NUM.exec(cells[i]);
+      if (!m) return null;
+      if (/^[+\-]/.test(cells[i])) sign = true;
+      ints = Math.max(ints, m[1].length);
+      decs = Math.max(decs, m[2] ? m[2].length : 0);
+    }
+    return (sign ? '-' : '') + ints + (decs ? '.' + decs : '');
+  }
+
+  function width(model) { return model.rows.length ? model.rows[0].length : 0; }
+
+  // Final alignment per column: user override, then markdown alignment, then auto.
+  function aligns(model) {
+    var out = [];
+    for (var c = 0; c < width(model); c++) {
+      out.push((model.override && model.override[c]) || (model.aligns && model.aligns[c]) || autoAlign(model, c));
+    }
+    return out;
+  }
+
+  // ---------- output ----------
+
+  function len(s) { return Array.from(s).length; }
+  function repeat(ch, n) { return n > 0 ? new Array(n + 1).join(ch) : ''; }
+  function pad(s, w, a) {
+    var gap = w - len(s);
+    if (gap <= 0) return s;
+    if (a === 'r') return repeat(' ', gap) + s;
+    if (a === 'c') return repeat(' ', Math.floor(gap / 2)) + s + repeat(' ', gap - Math.floor(gap / 2));
+    return s + repeat(' ', gap);
+  }
+  function colWidths(rows) {
+    var w = [];
+    rows.forEach(function (r) { r.forEach(function (c, i) { w[i] = Math.max(w[i] || 0, len(c)); }); });
+    return w;
+  }
+
+  var TEX = {
+    '\\': '\\textbackslash{}', '&': '\\&', '%': '\\%', '$': '\\$', '#': '\\#', '_': '\\_',
+    '{': '\\{', '}': '\\}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}',
+    // In LaTeX's default OT1 font encoding these print as other glyphs (¡ ¿ —) unless written as commands.
+    '<': '\\textless{}', '>': '\\textgreater{}', '|': '\\textbar{}'
+  };
+  function escTex(s) { return s.replace(/[\\&%$#_{}~^<>|]/g, function (c) { return TEX[c]; }); }
+
+  function toLatex(model, opt) {
+    opt = opt || {};
+    var w = width(model);
+    if (!w) return { text: '', packages: [], siCols: [] };
+    var al = aligns(model);
+    var esc = opt.escape === false ? function (s) { return s; } : escTex;
+    var grid = opt.style === 'grid';
+    var si = [];
+    var specs = al.map(function (a, c) {
+      var f = opt.siunitx ? siFormat(model, c) : null;
+      if (f) { si.push(c); return 'S[table-format=' + f + ']'; }
+      return a;
+    });
+    var cells = model.rows.map(function (r, ri) {
+      return r.map(function (s, c) {
+        var t = esc(s.replace(/\n+/g, ' '));
+        // In S columns, anything that isn't a number (headers, notes) must be braced.
+        if (si.indexOf(c) !== -1 && t !== '' && (ri === 0 && model.header || !PLAIN_NUM.test(s))) t = '{' + t + '}';
+        return t;
+      });
+    });
+    var cw = colWidths(cells);
+    var ind = opt.float ? '    ' : '  ';
+    function line(r) {
+      return ind + r.map(function (c, i) { return i === r.length - 1 ? c : pad(c, cw[i], 'l'); }).join(' & ').replace(/\s+$/, '') + ' \\\\';
+    }
+    var body = [];
+    var rule = function (name) { body.push(ind + name); };
+    if (grid) {
+      rule('\\hline');
+      cells.forEach(function (r) { body.push(line(r)); rule('\\hline'); });
+    } else {
+      rule('\\toprule');
+      cells.forEach(function (r, i) {
+        body.push(line(r));
+        if (i === 0 && model.header && cells.length > 1) rule('\\midrule');
+      });
+      rule('\\bottomrule');
+    }
+    var spec = grid ? '|' + specs.join('|') + '|' : specs.join(' ');
+    var out = [];
+    var tind = opt.float ? '  ' : '';
+    if (opt.float) {
+      out.push('\\begin{table}[htbp]', '  \\centering');
+      if (opt.caption) out.push('  \\caption{' + esc(opt.caption) + '}');
+      if (opt.label) out.push('  \\label{' + opt.label + '}');
+    }
+    out.push(tind + '\\begin{tabular}{' + spec + '}');
+    out = out.concat(body);
+    out.push(tind + '\\end{tabular}');
+    if (opt.float) out.push('\\end{table}');
+    var packages = [];
+    if (!grid) packages.push('booktabs');
+    if (si.length) packages.push('siunitx');
+    return { text: out.join('\n') + '\n', packages: packages, siCols: si };
+  }
+
+  function escMd(s) { return s.replace(/\|/g, '\\|').replace(/\n/g, '<br>'); }
+
+  function toMarkdown(model) {
+    var w = width(model);
+    if (!w) return '';
+    var al = aligns(model);
+    var rows = model.rows.map(function (r) { return r.map(escMd); });
+    var head = model.header ? rows[0] : rows[0].map(function () { return ''; });
+    var body = model.header ? rows.slice(1) : rows;
+    var cw = colWidths([head].concat(body)).map(function (x) { return Math.max(x, 3); });
+    function line(r) { return '| ' + r.map(function (c, i) { return pad(c, cw[i], al[i]); }).join(' | ') + ' |'; }
+    var sep = '| ' + cw.map(function (n, i) {
+      return al[i] === 'c' ? ':' + repeat('-', n - 2) + ':' : al[i] === 'r' ? repeat('-', n - 1) + ':' : repeat('-', n);
+    }).join(' | ') + ' |';
+    return [line(head), sep].concat(body.map(line)).join('\n') + '\n';
+  }
+
+  function escHtml(s) {
+    return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; })
+      .replace(/\n/g, '<br>');
+  }
+
+  function toHtml(model) {
+    var w = width(model);
+    if (!w) return '';
+    var al = aligns(model);
+    function cell(tag, s, i) {
+      var style = al[i] === 'r' ? ' style="text-align: right"' : al[i] === 'c' ? ' style="text-align: center"' : '';
+      return '      <' + tag + style + '>' + escHtml(s) + '</' + tag + '>';
+    }
+    function row(r, tag) { return ['    <tr>'].concat(r.map(function (s, i) { return cell(tag, s, i); }), ['    </tr>']); }
+    var out = ['<table>'];
+    var body = model.rows;
+    if (model.header) {
+      out.push('  <thead>');
+      out = out.concat(row(model.rows[0], 'th'));
+      out.push('  </thead>');
+      body = model.rows.slice(1);
+    }
+    if (body.length) {
+      out.push('  <tbody>');
+      body.forEach(function (r) { out = out.concat(row(r, 'td')); });
+      out.push('  </tbody>');
+    }
+    out.push('</table>');
+    return out.join('\n') + '\n';
+  }
+
+  return {
+    NAMES: NAMES, parse: parse, parseDelimited: parseDelimited, detectDelimiter: detectDelimiter,
+    looksLikeMarkdown: looksLikeMarkdown, aligns: aligns, autoAlign: autoAlign, siFormat: siFormat,
+    escTex: escTex, toLatex: toLatex, toMarkdown: toMarkdown, toHtml: toHtml
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = TableCore;
+</script>
+
+<script>
+// ---------- page ----------
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+
+  var STORE_KEY = 'quick-tools:table';
+  var PREVIEW_ROWS = 200;
+  var EXT = { latex: 'tex', md: 'md', html: 'html' };
+  var TYPE = { latex: 'application/x-tex', md: 'text/markdown', html: 'text/html' };
+  var EXAMPLE = [
+    'Model\tParameters (M)\tAccuracy (%)\tNotes',
+    'Baseline\t12\t71.4\tno augmentation',
+    'Wide_v2\t48.5\t78.92\tuses 50% more data & mixup',
+    'Small\t3.2\t-0.5\tregression vs. #2',
+    'Ensemble\t\t81.0\t"best", but slow'
+  ].join('\n');
+
+  function $(id) { return document.getElementById(id); }
+  var src = $('src'), modeSel = $('mode'), headerBox = $('header'), info = $('info');
+  var preview = $('preview'), out = $('out'), outNote = $('outNote');
+  var texStyle = $('texStyle'), texEscape = $('texEscape'), texSi = $('texSi'), texFloat = $('texFloat');
+  var texCaption = $('texCaption'), texLabel = $('texLabel');
+
+  var tab = 'latex';
+  var override = [];      // per-column alignment chosen by clicking; reset when the columns change
+  var signature = '';     // column count + first row, to tell when a different table was pasted
+  var model = { rows: [], aligns: [], header: true, override: override };
+
+  var toastTimer = null;
+  function toast(text) {
+    var el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1400);
+  }
+
+  // ---------- state ----------
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        text: src.value, mode: modeSel.value, header: headerBox.checked, tab: tab,
+        override: override, signature: signature,
+        tex: { style: texStyle.value, escape: texEscape.checked, si: texSi.checked, float: texFloat.checked,
+               caption: texCaption.value, label: texLabel.value }
+      }));
+    } catch (e) {}
+  }
+
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
+    if (!s) { src.value = EXAMPLE; return; }
+    src.value = s.text || '';
+    if (s.mode) modeSel.value = s.mode;
+    headerBox.checked = s.header !== false;
+    if (s.tab && EXT[s.tab]) tab = s.tab;
+    if (Array.isArray(s.override)) override = s.override;
+    signature = s.signature || '';
+    var t = s.tex || {};
+    if (t.style) texStyle.value = t.style;
+    texEscape.checked = t.escape !== false;
+    texSi.checked = !!t.si;
+    texFloat.checked = !!t.float;
+    texCaption.value = t.caption || '';
+    texLabel.value = t.label || '';
+  }
+
+  // ---------- update ----------
+
+  function update() {
+    var res = TableCore.parse(src.value, modeSel.value);
+    var mdHeader = res.format === 'md' && modeSel.value === 'auto' ? res.header : null;
+    var sig = res.rows.length ? res.rows[0].length + '\u0000' + res.rows[0].join('\u0000') : '';
+    if (sig !== signature) { override = []; signature = sig; }
+    model = {
+      rows: res.rows, aligns: res.aligns,
+      header: mdHeader != null ? mdHeader : headerBox.checked,
+      override: override
+    };
+    if (mdHeader != null) headerBox.checked = mdHeader;
+
+    // Info line
+    info.textContent = '';
+    if (res.rows.length) {
+      var w = res.rows[0].length, h = res.rows.length;
+      info.textContent = (modeSel.value === 'auto' ? 'Detected: ' : '') + TableCore.NAMES[res.format] + ' · ' +
+        h + (h === 1 ? ' row' : ' rows') + ' × ' + w + (w === 1 ? ' column' : ' columns');
+      if (res.ragged) {
+        var warn = document.createElement('span');
+        warn.className = 'warn';
+        warn.textContent = ' · Some rows were shorter, so empty cells were added.';
+        info.appendChild(warn);
+      }
+      if (w === 1 && h > 1 && modeSel.value === 'auto') info.appendChild(document.createTextNode(' · Only one column found. Pick the format by hand if that’s wrong.'));
+    }
+
+    renderPreview();
+    renderOutput();
+    save();
+  }
+
+  var ICON = {
+    l: '<path d="M2 3h12M2 6.5h8M2 10h12M2 13.5h8"/>',
+    c: '<path d="M2 3h12M4 6.5h8M2 10h12M4 13.5h8"/>',
+    r: '<path d="M2 3h12M6 6.5h8M2 10h12M6 13.5h8"/>'
+  };
+  var ALIGN_NAME = { l: 'left', c: 'center', r: 'right' };
+
+  function renderPreview() {
+    preview.textContent = '';
+    if (!model.rows.length) {
+      var p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = 'The parsed table shows up here. Click the buttons above each column to change its alignment.';
+      preview.appendChild(p);
+      return;
+    }
+    var al = TableCore.aligns(model);
+    var siCols = tab === 'latex' && texSi.checked ? al.map(function (_, c) { return TableCore.siFormat(model, c); }) : [];
+    var table = document.createElement('table');
+    var thead = document.createElement('thead');
+    var ar = document.createElement('tr');
+    ar.className = 'alignrow';
+    al.forEach(function (a, c) {
+      var th = document.createElement('th');
+      th.style.textAlign = a === 'r' ? 'right' : a === 'c' ? 'center' : 'left';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'alignbtn' + (siCols[c] ? ' si' : '');
+      b.dataset.col = c;
+      var label = 'Column ' + (c + 1) + ' is ' + ALIGN_NAME[a] + '-aligned. Click to change.';
+      if (siCols[c]) label += ' In LaTeX it is an siunitx S column, aligned on the decimal point.';
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">' + ICON[a] + '</svg>' + (siCols[c] ? 'S' : '');
+      th.appendChild(b);
+      ar.appendChild(th);
+    });
+    thead.appendChild(ar);
+    var tbody = document.createElement('tbody');
+    var shown = model.rows.slice(0, PREVIEW_ROWS + (model.header ? 1 : 0));
+    shown.forEach(function (r, i) {
+      var isHead = i === 0 && model.header;
+      var tr = document.createElement('tr');
+      if (isHead) tr.className = 'hdr';
+      r.forEach(function (s, c) {
+        var cell = document.createElement(isHead ? 'th' : 'td');
+        cell.textContent = s;
+        cell.style.textAlign = al[c] === 'r' ? 'right' : al[c] === 'c' ? 'center' : 'left';
+        tr.appendChild(cell);
+      });
+      (isHead ? thead : tbody).appendChild(tr);
+    });
+    table.appendChild(thead);
+    table.appendChild(tbody);
+    preview.appendChild(table);
+    var hidden = model.rows.length - shown.length;
+    if (hidden > 0) {
+      var more = document.createElement('div');
+      more.className = 'more';
+      more.textContent = hidden + ' more rows not shown in the preview. The output includes every row.';
+      preview.appendChild(more);
+    }
+  }
+
+  function renderOutput() {
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+      b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
+    });
+    $('latexOpts').hidden = tab !== 'latex';
+    texCaption.hidden = texLabel.hidden = !texFloat.checked;
+    outNote.textContent = '';
+    if (tab === 'latex') {
+      var r = TableCore.toLatex(model, {
+        style: texStyle.value, escape: texEscape.checked, siunitx: texSi.checked,
+        float: texFloat.checked, caption: texCaption.value.trim(), label: texLabel.value.trim()
+      });
+      out.value = r.text;
+      if (r.text) {
+        var bits = [];
+        if (r.packages.length) bits.push('Needs \\usepackage{' + r.packages.join(', ') + '} in the preamble.');
+        if (texSi.checked && !r.siCols.length) bits.push('No column contains only plain numbers (like 3.14 or -2), so none uses siunitx.');
+        outNote.textContent = bits.join(' ');
+      }
+    } else if (tab === 'md') {
+      out.value = TableCore.toMarkdown(model);
+      if (out.value && !model.header) outNote.textContent = 'Markdown tables need a header row, so an empty one was added.';
+    } else {
+      out.value = TableCore.toHtml(model);
+    }
+    fitOutput();
+  }
+
+  // Grow the output box to show the whole result, up to most of the screen.
+  function fitOutput() {
+    out.style.height = 'auto';
+    var max = Math.max(240, Math.round(window.innerHeight * 0.75));
+    out.style.height = Math.min(out.scrollHeight + 2, max) + 'px';
+  }
+
+  // ---------- actions ----------
+
+  function copy() {
+    if (!out.value) { toast('Nothing to copy'); return; }
+    var done = function () { toast('Copied'); };
+    var fallback = function () {
+      out.focus(); out.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Clipboard unavailable'); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out.value).then(done, fallback);
+    else fallback();
+  }
+
+  function download() {
+    if (!out.value) { toast('Nothing to download'); return; }
+    var url = URL.createObjectURL(new Blob([out.value], { type: TYPE[tab] + ';charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'table.' + EXT[tab];
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function openFile(f) {
+    if (!f) return;
+    if (/\.(xlsx|xlsm|xls|ods|numbers)$/i.test(f.name)) {
+      toast('Spreadsheet files can’t be read here. Copy the cells and paste them instead.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      src.value = String(reader.result).replace(/^﻿/, '');
+      update();
+    };
+    reader.onerror = function () { toast('Couldn’t read that file'); };
+    reader.readAsText(f);
+  }
+
+  var timer = null;
+  src.addEventListener('input', function () {
+    clearTimeout(timer);
+    timer = setTimeout(update, src.value.length > 200000 ? 300 : 80);
+  });
+  src.addEventListener('keydown', function (e) {
+    // Tab types a tab character, so tab-separated tables can be typed by hand.
+    if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      var s = src.selectionStart;
+      src.setRangeText('\t', s, src.selectionEnd, 'end');
+      src.dispatchEvent(new Event('input'));
+    }
+  });
+  modeSel.addEventListener('change', update);
+  headerBox.addEventListener('change', update);
+  [texStyle, texEscape, texSi, texFloat].forEach(function (el) {
+    el.addEventListener('change', function () { renderPreview(); renderOutput(); save(); });
+  });
+  [texCaption, texLabel].forEach(function (el) {
+    el.addEventListener('input', function () { renderOutput(); save(); });
+  });
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]');
+    if (!b) return;
+    tab = b.dataset.tab;
+    renderPreview(); renderOutput(); save();
+  });
+  preview.addEventListener('click', function (e) {
+    var b = e.target.closest('.alignbtn');
+    if (!b) return;
+    var c = +b.dataset.col;
+    var cur = TableCore.aligns(model)[c];
+    override[c] = { l: 'c', c: 'r', r: 'l' }[cur];
+    model.override = override;
+    renderPreview(); renderOutput(); save();
+    var again = preview.querySelector('.alignbtn[data-col="' + c + '"]');
+    if (again) again.focus();
+  });
+  $('copyBtn').addEventListener('click', copy);
+  $('dlBtn').addEventListener('click', download);
+  $('clearBtn').addEventListener('click', function () { src.value = ''; update(); src.focus(); });
+  $('exampleBtn').addEventListener('click', function () { src.value = EXAMPLE; modeSel.value = 'auto'; headerBox.checked = true; update(); });
+  $('openBtn').addEventListener('click', function () { $('file').click(); });
+  $('file').addEventListener('change', function (e) { openFile(e.target.files[0]); e.target.value = ''; });
+
+  var panel = $('inputPanel');
+  panel.addEventListener('dragover', function (e) {
+    if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') !== -1) {
+      e.preventDefault();
+      panel.classList.add('drag');
+    }
+  });
+  panel.addEventListener('dragleave', function () { panel.classList.remove('drag'); });
+  panel.addEventListener('drop', function (e) {
+    panel.classList.remove('drag');
+    if (e.dataTransfer && e.dataTransfer.files.length) {
+      e.preventDefault();
+      openFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  load();
+  update();
+})();
+</script>
+</body>
+</html>
