@@ -703,6 +703,7 @@ var BarcodeCore = (function () {
   defAI('00', 'SSCC', [N(18, 18, { check: true })]);
   defAI('01', 'GTIN', [N(14, 14, { check: true })]);
   defAI('02', 'CONTENT', [N(14, 14, { check: true })]);
+  defAI('03', 'MTO GTIN', [N(14, 14, { check: true })]);
   defAI('10', 'BATCH/LOT', [X(1, 20)]);
   [['11', 'PROD DATE'], ['12', 'DUE DATE'], ['13', 'PACK DATE'], ['15', 'BEST BEFORE'], ['16', 'SELL BY'], ['17', 'USE BY']].forEach(function (d) {
     defAI(d[0], d[1], [N(6, 6, { date: 'd' })]);
@@ -838,14 +839,17 @@ var BarcodeCore = (function () {
   // Parse "(01)…(17)…" into elements; returns { elements, notes } or { error, fix }.
   function parseGS1(input) {
     // Spaces may surround the bracketed AIs; inside data they're reported (GS1 data has none).
-    var s = input.trim().replace(/\s*\(\s*(\d{2,4})\s*\)\s*/g, '($1)');
+    // The spaces around each AI are trimmed from the data between AIs rather than matched by the
+    // regex: \s* on both sides of the brackets backtracks quadratically over long runs of spaces.
+    var s = input.trim();
     if (!s) return { error: 'Type the data with each application identifier in brackets, e.g. (01)09501101530003(17)261231.' };
-    var re = /\((\d{2,4})\)/g, m, marks = [];
+    var re = /\(\s*(\d{2,4})\s*\)/g, m, marks = [];
     while ((m = re.exec(s))) marks.push({ at: m.index, end: re.lastIndex, ai: m[1] });
     if (!marks.length || marks[0].at !== 0) return { error: 'Start with an application identifier in brackets, such as (01) for a GTIN or (00) for an SSCC.' };
+    var dataOf = function (k) { return s.slice(marks[k].end, k + 1 < marks.length ? marks[k + 1].at : s.length).trim(); };
     var elements = [], notes = [];
     for (var i = 0; i < marks.length; i++) {
-      var value = s.slice(marks[i].end, i + 1 < marks.length ? marks[i + 1].at : s.length);
+      var value = dataOf(i);
       var ai = marks[i].ai, spec = GS1_AI[ai], want = GS1_AI_LENGTH[ai.slice(0, 2)];
       if (!want) return { error: '(' + ai + ') isn’t a GS1 application identifier: no AIs start with ' + ai.slice(0, 2) + '.' };
       if (ai.length !== want) {
@@ -868,16 +872,21 @@ var BarcodeCore = (function () {
       if (r.error) {
         var fix;
         if (r.fixValue) fix = marks.map(function (mk, k) {
-          return '(' + mk.ai + ')' + (k === i ? r.fixValue : s.slice(mk.end, k + 1 < marks.length ? marks[k + 1].at : s.length));
+          return '(' + mk.ai + ')' + (k === i ? r.fixValue : dataOf(k));
         }).join('');
         return { error: r.error, fix: fix };
       }
       elements.push({ ai: ai, value: value, title: spec.title });
     }
+    // GS1 allows an AI to repeat only with the same data.
     var seen = {};
     for (i = 0; i < elements.length; i++) {
-      if (seen[elements[i].ai]) return { error: '(' + elements[i].ai + ') appears twice; each AI can be used once.' };
-      seen[elements[i].ai] = true;
+      var e = elements[i];
+      if (Object.prototype.hasOwnProperty.call(seen, e.ai)) {
+        if (seen[e.ai] !== e.value) return { error: '(' + e.ai + ') appears twice with different data; an AI can only be repeated with the same data.' };
+        notes.push('(' + e.ai + ') appears twice with the same data; the repeat can be left out.');
+      }
+      seen[e.ai] = e.value;
     }
     return { elements: elements, notes: notes };
   }
@@ -911,6 +920,7 @@ var BarcodeCore = (function () {
   // opts: { c39check, addon }
   function encode(format, input, opts) {
     opts = opts || {};
+    if (!Object.prototype.hasOwnProperty.call(ENCODERS, format)) return { error: 'Unknown barcode format.' };
     var enc = ENCODERS[format](input, opts);
     return ADDON_FORMATS[format] ? withAddon(enc, opts.addon) : enc;
   }
@@ -1026,6 +1036,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
   var ADDON = BarcodeCore.ADDON_FORMATS;
 
   function $(id) { return document.getElementById(id); }
+  function own(obj, key) { return typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key); }
 
   var state = { format: 'code128', data: {}, sizes: {}, addon: {} };
   var current = null;   // { format, enc, lay, x (mm), fg, bg (null = transparent) }
@@ -1423,8 +1434,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     var hit = encCache.get(key);
     if (hit) return hit;
     var enc, m = ADDON[format] ? /^(\S+)\s+(\d+)$/.exec(line) : null;
-    if (m && (m[2].length === 2 || m[2].length === 5)) enc = BarcodeCore.encode(format, m[1], encodeOpts(format, m[2]));
-    else {
+    if (m && (m[2].length === 2 || m[2].length === 5)) {
+      enc = BarcodeCore.encode(format, m[1], encodeOpts(format, m[2]));
+      // Not an add-on after all if the line is a number written with a space ("4006381 33393").
+      if (enc.error) {
+        var whole = BarcodeCore.encode(format, line, encodeOpts(format, ''));
+        if (!whole.error) enc = whole;
+      }
+    } else {
       enc = BarcodeCore.encode(format, line, encodeOpts(format, ''));
       // "number digits" where the number alone is fine: the digits were meant as an add-on.
       if (enc.error && m && !BarcodeCore.encode(format, m[1], encodeOpts(format, '')).error) {
@@ -1456,19 +1473,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
       plan.geomError = 'The bar width set above (' + sz.x + ' mm) is thinner than labels of this format allow (' + minX(format) + ' mm for ' + F[format].name + ').';
       return plan;
     }
-    $('batch').value.split('\n').forEach(function (raw, i) {
-      var line = raw.replace(/\r$/, '');
-      if (!line.trim()) return;
+    var lines = $('batch').value.split('\n'), overCap = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/\r$/, '');
+      if (!line.trim()) continue;
       if (format !== 'code128') line = line.trim();
       var enc = encodeLine(format, line);
-      if (enc.error) { errors.push({ line: i + 1, text: enc.error }); return; }
+      if (enc.error) { errors.push({ line: i + 1, text: enc.error }); continue; }
       var fit = fitLabel(format, enc, g, sz);
-      if (fit.error) { errors.push({ line: i + 1, text: 'Doesn’t fit: ' + fit.error + '.' }); return; }
+      if (fit.error) { errors.push({ line: i + 1, text: 'Doesn’t fit: ' + fit.error + '.' }); continue; }
       items.push({ line: i + 1, enc: enc, lay: fit.lay, x: fit.x, barH: fit.barH, shrunk: fit.shrunk, shortened: fit.shortened });
-    });
+      // Past the cap the sheet is refused anyway, so the rest of a huge list isn't checked
+      // (checking it on every change would make typing slow).
+      if (items.length * plan.copies > MAX_LABELS) { overCap = i < lines.length - 1; break; }
+    }
     plan.labels = items.length * plan.copies;
     plan.pages = plan.labels ? Math.ceil((plan.start - 1 + plan.labels) / plan.perPage) : 0;
-    if (plan.labels > MAX_LABELS || plan.pages > MAX_PAGES) {
+    if (overCap) {
+      plan.limitError = 'That’s more than ' + MAX_LABELS.toLocaleString('en') + ' labels; one sheet file can have at most ' +
+        MAX_LABELS.toLocaleString('en') + ' labels and ' + MAX_PAGES.toLocaleString('en') + ' pages. Split the list into several files.';
+    } else if (plan.labels > MAX_LABELS || plan.pages > MAX_PAGES) {
       plan.limitError = 'That’s ' + plan.labels.toLocaleString('en') + ' labels on ' + plan.pages.toLocaleString('en') + ' pages; one sheet file can have at most ' +
         MAX_LABELS.toLocaleString('en') + ' labels and ' + MAX_PAGES.toLocaleString('en') + ' pages. Split the list into several files.';
     }
@@ -1592,7 +1616,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
   // ---------- state ----------
 
   function setFormat(format, focus) {
-    if (!F[format]) format = 'code128';
+    if (!own(F, format)) format = 'code128';
     state.format = format;
     document.querySelectorAll('#tabs [data-format]').forEach(function (b) {
       b.setAttribute('aria-selected', String(b.dataset.format === format));
@@ -1626,10 +1650,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     var us = /^en-(US|CA)$|^es-(MX|US)$/i.test(navigator.language || '');
     $('sheet').value = us ? 'a5160' : 'l7160';
     applySheet($('sheet').value);
-    if (s) {
-      if (s.data && typeof s.data === 'object') state.data = s.data;
-      if (s.sizes && typeof s.sizes === 'object') state.sizes = s.sizes;
-      if (s.addon && typeof s.addon === 'object') state.addon = s.addon;
+    if (s && typeof s === 'object') {
+      // Keep only well-formed entries for known formats, so an edited or outdated store can't
+      // put non-strings in the fields or non-numbers into the sizes.
+      Object.keys(F).forEach(function (k) {
+        if (s.data && typeof s.data[k] === 'string') state.data[k] = s.data[k];
+        if (s.addon && typeof s.addon[k] === 'string') state.addon[k] = s.addon[k];
+        var z = s.sizes && s.sizes[k];
+        if (z && typeof z === 'object' && +z.x > 0 && +z.h > 0 && isFinite(z.x) && isFinite(z.h)) state.sizes[k] = { x: +z.x, h: +z.h };
+      });
       Object.keys(s.fields || {}).forEach(function (id) {
         var el = $(id);
         if (!el || SAVED.indexOf(id) === -1) return;
