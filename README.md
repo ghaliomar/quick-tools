@@ -14,6 +14,7 @@ GitHub Pages or from a file saved to disk.
 | [Table Converter](./table.html) | Paste cells from a spreadsheet, CSV or Markdown and get a LaTeX, Markdown or HTML table. | Works fully offline |
 | [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
 | [QR Code Generator](./qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
+| [Diff Checker](./diff/) | Compare two texts or files side by side or unified, with changed words highlighted; export a `.patch`. | Works fully offline |
 
 ### LaTeX Scratchpad — [`latex.html`](./latex.html)
 
@@ -149,6 +150,52 @@ as TypeScript, so this copy is v1.8.0 with the type annotations removed; the
 header comment explains the conversion. To update it, convert the new
 `qrcodegen.ts` the same way.
 
+### Diff Checker — [`diff/`](./diff/)
+
+Compares two versions of a text, such as code, a config file or a draft,
+without uploading either one.
+
+- **Input.** Paste into the *Original* and *Changed* panes, or open or drop a
+  file onto each. Dropping two files at once fills both. *Swap* exchanges them.
+  The comparison updates as you type.
+- **Views.** *Side by side* or *Unified*. Changed lines are paired up and the
+  changed words (or characters) within them are highlighted; lines with little
+  in common are marked as a whole. Unchanged stretches fold away, keeping 3, 10
+  or 25 lines of context (or everything); click a fold to open it.
+- **Navigation.** *Previous* / *Next*, or <kbd>p</kbd> / <kbd>n</kbd>. The
+  summary counts changes and lines removed and added.
+- **Differences you can't see.** Lines are compared regardless of line-ending
+  style, and the page then says when the texts also differ in line endings
+  (CRLF, LF, CR), a byte order mark, or the line break at the end, or only in
+  those. An opened file's name shows its style when it isn't plain LF.
+- **Ignore options.** Whitespace (lines that differ only in spaces, tabs or
+  indentation), case, and added or removed blank lines.
+- **Patch.** *Copy patch* / *Download patch* give a unified diff of the exact
+  texts: every difference, even ones the ignore options hide, with an opened
+  file's own line endings and byte order mark kept (edits made in the page are
+  carried over in the file's style; a file that mixes styles takes its most
+  common one when edited). It applies cleanly with
+  `patch notes.txt < changes.patch`, and with `git apply` when both sides were
+  opened from files with the same name (headers `a/notes.txt` /
+  `b/notes.txt`).
+- **Large files.** The comparison runs in a background worker, so the page
+  stays responsive, with a *Cancel* button if it takes a while. Files of tens
+  of thousands of lines with scattered edits compare in well under a second;
+  heavily reordered files (a list against its sorted version, say) can take
+  several seconds or more. Highlighting inside lines has a time budget and
+  skips very long lines, which are then marked as a whole. If the browser
+  won't start the worker, the page compares on its own and gives up after 8
+  seconds on texts that are very hard to compare.
+- **Remembers** the view and options in `localStorage` under
+  `quick-tools:diff`. The texts themselves are not saved, and there's no share
+  link, since they're often private.
+
+Diffing uses [jsdiff](https://github.com/kpdecker/jsdiff) 9.0.0 (BSD-3-Clause),
+stored as [`diff/jsdiff.js`](./diff/jsdiff.js): the library's `dist/diff.js`,
+wrapped in one function so its source can also be handed to the worker. The
+header comment explains this; to update it, replace the function body with the
+new `dist/diff.js`.
+
 ## Running locally
 
 Open any `.html` file directly in a browser. Some browser features (clipboard,
@@ -198,6 +245,7 @@ opens the first match).
 
 ## License
 
-The graph paper generator is CC0, and `qr/qrcodegen.js` is MIT (see above;
-its license text is in the file header). The other tools are my own work;
+The graph paper generator is CC0, `qr/qrcodegen.js` is MIT and
+`diff/jsdiff.js` is BSD-3-Clause (see above; their license texts are in the
+file headers). The other tools are my own work;
 add a `LICENSE` file if you want to set terms for them.

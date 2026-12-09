@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diff Checker</title>
+<meta name="description" content="Compare two texts or files side by side, with word-level highlighting.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233a5fcd'/%3E%3Crect x='5' y='7' width='10' height='3' rx='1' fill='%23ffb4ab'/%3E%3Crect x='5' y='13' width='10' height='3' rx='1' fill='%23fff'/%3E%3Crect x='5' y='19' width='10' height='3' rx='1' fill='%23fff'/%3E%3Crect x='17' y='13' width='10' height='3' rx='1' fill='%23fff'/%3E%3Crect x='17' y='19' width='10' height='3' rx='1' fill='%23fff'/%3E%3Crect x='17' y='25' width='10' height='3' rx='1' fill='%23a6f0b5'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #222;
+    --muted: #777;
+    --line: #ddd;
+    --accent: #3a5fcd;
+    --bg: #fafafa;
+    --panel: #ffffff;
+    --fold: #f1f3f8;
+    --del-bg: #ffebe9;
+    --del-hl: #ffbdb5;
+    --del-num: #ffd7d3;
+    --add-bg: #e6ffec;
+    --add-hl: #a6f0b5;
+    --add-num: #ccffd8;
+    --flash: #fff3c4;
+    --on-accent: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e6e6e6;
+      --muted: #999;
+      --line: #3a3a3a;
+      --accent: #7b9cff;
+      --bg: #1b1b1d;
+      --panel: #242427;
+      --fold: #2c2e36;
+      --del-bg: rgba(248, 81, 73, 0.14);
+      --del-hl: rgba(248, 81, 73, 0.42);
+      --del-num: rgba(248, 81, 73, 0.24);
+      --add-bg: rgba(46, 160, 67, 0.15);
+      --add-hl: rgba(46, 160, 67, 0.45);
+      --add-num: rgba(46, 160, 67, 0.26);
+      --flash: rgba(240, 179, 90, 0.3);
+      --on-accent: #16171a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+  .back { display: inline-block; margin-bottom: 10px; color: var(--accent); text-decoration: none; font-size: 0.85rem; }
+  .apphead { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  .tagline { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; }
+
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .inputs { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 0;
+  }
+  .pane:focus-within { border-color: var(--accent); }
+  .pane.drag { border-color: var(--accent); border-style: dashed; }
+  .pane textarea {
+    display: block;
+    width: 100%;
+    min-height: 200px;
+    height: 240px;
+    resize: vertical;
+    padding: 12px;
+    border: 0;
+    border-radius: 0 0 8px 8px;
+    background: transparent;
+    color: inherit;
+    font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    tab-size: 4;
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow: auto;
+  }
+  .pane textarea:focus { outline: none; }
+
+  .bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 7px 10px;
+    font-size: 0.85rem;
+  }
+  .pane .bar { border-bottom: 1px solid var(--line); }
+  .pane .bar strong { font-size: 0.85rem; }
+  .fname { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  .bar label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+  .bar select, .bar button {
+    font: inherit;
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .bar button:hover:not(:disabled), .bar select:hover { border-color: var(--accent); }
+  .bar button:disabled { opacity: 0.45; cursor: default; }
+  .bar .spacer { flex: 1; }
+  .controls { margin: 12px 0; padding: 4px 6px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: var(--bg); color: var(--muted); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+
+  .resultbar { border-bottom: 1px solid var(--line); }
+  .summary { font-size: 0.88rem; }
+  .summary .del { color: #cf222e; font-weight: 600; }
+  .summary .add { color: #1a7f37; font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    .summary .del { color: #ff8a80; }
+    .summary .add { color: #7ee08f; }
+  }
+  .summary .muted { color: var(--muted); }
+
+  .result { overflow-x: auto; }
+  .placeholder { color: var(--muted); font-size: 0.9rem; padding: 18px 14px; margin: 0; }
+  table.diff {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    tab-size: 4;
+  }
+  table.diff col.num { width: 4.2em; }
+  table.diff col.mid { width: 1px; }
+  table.diff td { padding: 0 8px; vertical-align: top; height: 1.45em; }
+  table.diff td.num {
+    color: var(--muted);
+    text-align: right;
+    user-select: none;
+    -webkit-user-select: none;
+    font-size: 11.5px;
+    padding-top: 1px;
+  }
+  table.diff td.txt { white-space: pre-wrap; overflow-wrap: anywhere; position: relative; padding-left: 18px; }
+  table.diff td.txt::before { position: absolute; left: 5px; color: var(--muted); }
+  table.diff.sbs td.num + td.txt { border-right: 1px solid var(--line); }
+  table.diff.sbs td.txt:last-child { border-right: 0; }
+  table.diff td.del { background: var(--del-bg); }
+  table.diff td.del::before { content: "\2212"; }
+  table.diff td.add { background: var(--add-bg); }
+  table.diff td.add::before { content: "+"; }
+  table.diff td.num.del { background: var(--del-num); }
+  table.diff td.num.add { background: var(--add-num); }
+  table.diff td.num.del::before, table.diff td.num.add::before { content: none; }
+  table.diff td.empty { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--fold) 6px 8px); }
+  table.diff .hl.d { background: var(--del-hl); border-radius: 2px; }
+  table.diff .hl.a { background: var(--add-hl); border-radius: 2px; }
+  table.diff tr.fold td { background: var(--fold); padding: 0; }
+  table.diff tr.fold button {
+    display: block; width: 100%;
+    padding: 4px 10px;
+    border: 0; background: none;
+    color: var(--muted);
+    font: 0.8rem system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+  }
+  table.diff tr.fold button:hover { color: var(--accent); }
+  table.diff tr.flash td { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { box-shadow: inset 0 0 0 999px var(--flash); } to { box-shadow: inset 0 0 0 999px transparent; } }
+
+  [hidden] { display: none !important; }
+  .busy { color: var(--muted); font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px; }
+  .note { margin: 8px 2px 0; font-size: 0.8rem; color: var(--muted); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    padding: 8px 14px; border-radius: 6px;
+    background: var(--ink); color: var(--bg);
+    font-size: 0.85rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+  .foot { margin-top: 28px; color: var(--muted); font-size: 0.75rem; text-align: center; }
+  .foot a { color: inherit; }
+  kbd {
+    font: 0.72rem ui-monospace, "SF Mono", Menlo, monospace;
+    padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Quick Tools</a>
+  <div class="apphead">
+    <h1>Diff Checker</h1>
+  </div>
+  <p class="tagline">Paste or open two versions of a text and see what changed. The comparison runs in this page; nothing is uploaded.</p>
+
+  <div class="inputs">
+    <div class="panel pane" data-side="a">
+      <div class="bar">
+        <strong>Original</strong>
+        <span class="fname" id="nameA"></span>
+        <button type="button" data-open="a">Open file</button>
+        <button type="button" data-clear="a">Clear</button>
+      </div>
+      <textarea id="textA" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Original text"
+        placeholder="Paste the original text, or drop a file here."></textarea>
+    </div>
+    <div class="panel pane" data-side="b">
+      <div class="bar">
+        <strong>Changed</strong>
+        <span class="fname" id="nameB"></span>
+        <button type="button" data-open="b">Open file</button>
+        <button type="button" data-clear="b">Clear</button>
+      </div>
+      <textarea id="textB" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Changed text"
+        placeholder="Paste the changed text, or drop a file here."></textarea>
+    </div>
+  </div>
+  <input type="file" id="file" hidden>
+
+  <div class="panel bar controls">
+    <span class="seg" role="group" aria-label="View">
+      <button type="button" data-view="sbs" aria-pressed="true">Side by side</button>
+      <button type="button" data-view="uni" aria-pressed="false">Unified</button>
+    </span>
+    <label>Highlight
+      <select id="inline">
+        <option value="words">changed words</option>
+        <option value="chars">changed characters</option>
+        <option value="none">whole lines only</option>
+      </select>
+    </label>
+    <label>Context
+      <select id="context">
+        <option value="3">3 lines</option>
+        <option value="10">10 lines</option>
+        <option value="25">25 lines</option>
+        <option value="all">everything</option>
+      </select>
+    </label>
+    <label title="Lines that differ only in spaces, tabs or indentation count as the same"><input type="checkbox" id="ignWs"> Ignore whitespace</label>
+    <label><input type="checkbox" id="ignCase"> Ignore case</label>
+    <label title="Added or removed empty lines don't count as changes"><input type="checkbox" id="ignBlank"> Ignore blank lines</label>
+    <span class="spacer"></span>
+    <button type="button" id="swapBtn" title="Swap the original and changed texts">Swap</button>
+  </div>
+
+  <div class="panel">
+    <div class="bar resultbar">
+      <span class="summary" id="summary" aria-live="polite"></span>
+      <span class="busy" id="busy" hidden>Comparing&hellip; <span id="busySecs">0</span> s <button type="button" id="cancelBtn">Cancel</button></span>
+      <span class="spacer"></span>
+      <button type="button" id="prevBtn" title="Previous change (p)" disabled>&uarr; Previous</button>
+      <button type="button" id="nextBtn" title="Next change (n)" disabled>&darr; Next</button>
+      <button type="button" id="copyPatch" title="Copy a unified diff (.patch) of every difference" disabled>Copy patch</button>
+      <button type="button" id="dlPatch" title="Download a unified diff (.patch) of every difference" disabled>Download patch</button>
+    </div>
+    <div class="result" id="result"><p class="placeholder">Paste or open two texts to compare them.</p></div>
+  </div>
+  <p class="note" id="note"></p>
+
+  <p class="foot">Press <kbd>n</kbd> / <kbd>p</kbd> for the next or previous change. Your view and options are kept in this browser; the texts are not saved. Diffing by <a href="https://github.com/kpdecker/jsdiff" target="_blank" rel="noopener">jsdiff</a> (BSD-3-Clause).</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="jsdiff.js"></script>
+<script>
+// ---------- comparison core ----------
+// Self-contained (no outside variables), because its source is also sent to a Web Worker.
+function diffCore(Diff) {
+  'use strict';
+
+  // Lines are compared without regard to line-ending style or a byte order mark; those are
+  // reported separately (see compute), and the patch keeps them exactly.
+  function normalize(text) { return text.replace(/^﻿/, '').replace(/\r\n?/g, '\n'); }
+
+  // 'LF', 'CRLF', 'CR', 'mixed', or 'none' (no line breaks at all).
+  function lineEndings(text) {
+    var crlf = (text.match(/\r\n/g) || []).length;
+    var cr = (text.match(/\r(?!\n)/g) || []).length;
+    var lf = (text.match(/\n/g) || []).length - crlf;
+    var kinds = (crlf ? 1 : 0) + (cr ? 1 : 0) + (lf ? 1 : 0);
+    if (!kinds) return 'none';
+    if (kinds > 1) return 'mixed';
+    return crlf ? 'CRLF' : cr ? 'CR' : 'LF';
+  }
+
+  function splitLines(text) {
+    text = normalize(text);
+    if (text === '') return { lines: [], eol: false };
+    var lines = text.split('\n');
+    var eol = lines[lines.length - 1] === '';
+    if (eol) lines.pop();
+    return { lines: lines, eol: eol };
+  }
+
+  function lineKey(line, o) {
+    var k = line;
+    if (o.ignoreWhitespace) k = k.replace(/\s+/g, '');
+    if (o.ignoreCase) k = k.toLowerCase();
+    return k;
+  }
+
+  // Highlighting within lines gets a total time budget per comparison; past it, or for very
+  // long lines, changed lines are marked as a whole. Character diffs are much slower on long
+  // lines than word diffs, so they get a lower length limit.
+  var INLINE_BUDGET_MS = 1500, INLINE_PAIR_MS = 300, MAX_CHARS = { chars: 4000, words: 20000 };
+
+  // Changed words/characters within a pair of lines. Returns null when the lines have
+  // too little in common for word highlighting to help (the whole line is marked instead),
+  // and { skipped: true } when the line is too long or the time budget ran out.
+  // Each side is taken from its own string by position, so with "ignore case" each side
+  // keeps its own capitalization.
+  function inline(x, y, o, deadline) {
+    if (o.inline === 'none') return null;
+    var left = deadline - Date.now();
+    if (x.length + y.length > MAX_CHARS[o.inline === 'chars' ? 'chars' : 'words'] || left <= 0) return { skipped: true };
+    var opt = { ignoreCase: !!o.ignoreCase, timeout: Math.min(left, INLINE_PAIR_MS) };
+    var parts = o.inline === 'chars' ? Diff.diffChars(x, y, opt) : Diff.diffWordsWithSpace(x, y, opt);
+    if (!parts) return { skipped: true };   // timed out
+    var same = 0;
+    parts.forEach(function (p) { if (!p.added && !p.removed) same += p.value.length; });
+    if (same < 0.35 * Math.max(x.length, y.length)) return null;
+    var sa = [], sb = [], ia = 0, ib = 0;
+    function push(list, text, hl) {
+      if (!text) return;
+      var last = list[list.length - 1];
+      if (last && last[1] === hl) last[0] += text; else list.push([text, hl]);
+    }
+    parts.forEach(function (p) {
+      var n = p.value.length;
+      if (p.removed) { push(sa, x.substr(ia, n), 1); ia += n; }
+      else if (p.added) { push(sb, y.substr(ib, n), 1); ib += n; }
+      else { push(sa, x.substr(ia, n), 0); push(sb, y.substr(ib, n), 0); ia += n; ib += n; }
+    });
+    if (ia < x.length) push(sa, x.slice(ia), 0);
+    if (ib < y.length) push(sb, y.slice(ib), 0);
+    return { a: sa, b: sb };
+  }
+
+  function isBlank(s) { return s.trim() === ''; }
+
+  // Compare two texts line by line. Returns blocks of equal lines ({type:'eq', a, b, len})
+  // and changes ({type:'chg', a, aLen, b, bLen, pairs, ignored}), plus counts.
+  function compute(aText, bText, o) {
+    o = o || {};
+    var A = splitLines(aText), B = splitLines(bText);
+    var a = A.lines, b = B.lines;
+    var ka = a.map(function (l) { return lineKey(l, o); });
+    var kb = b.map(function (l) { return lineKey(l, o); });
+
+    // Trim the common start and end first; it's cheap and makes most comparisons much faster.
+    var n = Math.min(ka.length, kb.length), pre = 0, suf = 0;
+    while (pre < n && ka[pre] === kb[pre]) pre++;
+    while (suf < n - pre && ka[ka.length - 1 - suf] === kb[kb.length - 1 - suf]) suf++;
+    var midA = ka.slice(pre, ka.length - suf), midB = kb.slice(pre, kb.length - suf);
+
+    // A line that appears on only one side can never be matched, so leave those lines out of
+    // the diff itself (which slows down quadratically on very different texts). The matches
+    // found are the same; this just keeps large, mostly rewritten files fast.
+    var inA = new Set(midA), inB = new Set(midB), idxA = [], idxB = [], i;
+    for (i = 0; i < midA.length; i++) if (inB.has(midA[i])) idxA.push(i);
+    for (i = 0; i < midB.length; i++) if (inA.has(midB[i])) idxB.push(i);
+    var matches = [];
+    if (idxA.length && idxB.length) {
+      var parts = Diff.diffArrays(idxA.map(function (j) { return midA[j]; }), idxB.map(function (j) { return midB[j]; }),
+        o.timeout ? { timeout: o.timeout } : {});
+      if (!parts) return { timedOut: true };
+      var x = 0, y = 0;
+      parts.forEach(function (p) {
+        var len = p.value.length;
+        if (p.added) y += len;
+        else if (p.removed) x += len;
+        else { for (var k = 0; k < len; k++) matches.push([idxA[x + k], idxB[y + k]]); x += len; y += len; }
+      });
+    }
+
+    // Matched lines become 'eq' blocks; everything between two matches is a change.
+    var blocks = [], pa = 0, pb = 0;
+    function pushEq(at, len) {
+      if (!len) return;
+      var last = blocks[blocks.length - 1];
+      if (last && last.type === 'eq') last.len += len;
+      else blocks.push({ type: 'eq', a: at[0], b: at[1], len: len });
+    }
+    function pushChg(toA, toB) {
+      if (toA > pa || toB > pb) blocks.push({ type: 'chg', a: pre + pa, b: pre + pb, aLen: toA - pa, bLen: toB - pb });
+    }
+    pushEq([0, 0], pre);
+    matches.forEach(function (mt) {
+      pushChg(mt[0], mt[1]);
+      pushEq([pre + mt[0], pre + mt[1]], 1);
+      pa = mt[0] + 1; pb = mt[1] + 1;
+    });
+    pushChg(midA.length, midB.length);
+    pushEq([pre + midA.length, pre + midB.length], suf);
+
+    var stats = { changes: 0, removed: 0, added: 0, ignored: 0, inlineSkipped: 0 };
+    var deadline = Date.now() + INLINE_BUDGET_MS;
+    blocks.forEach(function (bl) {
+      if (bl.type !== 'chg') return;
+      var la = a.slice(bl.a, bl.a + bl.aLen), lb = b.slice(bl.b, bl.b + bl.bLen);
+      bl.ignored = !!o.ignoreBlankLines && la.every(isBlank) && lb.every(isBlank);
+      if (bl.ignored) { stats.ignored++; bl.pairs = []; return; }
+      stats.changes++; stats.removed += bl.aLen; stats.added += bl.bLen;
+      bl.pairs = [];
+      for (var i = 0; i < Math.min(bl.aLen, bl.bLen); i++) {
+        var p = inline(la[i], lb[i], o, deadline);
+        if (p && p.skipped) { stats.inlineSkipped++; p = null; }
+        bl.pairs.push(p);
+      }
+    });
+    var na = normalize(aText), nb = normalize(bText);
+    return {
+      blocks: blocks, stats: stats,
+      aCount: a.length, bCount: b.length, eolA: A.eol, eolB: B.eol,
+      identical: aText === bText,                 // byte for byte, line endings and BOM included
+      sameText: na === nb,                        // differs at most in line endings or a BOM
+      sameButFinalBreak: na.replace(/\n$/, '') === nb.replace(/\n$/, ''),
+      endingsA: lineEndings(aText), endingsB: lineEndings(bText),
+      bomA: aText.charCodeAt(0) === 0xfeff, bomB: bText.charCodeAt(0) === 0xfeff
+    };
+  }
+
+  // A unified diff of the exact texts (line endings and BOM included), whatever the ignore
+  // options, so it applies cleanly to the original files.
+  function patch(aText, bText, aName, bName) {
+    return Diff.createTwoFilesPatch(aName, bName, aText, bText, '', '',
+      { context: 3, headerOptions: Diff.FILE_HEADERS_ONLY });
+  }
+
+  return { splitLines: splitLines, compute: compute, patch: patch, lineEndings: lineEndings };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = diffCore;
+</script>
+
+<script>
+// ---------- page ----------
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+
+  var STORE_KEY = 'quick-tools:diff';
+  var core = diffCore(jsdiffLib());
+
+  function $(id) { return document.getElementById(id); }
+  var textA = $('textA'), textB = $('textB'), result = $('result'), summary = $('summary'), note = $('note');
+  var inlineSel = $('inline'), contextSel = $('context'), ignWs = $('ignWs'), ignCase = $('ignCase'), ignBlank = $('ignBlank');
+  var names = { a: '', b: '' };
+  // An opened file's exact text. Text boxes turn CRLF/CR into LF and the page drops the BOM,
+  // so comparisons and patches use this instead (with edits re-applied in the file's style).
+  var files = { a: null, b: null };     // { raw, endings, bom, shown }
+  var cancelled = false;
+  var view = 'sbs';
+  var model = null, linesA = [], linesB = [];
+  var expanded = {};          // fold id -> true once the user expands it
+  var anchors = [], current = -1;
+
+  var toastTimer = null;
+  function toast(text) {
+    var el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1600);
+  }
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+
+  // ---------- state ----------
+
+  function options() {
+    return {
+      ignoreWhitespace: ignWs.checked, ignoreCase: ignCase.checked, ignoreBlankLines: ignBlank.checked,
+      inline: inlineSel.value
+    };
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        view: view, inline: inlineSel.value, context: contextSel.value,
+        ignWs: ignWs.checked, ignCase: ignCase.checked, ignBlank: ignBlank.checked
+      }));
+    } catch (e) {}
+  }
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
+    if (!s) { view = window.innerWidth < 760 ? 'uni' : 'sbs'; return; }
+    if (s.view === 'uni' || s.view === 'sbs') view = s.view;
+    if (s.inline) inlineSel.value = s.inline;
+    if (s.context) contextSel.value = s.context;
+    ignWs.checked = !!s.ignWs; ignCase.checked = !!s.ignCase; ignBlank.checked = !!s.ignBlank;
+  }
+
+  // ---------- running comparisons (in a worker when possible) ----------
+
+  var workerUrl = null, workerOk = typeof Worker !== 'undefined', active = null, jobSeq = 0;
+
+  function workerSource() {
+    return jsdiffLib.toString() + '\n' + diffCore.toString() + '\n' +
+      'var core = diffCore(jsdiffLib());\n' +
+      'onmessage = function (e) {\n' +
+      '  var d = e.data;\n' +
+      '  try {\n' +
+      '    var r = d.kind === "patch" ? core.patch(d.a, d.b, d.aName, d.bName) : core.compute(d.a, d.b, d.opts);\n' +
+      '    postMessage({ ok: true, result: r });\n' +
+      '  } catch (err) { postMessage({ ok: false, error: String(err && err.message || err) }); }\n' +
+      '};\n';
+  }
+
+  function runInline(job) {
+    if (job.kind === 'patch') return core.patch(job.a, job.b, job.aName, job.bName);
+    // Without a worker a long comparison would freeze the page, so give up after a while.
+    var opts = Object.assign({}, job.opts, { timeout: 8000 });
+    return core.compute(job.a, job.b, opts);
+  }
+
+  // Runs a job; a newer 'compare' job cancels an older one. Resolves with the result.
+  function run(job) {
+    return new Promise(function (resolve, reject) {
+      if (workerOk) {
+        var w;
+        try {
+          if (!workerUrl) workerUrl = URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }));
+          w = new Worker(workerUrl);
+        } catch (e) {
+          workerOk = false;
+        }
+        if (w) {
+          var started = false;
+          var handle = { worker: w, cancel: function () { w.terminate(); reject({ cancelled: true }); } };
+          if (job.kind === 'compare') { if (active) active.cancel(); active = handle; }
+          w.onmessage = function (e) {
+            started = true;
+            w.terminate();
+            if (active === handle) active = null;
+            if (e.data.ok) resolve(e.data.result); else reject(new Error(e.data.error));
+          };
+          w.onerror = function (e) {
+            w.terminate();
+            if (active === handle) active = null;
+            if (!started) {
+              // The browser refused to run the worker (some do on pages opened from disk).
+              e.preventDefault();
+              workerOk = false;
+              try { resolve(runInline(job)); } catch (err) { reject(err); }
+            } else reject(new Error(e.message));
+          };
+          w.postMessage(job);
+          return;
+        }
+      }
+      setTimeout(function () {
+        try { resolve(runInline(job)); } catch (err) { reject(err); }
+      }, 0);
+    });
+  }
+
+  // ---------- compare + render ----------
+
+  // The text each side stands for: an opened file's exact bytes, with any edits made in the
+  // text box carried over in that file's line-ending style and BOM; otherwise the box itself.
+  // A file that mixes styles can't keep each line's own ending through an edit in the text box,
+  // so edited text uses the file's most common ending.
+  function sideText(side) {
+    var t = (side === 'a' ? textA : textB).value, f = files[side];
+    if (!f) return t;
+    if (t === f.shown) return f.raw;
+    if (t === '') return '';               // an emptied box is empty, BOM included
+    var style = f.endings === 'mixed' ? f.dominant : f.endings;
+    var nl = style === 'CRLF' ? '\r\n' : style === 'CR' ? '\r' : '\n';
+    return (f.bom ? '﻿' : '') + (nl === '\n' ? t : t.replace(/\n/g, nl));
+  }
+
+  // Shown after half a second. The counter sits outside the live summary, so screen readers
+  // aren't interrupted every tick, and the Cancel button is built once so clicks aren't lost.
+  var busyDelay = null, busyTimer = null, busyStart = 0;
+  function setBusy(on) {
+    clearTimeout(busyDelay);
+    clearInterval(busyTimer);
+    $('busy').hidden = true;
+    summary.hidden = false;
+    if (!on) return;
+    busyStart = Date.now();
+    busyDelay = setTimeout(function () {
+      $('busySecs').textContent = '0';
+      $('busy').hidden = false;
+      summary.hidden = true;
+      busyTimer = setInterval(function () {
+        $('busySecs').textContent = String(Math.round((Date.now() - busyStart) / 1000));
+      }, 500);
+    }, 500);
+  }
+  $('cancelBtn').addEventListener('click', function () {
+    jobSeq++;                       // a result that still arrives is ignored
+    if (active) active.cancel();
+    setBusy(false);
+    cancelled = true;
+    model = null;                   // don't leave the previous texts' diff on screen
+    render();
+    summary.textContent = 'Comparison cancelled. Edit either text to compare again.';
+  });
+
+  function compare() {
+    var a = sideText('a'), b = sideText('b');
+    var mine = ++jobSeq;
+    cancelled = false;
+    if (!a && !b) {
+      if (active) active.cancel();
+      setBusy(false);
+      model = null;
+      render();
+      return;
+    }
+    setBusy(true);
+    run({ kind: 'compare', a: a, b: b, opts: options() }).then(function (m) {
+      if (mine !== jobSeq) return;
+      setBusy(false);
+      if (m.timedOut) {
+        model = null;
+        render();
+        summary.textContent = 'These texts are too different to compare quickly in this browser.';
+        return;
+      }
+      model = m;
+      linesA = core.splitLines(a).lines;
+      linesB = core.splitLines(b).lines;
+      expanded = {};
+      current = -1;
+      render();
+    }, function (err) {
+      if (err && err.cancelled) return;
+      if (mine !== jobSeq) return;
+      setBusy(false);
+      summary.textContent = 'Comparison failed: ' + (err && err.message || err);
+    });
+  }
+
+  function segHtml(segs, cls) {
+    return segs.map(function (s) { return s[1] ? '<span class="hl ' + cls + '">' + esc(s[0]) + '</span>' : esc(s[0]); }).join('');
+  }
+
+  // Turn the model into display rows for the chosen view.
+  function buildRows() {
+    var rows = [];
+    model.blocks.forEach(function (bl, bi) {
+      if (bl.type === 'eq') {
+        for (var k = 0; k < bl.len; k++) rows.push({ k: 'eq', a: bl.a + k, b: bl.b + k });
+        return;
+      }
+      var kind = bl.ignored ? 'ign' : 'chg', i, first = rows.length;
+      if (view === 'sbs') {
+        for (i = 0; i < Math.max(bl.aLen, bl.bLen); i++) {
+          rows.push({ k: kind, a: i < bl.aLen ? bl.a + i : -1, b: i < bl.bLen ? bl.b + i : -1, p: bl.pairs[i] || null });
+        }
+      } else {
+        for (i = 0; i < bl.aLen; i++) rows.push({ k: kind, a: bl.a + i, b: -1, p: bl.pairs[i] ? bl.pairs[i] : null, side: 'a' });
+        for (i = 0; i < bl.bLen; i++) rows.push({ k: kind, a: -1, b: bl.b + i, p: bl.pairs[i] ? bl.pairs[i] : null, side: 'b' });
+      }
+      if (!bl.ignored && rows.length > first) rows[first].anchor = true;
+    });
+    return rows;
+  }
+
+  // Replace long unchanged stretches with a fold row, keeping `ctx` lines next to each change.
+  function fold(rows, ctx) {
+    if (ctx === Infinity) return rows;
+    var out = [], i = 0;
+    while (i < rows.length) {
+      if (rows[i].k === 'chg') { out.push(rows[i++]); continue; }
+      var j = i;
+      while (j < rows.length && rows[j].k !== 'chg') j++;
+      var keepHead = i === 0 ? 0 : ctx, keepTail = j === rows.length ? 0 : ctx;
+      var hidden = (j - i) - keepHead - keepTail;
+      var id = 'f' + i;
+      if (hidden > 1 && !expanded[id]) {
+        for (var k = i; k < i + keepHead; k++) out.push(rows[k]);
+        out.push({ k: 'fold', n: hidden, id: id });
+        for (k = j - keepTail; k < j; k++) out.push(rows[k]);
+      } else {
+        for (k = i; k < j; k++) out.push(rows[k]);
+      }
+      i = j;
+    }
+    return out;
+  }
+
+  function cellsSbs(r) {
+    var aT = r.a >= 0 ? linesA[r.a] : null, bT = r.b >= 0 ? linesB[r.b] : null;
+    if (r.k === 'eq' || r.k === 'ign') {
+      return '<td class="num">' + (r.a >= 0 ? r.a + 1 : '') + '</td><td class="txt' + (aT == null ? ' empty' : '') + '">' + (aT == null ? '' : esc(aT)) + '</td>' +
+             '<td class="num">' + (r.b >= 0 ? r.b + 1 : '') + '</td><td class="txt' + (bT == null ? ' empty' : '') + '">' + (bT == null ? '' : esc(bT)) + '</td>';
+    }
+    var left = aT == null ? '<td class="num"></td><td class="txt empty"></td>'
+      : '<td class="num del">' + (r.a + 1) + '</td><td class="txt del">' + (r.p ? segHtml(r.p.a, 'd') : esc(aT)) + '</td>';
+    var right = bT == null ? '<td class="num"></td><td class="txt empty"></td>'
+      : '<td class="num add">' + (r.b + 1) + '</td><td class="txt add">' + (r.p ? segHtml(r.p.b, 'a') : esc(bT)) + '</td>';
+    return left + right;
+  }
+
+  function cellsUni(r) {
+    if (r.k === 'eq') {
+      return '<td class="num">' + (r.a + 1) + '</td><td class="num">' + (r.b + 1) + '</td><td class="txt">' + esc(linesA[r.a]) + '</td>';
+    }
+    if (r.k === 'ign') {
+      var t = r.a >= 0 ? linesA[r.a] : linesB[r.b];
+      return '<td class="num">' + (r.a >= 0 ? r.a + 1 : '') + '</td><td class="num">' + (r.b >= 0 ? r.b + 1 : '') + '</td><td class="txt">' + esc(t) + '</td>';
+    }
+    if (r.side === 'a') {
+      return '<td class="num del">' + (r.a + 1) + '</td><td class="num del"></td><td class="txt del">' + (r.p ? segHtml(r.p.a, 'd') : esc(linesA[r.a])) + '</td>';
+    }
+    return '<td class="num add"></td><td class="num add">' + (r.b + 1) + '</td><td class="txt add">' + (r.p ? segHtml(r.p.b, 'a') : esc(linesB[r.b])) + '</td>';
+  }
+
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function joinList(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]; }
+
+  var ENDINGS = { CRLF: 'CRLF (Windows)', LF: 'LF (Mac, Linux)', CR: 'CR (classic Mac)', mixed: 'a mix' };
+  // Differences that don't show up line by line.
+  function otherDifferences(m) {
+    var out = [];
+    if (m.endingsA !== m.endingsB && m.endingsA !== 'none' && m.endingsB !== 'none') {
+      out.push('line endings (the original uses ' + ENDINGS[m.endingsA] + ', the changed text ' + ENDINGS[m.endingsB] + ')');
+    }
+    if (m.bomA !== m.bomB) out.push('a byte order mark at the start (only ' + (m.bomA ? 'the original' : 'the changed text') + ' has one)');
+    if (m.eolA !== m.eolB && m.aCount && m.bCount) out.push('the line break at the end (only ' + (m.eolA ? 'the original' : 'the changed text') + ' has one)');
+    return out;
+  }
+
+  function render() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false');
+    });
+    note.textContent = '';
+    anchors = [];
+    var hasText = !!(textA.value || textB.value);
+    $('copyPatch').disabled = $('dlPatch').disabled = !(model && !model.identical);
+    if (!model) {
+      result.innerHTML = '<p class="placeholder">' + (cancelled ? 'Comparison cancelled.' : 'Paste or open two texts to compare them.') + '</p>';
+      if (!hasText) summary.textContent = '';
+      updateNav();
+      return;
+    }
+    var st = model.stats;
+    var extras = otherDifferences(model);    // line endings, BOM, final line break
+    var notes = [];
+    if (st.ignored) notes.push(plural(st.ignored, 'change', 'changes') + ' in blank lines ignored.');
+    if (st.inlineSkipped) notes.push('Changes within ' + plural(st.inlineSkipped, 'line', 'lines') + ' aren’t highlighted (the lines are too long, or there are too many to highlight quickly); ' + (st.inlineSkipped === 1 ? 'it is' : 'they are') + ' marked as a whole.');
+    if (!st.changes) {
+      // Same text but different bytes, and nothing listed: both sides mix line-ending styles, differently.
+      if (!model.identical && model.sameText && !extras.length) extras = ['line endings (both texts mix styles, in different places)'];
+      if (model.identical) summary.textContent = 'The texts are identical.';
+      else if (model.sameText || model.sameButFinalBreak) summary.textContent = 'The texts differ only in ' + joinList(extras) + '.';
+      else {
+        summary.innerHTML = 'No differences <span class="muted">with the current ignore options.</span>';
+        if (extras.length) notes.unshift('They also differ in ' + joinList(extras) + '.');
+      }
+      result.innerHTML = '';
+      note.textContent = notes.join(' ');
+      updateNav();
+      return;
+    }
+    if (extras.length) notes.unshift('They also differ in ' + joinList(extras) + '.');
+    summary.innerHTML = plural(st.changes, 'change', 'changes') + ': <span class="del">−' + st.removed + '</span> ' +
+      '<span class="add">+' + st.added + '</span> <span class="muted">' + (st.removed + st.added === 1 ? 'line' : 'lines') + '</span>';
+    note.textContent = notes.join(' ');
+
+    var ctx = contextSel.value === 'all' ? Infinity : +contextSel.value;
+    var rows = fold(buildRows(), ctx);
+    var cols = view === 'sbs'
+      ? '<colgroup><col class="num"><col><col class="num"><col></colgroup>'
+      : '<colgroup><col class="num"><col class="num"><col></colgroup>';
+    var span = view === 'sbs' ? 4 : 3;
+    var html = ['<table class="diff ' + view + '">' + cols + '<tbody>'];
+    var nChange = 0;
+    rows.forEach(function (r) {
+      if (r.k === 'fold') {
+        html.push('<tr class="fold"><td colspan="' + span + '"><button type="button" data-fold="' + r.id + '">⋯ Show ' +
+          plural(r.n, 'unchanged line', 'unchanged lines') + '</button></td></tr>');
+        return;
+      }
+      html.push('<tr' + (r.anchor ? ' data-change="' + (nChange++) + '"' : '') + '>' + (view === 'sbs' ? cellsSbs(r) : cellsUni(r)) + '</tr>');
+    });
+    html.push('</tbody></table>');
+    result.innerHTML = html.join('');
+    anchors = Array.prototype.slice.call(result.querySelectorAll('tr[data-change]'));
+    if (current >= anchors.length) current = anchors.length - 1;
+    updateNav();
+  }
+
+  function updateNav() {
+    $('prevBtn').disabled = anchors.length === 0 || current <= 0;
+    $('nextBtn').disabled = anchors.length === 0 || current >= anchors.length - 1;
+  }
+
+  function go(delta) {
+    if (!anchors.length) return;
+    current = Math.max(0, Math.min(anchors.length - 1, current + delta));
+    var row = anchors[current];
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.classList.remove('flash');
+    void row.offsetWidth;
+    row.classList.add('flash');
+    updateNav();
+  }
+
+  // ---------- patch ----------
+
+  function patchNames() {
+    var a = names.a || 'original', b = names.b || 'changed';
+    if (a === b) { a = 'a/' + a; b = 'b/' + b; }
+    return { a: a, b: b };
+  }
+  function getPatch() {
+    var n = patchNames();
+    return run({ kind: 'patch', a: sideText('a'), b: sideText('b'), aName: n.a, bName: n.b });
+  }
+  $('copyPatch').addEventListener('click', function () {
+    getPatch().then(function (p) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(p).then(function () { toast('Patch copied'); }, function () { toast('Clipboard unavailable'); });
+      } else toast('Clipboard unavailable');
+    }, function (e) { toast('Couldn’t make the patch: ' + (e && e.message || e)); });
+  });
+  $('dlPatch').addEventListener('click', function () {
+    getPatch().then(function (p) {
+      var base = (names.b || names.a || 'changes').replace(/\.[^.]*$/, '') || 'changes';
+      var url = URL.createObjectURL(new Blob([p], { type: 'text/x-diff;charset=utf-8' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = base + '.patch';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }, function (e) { toast('Couldn’t make the patch: ' + (e && e.message || e)); });
+  });
+
+  // ---------- files ----------
+
+  function dominantEnding(text) {
+    var crlf = (text.match(/\r\n/g) || []).length, cr = (text.match(/\r(?!\n)/g) || []).length, lf = (text.match(/(^|[^\r])\n/g) || []).length;
+    return crlf >= lf && crlf >= cr ? 'CRLF' : cr > lf ? 'CR' : 'LF';
+  }
+
+  var openSide = 'a';
+  function setName(side, name) {
+    names[side] = name || '';
+    var el = side === 'a' ? $('nameA') : $('nameB'), f = files[side], tags = [];
+    if (f && name) {
+      if (f.endings === 'CRLF' || f.endings === 'CR' || f.endings === 'mixed') tags.push(f.endings === 'mixed' ? 'mixed line endings' : f.endings);
+      if (f.bom) tags.push('BOM');
+    }
+    el.textContent = (name || '') + (tags.length ? ' · ' + tags.join(', ') : '');
+    el.title = el.textContent;   // the whole label, so a cut-off style tag can still be read
+  }
+  function readFile(side, f) {
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      // Decode the bytes ourselves: readAsText would drop a byte order mark without saying so.
+      var bytes = new Uint8Array(reader.result);
+      var enc = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8';
+      var text = new TextDecoder(enc, { ignoreBOM: true }).decode(bytes);
+      if (text.slice(0, 8000).indexOf('\u0000') !== -1) { toast(f.name + ' looks like a binary file, so it can’t be compared as text.'); return; }
+      var box = side === 'a' ? textA : textB;
+      box.value = text.replace(/^﻿/, '');
+      // The box now holds the text with LF line breaks; keep the exact file for comparing and patching.
+      files[side] = { raw: text, endings: core.lineEndings(text), dominant: dominantEnding(text), bom: text.charCodeAt(0) === 0xfeff, shown: box.value };
+      setName(side, f.name);
+      schedule(0);
+    };
+    reader.onerror = function () { toast('Couldn’t read ' + f.name); };
+    reader.readAsArrayBuffer(f);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) {
+    b.addEventListener('click', function () { openSide = b.dataset.open; $('file').click(); });
+  });
+  $('file').addEventListener('change', function (e) { readFile(openSide, e.target.files[0]); e.target.value = ''; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-clear]'), function (b) {
+    b.addEventListener('click', function () {
+      var side = b.dataset.clear;
+      (side === 'a' ? textA : textB).value = '';
+      files[side] = null;
+      setName(side, '');
+      schedule(0);
+      (side === 'a' ? textA : textB).focus();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (pane) {
+    var side = pane.dataset.side;
+    pane.addEventListener('dragover', function (e) {
+      if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') !== -1) { e.preventDefault(); pane.classList.add('drag'); }
+    });
+    pane.addEventListener('dragleave', function () { pane.classList.remove('drag'); });
+    pane.addEventListener('drop', function (e) {
+      pane.classList.remove('drag');
+      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      if (e.dataTransfer.files.length >= 2) { readFile('a', e.dataTransfer.files[0]); readFile('b', e.dataTransfer.files[1]); }
+      else readFile(side, e.dataTransfer.files[0]);
+    });
+  });
+
+  // ---------- events ----------
+
+  var timer = null;
+  function schedule(ms) {
+    clearTimeout(timer);
+    if (ms == null) ms = (textA.value.length + textB.value.length) > 500000 ? 600 : 250;
+    timer = setTimeout(compare, ms);
+  }
+  // Tab is left alone so keyboard users can move between the panes and the controls.
+  [textA, textB].forEach(function (t) {
+    t.addEventListener('input', function () { schedule(); });
+  });
+  [inlineSel, ignWs, ignCase, ignBlank].forEach(function (el) {
+    el.addEventListener('change', function () { save(); schedule(0); });
+  });
+  contextSel.addEventListener('change', function () { save(); render(); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) {
+    b.addEventListener('click', function () { view = b.dataset.view; current = -1; expanded = {}; save(); render(); });
+  });
+  result.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fold]');
+    if (!b) return;
+    expanded[b.dataset.fold] = true;
+    render();
+  });
+  $('swapBtn').addEventListener('click', function () {
+    var t = textA.value; textA.value = textB.value; textB.value = t;
+    var f = files.a; files.a = files.b; files.b = f;
+    var n = names.a; setName('a', names.b); setName('b', n);
+    schedule(0);
+  });
+  $('prevBtn').addEventListener('click', function () { go(-1); });
+  $('nextBtn').addEventListener('click', function () { go(current < 0 ? 0 : 1); });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'textarea' || tag === 'input' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'n') { e.preventDefault(); go(current < 0 ? 0 : 1); }
+    else if (e.key === 'p') { e.preventDefault(); go(-1); }
+  });
+
+  load();
+  render();
+  if (textA.value || textB.value) schedule(0);   // the browser may restore texts on reload
+})();
+</script>
+</body>
+</html>
