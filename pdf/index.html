@@ -75,6 +75,22 @@
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; margin-bottom: 12px; }
   .toolbar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
   .toolbar .count { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
+  /* Phones: the page toolbar stays at the top in one row that scrolls sideways, so the move
+     buttons are always at hand while working far down the list. */
+  @media (max-width: 600px) {
+    .toolbar { position: sticky; top: 0; z-index: 5; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 0 0 8px 8px; }
+    .toolbar > * { flex: none; }
+    .toolbar .long { display: none; }                 /* "Add" instead of "Add PDFs or images" */
+    #addBtn { order: -2; }
+    #moveEarlier, #moveLater { order: -1; }           /* the step moves first, in view */
+    .toolbar .count { margin-left: 4px; white-space: nowrap; }
+    .card { scroll-margin-top: 84px; }
+  }
+  @media (pointer: coarse) {
+    .toolbar button { min-height: 44px; padding: 8px 14px; }
+    .ctools button { width: 36px; height: 36px; }
+    .ctools svg { width: 18px; height: 18px; }
+  }
   .files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
   .files li {
     display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
@@ -104,6 +120,9 @@
   .card.dragging { opacity: 0.35; }
   /* Touch: a long press picks pages up; no callout menu or text selection on the way. */
   .card { -webkit-touch-callout: none; }
+  /* The thumbnail placeholder is swapped for a canvas when it renders; a finger resting on it
+     must keep targeting something that stays, or touch events stop reaching the list. */
+  .thumb > * { pointer-events: none; }
   html.touch-dragging { overscroll-behavior: none; }   /* no pull-to-refresh mid-drag */
   .ghost {
     position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none;
@@ -111,6 +130,7 @@
     border: 2px solid var(--accent); box-shadow: 0 8px 24px rgba(0,0,0,0.3);
     transform: translate(-50%, -110%) scale(1.05);
   }
+  .ghost.below { transform: translate(-50%, 24px) scale(1.05); }   /* near the top edge */
   .ghost canvas, .ghost .ph { display: block; max-width: 64px; max-height: 80px; margin: 0 auto; background: var(--sheet); }
   .ghost .ph { width: 56px; height: 72px; }
   .ghost .n {
@@ -173,15 +193,15 @@
 
   <div class="layout">
     <div>
-      <div class="panel toolbar" role="toolbar" aria-label="Pages">
-        <button type="button" class="primary" id="addBtn">Add PDFs or images</button>
+      <div class="panel toolbar" id="toolbar" role="toolbar" aria-label="Pages">
+        <button type="button" class="primary" id="addBtn" aria-label="Add PDFs or images">Add<span class="long"> PDFs or images</span></button>
         <span class="sep"></span>
         <button type="button" id="rotL" title="Rotate selected pages left (Shift+R)" disabled>Rotate left</button>
         <button type="button" id="rotR" title="Rotate selected pages right (R)" disabled>Rotate right</button>
         <button type="button" id="delBtn" title="Delete selected pages (Delete)" disabled>Delete</button>
         <button type="button" id="moveFirst" title="Move selected pages to the start" disabled>Move to start</button>
-        <button type="button" id="moveEarlier" title="Move selected pages one place earlier (Alt+&larr;)" disabled>Move earlier</button>
-        <button type="button" id="moveLater" title="Move selected pages one place later (Alt+&rarr;)" disabled>Move later</button>
+        <button type="button" id="moveEarlier" title="Move selected pages one place earlier (Alt/&#8997;+&larr; on a focused page)" disabled>Move earlier</button>
+        <button type="button" id="moveLater" title="Move selected pages one place later (Alt/&#8997;+&rarr; on a focused page)" disabled>Move later</button>
         <button type="button" id="moveLast" title="Move selected pages to the end" disabled>Move to end</button>
         <span class="sep"></span>
         <button type="button" id="selAll" title="Select all pages (Ctrl/&#8984;+A)" disabled>Select all</button>
@@ -199,9 +219,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 14h6M13 11v6"/></svg>
           <div>Drop PDFs or images here</div>
           <button type="button" class="primary" id="addBtn2">Choose files</button>
-          <div class="hint">Pages from every file appear here. Drag to reorder, click to select<br>(<kbd>Shift</kbd> or <kbd>Ctrl/&#8984;</kbd> for several).</div>
+          <div class="hint">Pages from every file appear here. Drag to reorder (on a touch screen, press and hold a page first), click to select<br>(<kbd>Shift</kbd> or <kbd>Ctrl/&#8984;</kbd> for several).</div>
         </div>
-        <ol class="grid" id="grid" role="listbox" aria-multiselectable="true" aria-orientation="horizontal" aria-label="Pages in order. Arrow keys move between pages, Space selects."></ol>
+        <ol class="grid" id="grid" role="listbox" aria-multiselectable="true" aria-orientation="horizontal" aria-label="Pages in order. Arrow keys move between pages, Space selects, Alt plus arrow keys move pages."></ol>
       </div>
     </div>
 
@@ -1084,7 +1104,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     var nSel = selected().length, n = pages.length;
     $('empty').hidden = n > 0;
     $('count').textContent = n ? n + (n === 1 ? ' page' : ' pages') + (nSel ? ' · ' + nSel + ' selected' : '') : '';
-    ['rotL', 'rotR', 'delBtn', 'moveFirst', 'moveEarlier', 'moveLater', 'moveLast'].forEach(function (id) { $(id).disabled = !nSel; });
+    ['rotL', 'rotR', 'delBtn'].forEach(function (id) { $(id).disabled = !nSel; });
+    // Move buttons are only enabled when they would change the order.
+    var sel = selected(), selIds = sel.map(function (p) { return p.id; }), allIds = ids();
+    $('moveFirst').disabled = !nSel || !PdfCore.moveIdsBefore(allIds, selIds, allIds[0]);
+    $('moveLast').disabled = !nSel || !PdfCore.moveIdsBefore(allIds, selIds, null);
+    $('moveEarlier').disabled = !nSel || !shiftOrder(sel, -1);
+    $('moveLater').disabled = !nSel || !shiftOrder(sel, 1);
+    $('toolbar').classList.toggle('has-sel', nSel > 0);
     $('selAll').disabled = !n;
     $('undoBtn').disabled = !undoStack.length;
     $('saveAll').disabled = busy || !n;
@@ -1131,14 +1158,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     return true;
   }
   // Move the given pages `steps` places earlier (delta -1) or later (+1), each run of them
-  // stepping past its unselected neighbour. Returns false if they can't move that way.
-  function moveBy(list, delta, steps) {
-    var want = new Set(list.map(function (p) { return p.id; }));
-    var idx = [];
+  // stepping past its unselected neighbour. Returns false if they can't move that way, and
+  // says so (visibly and to screen readers).
+  function shiftOrder(list, delta, steps) {
+    var want = new Set(list.map(function (p) { return p.id; })), idx = [];
     pages.forEach(function (p, i) { if (want.has(p.id)) idx.push(i); });
-    var order = PdfCore.shiftSelection(pages.length, idx, delta, steps || 1);
+    return PdfCore.shiftSelection(pages.length, idx, delta, steps || 1);
+  }
+  function moveBy(list, delta, steps) {
+    var order = shiftOrder(list, delta, steps);
     if (!order) {
-      announce(delta < 0 ? 'Already at the start.' : 'Already at the end.');
+      var msg = delta < 0 ? 'Already at the start.' : 'Already at the end.';
+      toast(msg);
+      announce(msg);
       return false;
     }
     snapshot();
@@ -1148,20 +1180,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     announceMoved(list);
     return true;
   }
-  // Screen readers hear where the pages ended up.
-  var announceTimer = null;
+  // Bring the first of the moved pages into view (below the sticky toolbar on phones).
+  function revealPages(list) {
+    var first = null;
+    pages.some(function (p) { if (list.indexOf(p) !== -1) { first = p; return true; } return false; });
+    var c = first && cards.get(first.id);
+    if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  // Screen readers hear where the pages ended up; the text clears a little later so it
+  // doesn't linger to be read out of context.
+  var announceTimer = null, announceClear = null;
   function announce(text) {
     var el = $('announce');
     el.textContent = '';
     clearTimeout(announceTimer);
+    clearTimeout(announceClear);
     announceTimer = setTimeout(function () { el.textContent = text; }, 30);   // re-announce identical text
+    announceClear = setTimeout(function () { el.textContent = ''; }, 5000);
   }
   function announceMoved(list) {
     var at = list.map(function (p) { return pages.indexOf(p) + 1; }).filter(function (n) { return n > 0; }).sort(function (a, b) { return a - b; });
     if (!at.length) return;
-    var contiguous = at[at.length - 1] - at[0] === at.length - 1;
-    announce(at.length === 1 ? 'Moved to position ' + at[0] + ' of ' + pages.length + '.'
-      : at.length + ' pages moved, now at positions ' + (contiguous ? at[0] + ' to ' + at[at.length - 1] : at.join(', ')) + ' of ' + pages.length + '.');
+    var n = at.length, total = pages.length, contiguous = at[n - 1] - at[0] === n - 1;
+    var where = n === 1 ? 'Moved to position ' + at[0]
+      : contiguous ? n + ' pages moved, now at positions ' + at[0] + ' to ' + at[n - 1]
+      : n <= 5 ? n + ' pages moved, now at positions ' + at.join(', ')
+      : n + ' pages moved, the first now at position ' + at[0];
+    announce(where + ' of ' + total + '.');
   }
   function selectOnly(p) { pages.forEach(function (q) { q.selected = q === p; }); }
 
@@ -1250,10 +1295,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   $('rotL').onclick = function () { rotate(selected(), -90); };
   $('rotR').onclick = function () { rotate(selected(), 90); };
   $('delBtn').onclick = function () { remove(selected()); };
-  $('moveFirst').onclick = function () { moveTo(selected(), 'start'); };
-  $('moveEarlier').onclick = function () { moveBy(selected(), -1); };
-  $('moveLater').onclick = function () { moveBy(selected(), 1); };
-  $('moveLast').onclick = function () { moveTo(selected(), 'end'); };
+  // After a toolbar move, the moved pages are brought into view (on a phone they may be far
+  // from where the list was scrolled).
+  $('moveFirst').onclick = function () { var l = selected(); moveTo(l, 'start'); revealPages(l); };
+  $('moveEarlier').onclick = function () { var l = selected(); if (moveBy(l, -1)) revealPages(l); };
+  $('moveLater').onclick = function () { var l = selected(); if (moveBy(l, 1)) revealPages(l); };
+  $('moveLast').onclick = function () { var l = selected(); moveTo(l, 'end'); revealPages(l); };
   $('selAll').onclick = function () { pages.forEach(function (p) { p.selected = true; }); render(); };
   $('undoBtn').onclick = undo;
   $('saveAll').onclick = function () { saveList(pages); };
@@ -1336,7 +1383,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     else if (e.key === 'Home') to = 0;
     else if (e.key === 'End') to = kids.length - 1;
     else return;
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // As in the listbox pattern, Ctrl/⌘+arrows also move focus (and must not reach the
+    // browser, where ⌘+← is Back); Alt+Home/End would open the home page.
     e.preventDefault();
     to = Math.max(0, Math.min(kids.length - 1, to));
     kids[to].focus();
@@ -1440,9 +1488,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
   // finger, the same insert line shows where they'll go, and lifting the finger drops them.
   // Moving before the press completes is a scroll, and the browser handles it as usual.
   // Mouse and pen keep native drag and drop.
-  var LONG_PRESS = 400, SLOP = 10, EDGE = 64;
-  var touch = null;   // { id, card, x0, y0, x, y, timer, dragging, ids, ghost, raf }
-  var suppressClick = false;   // the click that ends a touch drag; cleared by the next press
+  var LONG_PRESS = 400, SLOP = 10;
+  var touch = null;   // { id, card, x0, y0, x, y, timer, dragging, moved, px, py, ids, ghost, raf, last }
+  // The click that ends a touch drag is swallowed. It follows the lift at once, so the flag
+  // also lapses after a second (a click without a press, from assistive tech, isn't lost),
+  // and the next press clears it.
+  var suppressClick = 0;
   function endTouch(drop) {
     if (!touch) return;
     var t = touch;
@@ -1452,51 +1503,74 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     if (t.ghost) t.ghost.remove();
     document.documentElement.classList.remove('touch-dragging');
     if (!t.dragging) return;
-    suppressClick = true;
+    suppressClick = Date.now();
     cards.forEach(function (c) { c.classList.remove('dragging'); });
-    var hit = drop ? nearestCard(t.x, t.y) : null;
     clearDrop();
-    if (!drop || !dropAt(hit, t.ids)) announce(drop ? 'Pages not moved.' : 'Move cancelled.');
+    // Lifting the finger without having moved it is "never mind", not a drop.
+    if (!drop || !t.moved) { announce('Move cancelled.'); return; }
+    if (!dropAt(nearestCard(t.x, t.y), t.ids)) announce(t.ids.length === 1 ? 'Page not moved.' : 'Pages not moved.');
   }
-  function makeGhost(ids) {
-    var g = document.createElement('div'), first = pageById(ids[0]);
+  // The pressed page's thumbnail, drawn upright for its rotation so it fits the frame.
+  function makeGhost(p, count) {
+    var g = document.createElement('div');
     g.className = 'ghost';
     g.setAttribute('aria-hidden', 'true');
-    var c = first && thumbs.get(first.src + ':' + first.index);
+    var c = p && thumbs.get(p.src + ':' + p.index);
     if (c) {
+      var r = ((p.rotation % 360) + 360) % 360, side = r === 90 || r === 270;
       var copy = document.createElement('canvas');
-      copy.width = c.width; copy.height = c.height;
-      copy.getContext('2d').drawImage(c, 0, 0);
-      copy.style.transform = 'rotate(' + first.rotation + 'deg)';
+      copy.width = side ? c.height : c.width;
+      copy.height = side ? c.width : c.height;
+      var ctx = copy.getContext('2d');
+      ctx.translate(copy.width / 2, copy.height / 2);
+      ctx.rotate(r * Math.PI / 180);
+      ctx.drawImage(c, -c.width / 2, -c.height / 2);
       g.appendChild(copy);
     } else g.innerHTML = '<div class="ph"></div>';
-    if (ids.length > 1) { var n = document.createElement('span'); n.className = 'n'; n.textContent = ids.length; g.appendChild(n); }
+    if (count > 1) { var n = document.createElement('span'); n.className = 'n'; n.textContent = count; g.appendChild(n); }
     document.body.appendChild(g);
     return g;
   }
+  // Above the finger, kept inside the screen sideways, and below the finger near the top.
   function placeGhost() {
     if (!touch || !touch.ghost) return;
-    touch.ghost.style.left = touch.x + 'px';
-    touch.ghost.style.top = touch.y + 'px';
+    var g = touch.ghost, w = g.offsetWidth || 80, h = g.offsetHeight || 100, vw = document.documentElement.clientWidth;
+    g.style.left = Math.max(w / 2 + 4, Math.min(vw - w / 2 - 4, touch.x)) + 'px';
+    g.style.top = touch.y + 'px';
+    g.classList.toggle('below', touch.y < h * 1.1 + 8);
   }
+  function edgeZone() { return Math.max(24, Math.min(64, window.innerHeight * 0.12)); }   // smaller on short screens
   function startTouchDrag() {
     var t = touch, p = pageById(+t.card.dataset.id);
     if (!p) { endTouch(false); return; }
     if (!p.selected) { selectOnly(p); anchor = p.id; render(); }
     t.dragging = true;
+    t.moved = false;
+    t.px = t.x; t.py = t.y;
     t.ids = selected().map(function (q) { return q.id; });
     t.ids.forEach(function (id) { var c = cards.get(id); if (c) c.classList.add('dragging'); });
     document.documentElement.classList.add('touch-dragging');
-    t.ghost = makeGhost(t.ids);
+    t.ghost = makeGhost(p, t.ids.length);
     placeGhost();
     showDrop(nearestCard(t.x, t.y));
     if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
     announce(t.ids.length === 1 ? 'Page picked up. Move your finger and lift it to drop.' : t.ids.length + ' pages picked up. Move your finger and lift it to drop.');
-    // Scroll while the finger rests near the top or bottom of the screen.
-    (function tick() {
+    // Scroll while the finger rests near the top or bottom of the screen, once it has moved
+    // since the pickup: faster the deeper into the edge zone, measured in pixels per second.
+    t.last = 0;
+    (function tick(ts) {
       if (touch !== t) return;
-      var h = window.innerHeight, dy = t.y < EDGE ? -(EDGE - t.y) : t.y > h - EDGE ? t.y - (h - EDGE) : 0;
-      if (dy) { window.scrollBy(0, Math.round(dy / 3)); showDrop(nearestCard(t.x, t.y)); }
+      var dt = t.last && ts ? Math.min(50, ts - t.last) : 0;
+      t.last = ts || 0;
+      if (t.moved && dt) {
+        var h = window.innerHeight, ez = edgeZone();
+        var depth = t.y < ez ? -(ez - t.y) / ez : t.y > h - ez ? (t.y - (h - ez)) / ez : 0;
+        if (depth) {
+          depth = Math.max(-1, Math.min(1, depth));
+          window.scrollBy(0, Math.round(depth * 1200 * dt / 1000));   // up to 1200 px/s at the very edge
+          showDrop(nearestCard(t.x, t.y));
+        }
+      }
       t.raf = requestAnimationFrame(tick);
     })();
   }
@@ -1505,33 +1579,39 @@ if (typeof module !== 'undefined' && module.exports) module.exports = PdfCore;
     if (!card) return;
     // Only mouse and pen use native drag and drop; for fingers it would compete with ours.
     card.draggable = e.pointerType !== 'touch';
-    suppressClick = false;   // a new press: any click from an earlier drag is long gone
-    if (e.pointerType !== 'touch') return;
-    if (touch) { endTouch(false); return; }   // a second finger cancels
+    suppressClick = 0;   // a new press: any click from an earlier drag is long gone
+    if (e.pointerType !== 'touch' || touch) return;   // a second finger is handled on document
     if (e.target.closest('[data-act]') || !e.isPrimary) return;
     touch = { id: e.pointerId, card: card, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dragging: false };
     touch.timer = setTimeout(startTouchDrag, LONG_PRESS);
   });
-  grid.addEventListener('pointermove', function (e) {
+  // The drag's pointer events are followed on the window: if the finger's target changes or
+  // leaves the list, the drag still ends properly instead of being left hanging.
+  window.addEventListener('pointermove', function (e) {
     if (!touch || e.pointerId !== touch.id) return;
     touch.x = e.clientX; touch.y = e.clientY;
     if (!touch.dragging) {
       if (Math.abs(touch.x - touch.x0) > SLOP || Math.abs(touch.y - touch.y0) > SLOP) endTouch(false);   // a scroll
       return;
     }
+    if (!touch.moved && (Math.abs(touch.x - touch.px) > SLOP || Math.abs(touch.y - touch.py) > SLOP)) touch.moved = true;
     placeGhost();
     showDrop(nearestCard(touch.x, touch.y));
-  });
-  grid.addEventListener('pointerup', function (e) { if (touch && e.pointerId === touch.id) endTouch(true); });
-  grid.addEventListener('pointercancel', function (e) { if (touch && e.pointerId === touch.id) endTouch(false); });
+  }, true);
+  window.addEventListener('pointerup', function (e) { if (touch && e.pointerId === touch.id) endTouch(true); }, true);
+  window.addEventListener('pointercancel', function (e) { if (touch && e.pointerId === touch.id) endTouch(false); }, true);
+  window.addEventListener('lostpointercapture', function (e) { if (touch && e.pointerId === touch.id && !touch.card.isConnected) endTouch(false); }, true);
+  // Any other finger, anywhere on the page, cancels.
+  document.addEventListener('pointerdown', function (e) { if (touch && e.pointerId !== touch.id) endTouch(false); }, true);
+  document.addEventListener('touchstart', function (e) { if (touch && e.touches.length > 1) endTouch(false); }, { passive: true, capture: true });
   // While a page is being dragged the finger mustn't scroll the page (scrolling would also
   // cancel the pointer). This listener has to exist before the touch starts to be able to
   // stop it, so it's always there and only acts during a drag.
   grid.addEventListener('touchmove', function (e) { if (touch && touch.dragging && e.cancelable) e.preventDefault(); }, { passive: false });
-  grid.addEventListener('touchstart', function (e) { if (touch && e.touches.length > 1) endTouch(false); }, { passive: true });
   // A long press opens a context menu on some phones, and lifting the finger fires a click.
-  grid.addEventListener('contextmenu', function (e) { if (touch || suppressClick) e.preventDefault(); });
-  grid.addEventListener('click', function (e) { if (suppressClick) { suppressClick = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  function swallowing() { return suppressClick && Date.now() - suppressClick < 1000; }
+  grid.addEventListener('contextmenu', function (e) { if (touch || swallowing()) e.preventDefault(); });
+  grid.addEventListener('click', function (e) { if (swallowing()) { suppressClick = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   // Dropping a file outside the workspace shouldn't navigate away from the page.
   window.addEventListener('dragover', function (e) { if (hasFiles(e)) e.preventDefault(); });
   window.addEventListener('drop', function (e) { if (hasFiles(e)) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
