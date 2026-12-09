@@ -12,6 +12,7 @@ GitHub Pages or from a file saved to disk.
 | --- | --- | --- |
 | [LaTeX Scratchpad](./latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
 | [Table Converter](./table.html) | Paste cells from a spreadsheet, CSV or Markdown and get a LaTeX, Markdown or HTML table. | Works fully offline |
+| [PDF Toolkit](./pdf/) | Merge, split, reorder, rotate and delete PDF pages, or turn images into a PDF, without uploading anything. | Works fully offline |
 | [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
 | [Barcode Generator](./barcode/) | Code 128, EAN-13, EAN-8, UPC-A, Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS. | Works fully offline |
 | [QR Code Generator](./qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
@@ -81,6 +82,64 @@ page without retyping it.
 Spreadsheet files (`.xlsx`, `.ods`) can't be opened directly: copy the cells
 and paste them. pdfLaTeX handles accented letters, but symbols outside Latin
 scripts (CJK, emoji, most Greek) need XeLaTeX or LuaLaTeX.
+
+### PDF Toolkit — [`pdf/`](./pdf/)
+
+Page-level PDF editing that usually means uploading your files somewhere. Here
+they stay in the browser.
+
+- **Add** PDFs and images (JPEG, PNG, and anything else the browser can open,
+  such as WebP, GIF or HEIC in Safari) with the button or by dropping them
+  anywhere on the page. Every page appears as a preview, with a colored dot
+  for the file it came from; previews render as they scroll into view, so
+  files with hundreds of pages open quickly.
+- **Arrange.** Click to select (<kbd>Shift</kbd> for a range,
+  <kbd>Ctrl/⌘</kbd> to add or remove one, <kbd>Ctrl/⌘+A</kbd> for all), drag
+  to reorder, rotate, delete, or move the selection to the start or end. Each
+  page also has its own rotate and delete buttons. *Undo*
+  (<kbd>Ctrl/⌘+Z</kbd>) steps back through every change; removing a file's
+  chip removes its pages.
+- **Save** everything as one PDF, or only the selected pages.
+- **Split** into one file per page, every N pages, or ranges such as
+  `1-3, 4, 5-` (page numbers follow the order on screen), downloaded as a ZIP.
+- **Images** become pages on A4 or US Letter (picked from the browser's
+  language, and changeable) or at the image's own size, with an optional 1 cm
+  margin, turned to landscape when wider than tall. Phone photos are turned
+  upright using their EXIF orientation, which PDFs would otherwise ignore.
+- **Remembers** the split and image options in `localStorage` under
+  `quick-tools:pdf`. Files are never stored.
+
+Removed pages really are gone. A PDF library copies everything a page refers
+to, and plenty can lead from one page to another: links, form buttons, page
+actions, comments and their replies, form-field groups, article threads, and
+resource lists shared by every page (which name each page's images). So a
+deleted page, or its images or form values, could otherwise travel along hidden
+inside the saved file. Before copying, each page's resources are cut down to
+what its own content uses, and every reference the page can reach that leads to
+another page, the page tree, another page's comments or a form-field group is
+cut. Internal links are removed as a result; web links are kept. PDFs whose
+page structure is damaged (so the previews and the saved file could disagree
+about which page is which) are refused.
+
+Keyboard: the page list is one tab stop; arrow keys, <kbd>Home</kbd> and
+<kbd>End</kbd> move between pages and <kbd>Space</kbd> selects.
+
+Limits: encrypted PDFs (password-protected, or with editing restrictions) are
+refused with an explanation, because their pages can't be copied into a new
+file. Bookmarks and links between pages are dropped, and form fields keep their
+look and values but can't be filled in the saved file. Drag-to-reorder needs a mouse; on touch
+screens, use the selection and the move buttons.
+
+How it's built: [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438 (Apache
+2.0, full text in [`pdf/LICENSE-pdfjs.txt`](./pdf/LICENSE-pdfjs.txt)) draws the
+previews and [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT) builds
+the new files. pdf.js only ships as ES modules, which browsers block on pages
+opened from disk, so [`pdf/pdfjs.js`](./pdf/pdfjs.js) and
+[`pdf/pdfjs-worker.js`](./pdf/pdfjs-worker.js) are its release files converted
+once to plain scripts with esbuild (the worker also wrapped in one function, so
+the page can start it as a Web Worker from its own source). Their headers give
+the exact commands for updating. [`pdf/pdf-lib.js`](./pdf/pdf-lib.js) is the
+unmodified `dist/pdf-lib.min.js`.
 
 ### Graph Paper — [`graphpaper.html`](./graphpaper.html)
 
