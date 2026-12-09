@@ -119,10 +119,11 @@ they stay in the browser.
     when it can show the text (Helvetica otherwise); check boxes and radio
     buttons keep the form's own look, and fields sharing a name are all
     updated. Password fields save only asterisks, never the password. On
-    request the form is flattened into the page (hidden fields stay hidden,
-    buttons and existing signatures keep their look). Text the standard PDF
-    fonts can't show (Greek, Chinese, symbols…) is saved as a picture of the
-    text in the field, with a note saying so. Forms that also carry an XFA
+    request the form is flattened into the page (hidden fields stay hidden and
+    buttons keep their look; fields that hold a digital signature stay real
+    signature fields), and flattened fields leave no old values in the file.
+    Text the standard PDF fonts can't show (Greek, Chinese, symbols…) is saved
+    as a picture of the text in the field, with a note saying so. Forms that also carry an XFA
     (Adobe LiveCycle) version have it removed on saving, so readers show the
     values; dynamic XFA-only forms are recognized and explained, since only
     Adobe software can display them. Saving a PDF that already carries a
