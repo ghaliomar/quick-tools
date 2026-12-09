@@ -106,6 +106,40 @@ they stay in the browser.
   language, and changeable) or at the image's own size, with an optional 1 cm
   margin, turned to landscape when wider than tall. Phone photos are turned
   upright using their EXIF orientation, which PDFs would otherwise ignore.
+- **Fill & sign** (the second tab; `pdf/#sign` opens it directly) works on one
+  PDF at a time and saves the whole document, so its pages, links and form
+  stay intact.
+  - *Forms.* Every field appears as a live input on the page: text (multi-line,
+    maximum length, comb and password fields included), check boxes, radio
+    buttons, drop-downs (editable ones too) and list boxes (multi-select too).
+    Read-only fields are shown locked and required ones marked; a field list
+    in the side panel names each field (by its tooltip when it has one) and
+    jumps to it. Values are written into the form with fresh appearances, or
+    flattened into the page on request. Text the standard PDF fonts can't
+    show (Greek, Chinese, symbols…) is saved as a picture of the text in the
+    field, with a note saying so. Forms that also carry an XFA (Adobe
+    LiveCycle) version have it removed on saving, so readers show the values;
+    dynamic XFA-only forms are recognized and explained, since only Adobe
+    software can display them.
+  - *Signatures.* Draw one with a mouse, pen or finger (smoothed, with undo),
+    type your name in a handwriting font from your system, or use an image
+    (a paper-white background can be made transparent). Drag it onto a page,
+    or press *Sign here* on a signature field; move it by dragging or with the
+    arrow keys, resize it from the corners or with <kbd>+</kbd> / <kbd>−</kbd>
+    (proportions kept), and place as many as needed. The page says plainly
+    that this is a picture of a signature, not a cryptographic digital
+    signature.
+  - *Text*, such as a name or today's date in your locale's format, in any
+    size and color. It's real text (Helvetica) when the standard fonts can
+    show it, and a picture otherwise.
+  - Positions are exact on rotated pages and on pages whose visible area
+    (CropBox) doesn't start at the corner. Nothing typed, drawn or uploaded is
+    stored; only the typed-signature style and ink color are remembered, under
+    `quick-tools:pdf:sign`.
+  - *Limits.* Encrypted PDFs (even ones that open without a password but
+    restrict editing) can't be filled in or signed here, because the editing
+    library can't save them. The form-field limits listed below apply to
+    arranged files, not to Fill & sign, which keeps the form.
 - **Remembers** the split and image options in `localStorage` under
   `quick-tools:pdf`. Files are never stored.
 
