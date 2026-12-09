@@ -213,7 +213,7 @@
     <div class="side">
       <div class="panel preview" id="preview"><span class="placeholder">Your barcode will show up here.</span></div>
       <div class="info" id="info"></div>
-      <ul class="msgs" id="msgs"></ul>
+      <ul class="msgs" id="msgs" aria-live="polite"></ul>
 
       <div class="exports">
         <button type="button" class="primary" data-export="svg" title="Download a vector SVG at the print size">SVG</button>
@@ -348,8 +348,9 @@ var BarcodeCore = (function () {
 
   function code128(input) {
     if (!input) return { error: 'Type the text to encode.' };
-    for (var i = 0; i < input.length; i++) {
-      if (input.charCodeAt(i) > 127) return { error: 'Code 128 holds only basic ASCII characters (no accents, symbols such as € or emoji). "' + input[i] + '" can’t be encoded.' };
+    var chars = Array.from(input);   // whole code points, so an emoji is quoted intact
+    for (var i = 0; i < chars.length; i++) {
+      if (chars[i].codePointAt(0) > 127) return { error: 'Code 128 holds only basic ASCII characters (no accents, symbols such as € or emoji). "' + chars[i] + '" can’t be encoded.' };
     }
     var values = code128Values(input);
     var widths = [];
@@ -362,12 +363,14 @@ var BarcodeCore = (function () {
 
   // ----- Code 39 -----
   function code39(input, opts) {
-    var s = input.toUpperCase(), notes = [];
-    if (!s) return { error: 'Type the text to encode.' };
+    if (!input) return { error: 'Type the text to encode.' };
+    // Only a-z is capitalized: toUpperCase() would also turn e.g. ß into SS and change the text.
+    var s = input.replace(/[a-z]/g, function (c) { return c.toUpperCase(); }), notes = [];
     if (s !== input) notes.push('Converted to capitals: Code 39 has no lowercase letters.');
-    for (var i = 0; i < s.length; i++) {
-      if (s[i] === '*' || C39_CHARS.indexOf(s[i]) === -1) {
-        return { error: 'Code 39 can hold capital letters, digits, space and - . $ / + %. "' + s[i] + '" can’t be encoded.' };
+    var chars = Array.from(s);
+    for (var i = 0; i < chars.length; i++) {
+      if (chars[i] === '*' || C39_CHARS.indexOf(chars[i]) === -1) {
+        return { error: 'Code 39 can hold capital letters A–Z, digits, space and - . $ / + %. "' + chars[i] + '" can’t be encoded.' };
       }
     }
     var full = s;
@@ -443,6 +446,13 @@ var BarcodeCore = (function () {
     var c = withCheck(d.s, 12, 'EAN-13');
     if (c.error) return c;
     if (c.added) notes.push('Check digit ' + c.full[12] + ' added.');
+    // 12 digits ending in a valid UPC-A check digit may be a UPC-A code, whose EAN-13 form is
+    // 0 + the 12 digits; read as 12 EAN-13 data digits they'd become a different product code.
+    // About 1 in 10 arbitrary inputs pass that check by chance, so this is a hint, not a warning,
+    // and it's skipped for ISBN/ISSN prefixes (977-979), which are never UPC-A codes.
+    if (c.added && !/^97[789]/.test(d.s) && gs1Check(d.s.slice(0, 11)) === +d.s[11]) {
+      notes.push({ cls: 'ok', text: 'If these 12 digits are a UPC-A code (US and Canadian products), its EAN-13 form is 0' + d.s + '.', fix: '0' + d.s });
+    }
     if (/^97[89]/.test(c.full)) notes.push('This is an ISBN (books).');
     return eanResult(c.full, notes, 13);
   }
@@ -504,6 +514,8 @@ var BarcodeCore = (function () {
     if (show && kind === 'ean13') qz[0] = Math.max(qz[0], 8);
     if (show && kind === 'upca') { qz[0] = Math.max(qz[0], 6); qz[1] = Math.max(qz[1], 6); }
     var bearer = enc.bearer && opts.bearer ? 5 : 0;
+    // The bearer frame encloses the quiet zones; bars touching the frame would merge with it.
+    if (bearer) { qz[0] = Math.max(qz[0], F.qz[0]); qz[1] = Math.max(qz[1], F.qz[1]); }
     var x0 = qz[0] + bearer, y0 = bearer;
     var ext = F.ean && show ? 5 : 0;        // guard bars run 5 modules into the digits
     var rects = [];
@@ -600,7 +612,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
   function validHex(h) { return /^#[0-9a-f]{6}$/i.test(h) ? h.toLowerCase() : null; }
   function num(x) { return String(Math.round(x * 10000) / 10000); }
   function fmt(x, d) { return String(Math.round(x * Math.pow(10, d)) / Math.pow(10, d)); }
-  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // Escapes for HTML/SVG, and drops control characters that XML 1.0 doesn't allow (they'd make the SVG file invalid).
+  function esc(s) {
+    return s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '')
+      .replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
 
   function sizes() {
     var s = state.sizes[state.format];
@@ -615,8 +631,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
 
   // ---------- update ----------
 
+  var lastMsgs = '';
   function setMessages(list) {
     var ul = $('msgs');
+    var key = JSON.stringify(list.map(function (m) { return [m.cls, m.text, m.fix]; }));
+    if (key === lastMsgs) return;   // unchanged: don't make screen readers repeat it
+    lastMsgs = key;
     ul.replaceChildren();
     list.forEach(function (m) {
       var li = document.createElement('li');
@@ -637,7 +657,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     L.rects.forEach(function (r) { d += 'M' + num(r[0]) + ' ' + num(r[1]) + 'h' + num(r[2]) + 'v' + num(r[3]) + 'h' + num(-r[2]) + 'z'; });
     var size = forFile ? ' width="' + num(L.W * c.x) + 'mm" height="' + num(L.H * c.x) + 'mm"' : '';
     var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + num(L.W) + ' ' + num(L.H) + '"' + size +
-      ' role="img" aria-label="' + esc(F[c.format].name + ' barcode ' + c.enc.value) + '">';
+      ' role="img" aria-label="' + esc(F[c.format].name + ' barcode ' + c.enc.value.replace(/[\x00-\x1f\x7f]/g, ' ')) + '">';
     if (c.bg) out += '<rect width="' + num(L.W) + '" height="' + num(L.H) + '" fill="' + c.bg + '"/>';
     out += '<path d="' + d + '" fill="' + c.fg + '" shape-rendering="crispEdges"/>';
     L.texts.forEach(function (t) {
@@ -678,7 +698,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
     } else if (enc) {
       var lay = BarcodeCore.layout(format, enc, { height: h / x, showText: $('showText').checked, quiet: $('quiet').checked, bearer: $('bearer').checked });
       current = { format: format, enc: enc, lay: lay, x: x, fg: fg, bg: transparent ? null : bgHex };
-      (enc.notes || []).forEach(function (t) { msgs.push({ cls: 'ok', text: t }); });
+      (enc.notes || []).forEach(function (t) { msgs.push(typeof t === 'string' ? { cls: 'ok', text: t } : { cls: t.cls, text: t.text, fix: t.fix }); });
     }
 
     // Magnification note for EAN/UPC, whose sizes are defined relative to 0.33 mm.
@@ -688,8 +708,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
       $('preview').innerHTML = svgMarkup(current);
       var L = current.lay;
       $('info').textContent = F[format].name + ' · ' + current.enc.value + ' · ' +
-        fmt(L.W * x, 1) + ' × ' + fmt(L.H * x, 1) + ' mm' + ($('quiet').checked ? ' including margins' : '');
+        fmt(L.W * x, 1) + ' × ' + fmt(L.H * x, 1) + ' mm' + ($('quiet').checked || (format === 'itf14' && $('bearer').checked) ? ' including margins' : '');
       var ppm = pxPerModule(current);
+      var pw = Math.round(L.W * ppm), ph = Math.round(L.H * ppm);
+      // Browsers can't draw canvases larger than this (Chrome and Firefox: 32,767 px a side and
+      // about 268 million pixels), so the PNG export would fail.
+      current.pngTooBig = pw > 32767 || ph > 32767 || pw * ph > 268435456;
+      if (current.pngTooBig) msgs.push({ text: 'At ' + $('dpi').value + ' dpi the PNG would be ' + pw + ' \u00d7 ' + ph + ' px, more than some browsers can draw. Use SVG or PDF, or a lower PNG resolution.' });
       $('pxinfo').textContent = '→ ' + Math.round(L.W * ppm) + ' × ' + Math.round(L.H * ppm) + ' px, ' + ppm + ' px per bar module' +
         (Math.abs(ppm / +$('dpi').value * 25.4 - x) > 0.005 ? ' (prints at ' + fmt(ppm / +$('dpi').value * 25.4, 3) + ' mm)' : '');
 
@@ -699,12 +724,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
       var ratio = (Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05);
       if (!transparent && lf > lb) msgs.push({ text: 'Light bars on a dark background don’t scan on most scanners. Use dark bars on a light background.' });
       else if (ratio < 3) msgs.push({ text: 'Low contrast between the colors (' + ratio.toFixed(1) + ':1). Black on white scans best.' });
-      // Most scanners read with red light, so what matters is contrast in the red channel.
+      // Most scanners read with red light, so what matters is the difference in the red channel
+      // (black on white: 1; red bars, or a green, cyan or mid-gray background: much less).
       var rf = lin(hexToRgb(fg)[0]), rb = lin(hexToRgb(bgC)[0]);
-      if (lf <= lb && rb > 0 && (rb - rf) / rb < 0.6) {
-        msgs.push({ text: 'Scanners use red light, which makes red, orange and yellow bars (or a blue or green background) look faint. Black or dark blue bars are safest.' });
+      // Warn on low relative contrast (red bars on white) or low absolute contrast (dark bars on a
+      // background with little red, such as green or cyan).
+      if (lf <= lb && ((rb > 0 && (rb - rf) / rb < 0.6) || rb - rf < 0.4)) {
+        msgs.push({ text: 'Scanners read with red light, and in red light these bars and this background look too alike (red, orange or yellow bars, or a green, blue or gray background). Black or dark blue bars on white are safest.' });
       }
-      if (!$('quiet').checked) {
+      if (!$('quiet').checked && !(format === 'itf14' && $('bearer').checked)) {
         msgs.push({ text: 'No blank margins. Leave at least ' + fmt(F[format].qz[0] * x, 1) + ' mm of empty space on each side wherever you place it.' });
       }
       if (F[format].ean) {
@@ -712,6 +740,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
         if (pct < 80 || pct > 200) msgs.push({ text: F[format].name + ' bars should be 80–200% of the standard 0.33 mm (0.264 to 0.66 mm).' });
         if (h < F[format].h * (x / 0.33) * 0.8) msgs.push({ text: 'Shorter than standard for this bar width. Checkout scanners that read at an angle may struggle.' });
       }
+      if (format === 'itf14' && (x < 0.495 || x > 1.016)) msgs.push({ text: 'ITF-14 bars should be 0.495 to 1.016 mm wide (GS1). Carton scanners may not read other sizes.' });
       if (x < 0.19) msgs.push({ text: 'Bars this thin need a high-resolution printer and a close scan.' });
       if (format === 'code128' && current.enc.symbols > 50) msgs.push({ text: 'That’s a long code. A QR code may be easier to scan for this much text.' });
     } else {
@@ -720,7 +749,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BarcodeCor
       $('pxinfo').textContent = '';
     }
     setMessages(msgs);
-    document.querySelectorAll('[data-export]').forEach(function (b) { b.disabled = !current; });
+    $('data').setAttribute('aria-invalid', enc && enc.error ? 'true' : 'false');
+    document.querySelectorAll('[data-export]').forEach(function (b) {
+      b.disabled = !current || (current.pngTooBig && (b.dataset.export === 'png' || b.dataset.export === 'copy'));
+    });
   }
 
   // ---------- exports ----------
