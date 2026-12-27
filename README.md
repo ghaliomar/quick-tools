@@ -279,96 +279,62 @@ headers give the exact commands for updating.
 [`pdf/pdf-lib.js`](public/pdf/pdf-lib.js) is the unmodified
 `dist/pdf-lib.min.js`.
 
-### Barcode Generator — [`barcode/`](https://ghaliomar.com/quick-tools/barcode/)
+### Barcode Generator ([`barcode/`](https://ghaliomar.com/quick-tools/barcode/))
 
-One-dimensional barcodes for labels, products and cartons, drawn to each
-format's specification so they print at the intended size. The encoders are
-written for this page; there's no library.
+One-dimensional barcodes and sheets of labels, drawn to each format's
+specification at print size. The encoders are written for this page and use
+no library.
 
-- **Formats** (tabs), each remembering its own value:
+| Format | Holds | Typical use |
+| --- | --- | --- |
+| Code 128 | Basic ASCII text | Shipping labels, inventory, asset tags |
+| GS1-128 | GS1 application identifiers, e.g. `(01)…(17)…(10)…` | Logistics labels: GTIN, dates, batch, SSCC |
+| EAN-13 | 12 digits + check digit (+ add-on) | Retail products; books (ISBN) |
+| EAN-8 | 7 digits + check digit | Small retail packages |
+| UPC-A | 11 digits + check digit (+ add-on) | Retail products in the US and Canada |
+| UPC-E | 6 digits + check digit (+ add-on) | Small packages in the US and Canada |
+| Code 39 | Capitals, digits, space, `- . $ / + %` | Older industrial, library and ID systems |
+| ITF-14 | 13 digits + check digit | Outer shipping cartons (GTIN-14) |
 
-  | Format | Holds | Typical use |
-  | --- | --- | --- |
-  | Code 128 | Basic ASCII text | Shipping labels, inventory, asset tags |
-  | GS1-128 | GS1 application identifiers, e.g. `(01)…(17)…(10)…` | Logistics labels: GTIN, dates, batch, SSCC |
-  | EAN-13 | 12 digits + check digit (+ add-on) | Retail products; books (ISBN) |
-  | EAN-8 | 7 digits + check digit | Small retail packages |
-  | UPC-A | 11 digits + check digit (+ add-on) | Retail products in the US and Canada |
-  | UPC-E | 6 digits + check digit (+ add-on) | Small packages in the US and Canada |
-  | Code 39 | Capitals, digits, space, `- . $ / + %` | Older industrial, library and ID systems |
-  | ITF-14 | 13 digits + check digit | Outer shipping cartons (GTIN-14) |
-
-- **Check digits** are added when left off, and checked when given; a wrong one
-  is reported with a button that puts in the right one. An ISBN-10 typed into
-  EAN-13 is converted to its 978 form, and 12 digits that could be a UPC-A
-  code get a hint with a button for their EAN-13 form (a leading 0). Code 128 picks the
-  shortest mix of its character sets automatically; Code 39 can add a mod 43
-  check character and converts a–z to capitals; ITF-14 can draw bearer bars
-  (the frame), which always enclose its margins.
-- **UPC-E** takes 6 digits, 7 starting with the number system, or all 8; a
-  12-digit UPC-A with its zeros in the right places is shortened
-  automatically. The check digit comes from the expanded UPC-A, which the page
-  shows. Each UPC-A has one standard UPC-E form, and other forms are refused
-  with a button for the standard one. Number system 1 ("UPC-E1") works but is
-  flagged: GS1 uses UPC-E only with 0, and many scanners can't read 1.
-- **Add-ons** (EAN-13, UPC-A, UPC-E): 2 digits (magazine or newspaper issue) or
-  5 (book price: first digit 5 = US dollars, 90000 = no suggested price; the
-  page spells out a US price). Drawn 9 modules after the main symbol, with its
-  digits above shorter bars, as the GS1 specification shows.
-- **GS1-128.** Type each application identifier in brackets followed by its
-  data; spaces are allowed around the brackets but not inside data. Each AI
-  must have the number of digits GS1 assigns to its first two (so `(310)` or
-  `(23)` is refused), and each element is checked against its AI: exact length
-  for fixed-length data (extra characters are refused, since scanners would read
-  them as another AI) or a maximum, digits or the GS1 character set, check
-  digits (SSCC, GTIN, GLN and others, with a button that puts in the right
-  one), and dates and times (YYMMDD with 00 for a whole month; HHMM and the
-  optional MM or MMSS of (8008)). About 400 AIs are known: the common ones, all
-  the 31xx–36xx measures (0 to 5 decimals; others are refused) and the 39xx
-  amounts. Other AIs in valid ranges are accepted with a note that the page
-  can't check their data and scanners may reject them. (02) without (37), or
-  (37) without (02) or (8026), gets a reminder. The symbol starts with FNC1, and
-  an FNC1 separator follows every variable-length element except the last, as
-  the specification requires. The page warns when the data passes GS1-128's
-  48-character or 165 mm limits, for the single barcode and on label sheets.
-- **Size.** Bar width (the X-dimension) and height in mm, with *Standard size*
-  for each format (EAN/UPC: 0.33 mm × 22.85 mm, shown as a percentage between
-  the allowed 80% and 200%; ITF-14: 1.016 mm × 32 mm). Blank margins (quiet
-  zones) follow each specification, and EAN/UPC digits are laid out the
-  standard way, with the guard bars extending into them.
-- **Warnings** for low contrast, light bars on dark, colors that red-light
-  scanners can't tell apart (red, orange or yellow bars, or a green, blue or
-  gray background), missing margins, EAN/UPC, ITF-14 and GS1-128 sizes outside
-  the specification, and PNGs too large for some browsers to draw (use SVG or
-  PDF then).
-- **Exports.** SVG, PDF and EPS are vector and come out at the exact print
-  size (SVG sets its width and height in mm). PNG is rendered at 96, 300, 600
-  or 1200 dpi with whole pixels per bar, and tagged with its resolution so it
-  prints at the right size; the page shows when rounding to whole pixels
-  changes the bar width slightly. *Copy image* puts the PNG on the clipboard
-  and *Copy value* copies the encoded digits, check digit included.
-- **Label sheets.** Paste one value per line (for EAN-13, UPC-A and UPC-E, a 2-
-  or 5-digit add-on can follow after a space) and download a PDF of labels for
-  the current format, with the size, colors and text settings above. The
-  background color is drawn behind each barcode; with a transparent background
-  the labels' own paper shows through, so the color warnings assume white paper.
-  Presets for Avery L7160, L7163 and L7651 (A4) and 5160 and 5163 (Letter), or a
-  custom layout: page, labels across and down, label size, margins and gaps.
-  Each barcode is centered on its label; one that's too wide is made smaller,
-  but never below the format's minimum bar width (EAN/UPC 0.264 mm, ITF-14
-  0.495 mm, GS1-128 0.25 mm, others 0.19 mm), and one that's too tall gets
-  shorter bars. The same color and size warnings as for a single barcode apply
-  (bars under 0.495 mm on GS1-128 shipping labels, EAN/UPC bars shorter than
-  standard). Copies of each value (up to 1,000) and "start at label N" (for a
-  partly used sheet) are supported, as are label outlines for a test print. A
-  file holds at most 10,000 labels and 1,000 pages; large sheets are built a
-  page at a time with a progress count. Lines with errors are listed by line
-  number (the first eight, then a count) and either skipped or block the
-  download.
-- **Remembers** formats, values (and add-ons), sizes, options and the label
-  sheet layout in `localStorage` under `quick-tools:barcode`, and the label list
-  separately under `quick-tools:barcode:batch`; a list too long for the browser
-  to keep is flagged instead of breaking the other settings.
+- **Check digits.** A missing check digit is added and a given one is checked.
+  A wrong one is reported with a button that puts in the right one. An ISBN-10
+  typed into EAN-13 becomes its 978 form, and 12 digits that could be a UPC-A
+  code get a note with a button for their EAN-13 form (a leading 0).
+- **Format details.** Code 128 picks the shortest mix of code sets A, B and C.
+  Code 39 can add a mod 43 check character and turns a to z into capitals.
+  ITF-14 can draw bearer bars, which enclose its margins.
+- **UPC-E** takes 6 digits, 7 starting with the number system, all 8, or a
+  12-digit UPC-A that can be shortened. The check digit comes from the
+  expanded UPC-A. Each UPC-A has one standard UPC-E form; other forms are
+  refused with a button for the standard one. Number system 1 works and gets
+  a warning.
+- **Add-ons** for EAN-13, UPC-A and UPC-E: 2 digits for an issue number, or 5
+  for a book price (first digit 5 for US dollars, 90000 for no suggested
+  price).
+- **GS1-128.** Each application identifier goes in brackets before its data.
+  Every element is checked against its AI for length, digits or the GS1
+  character set, check digits, and dates and times. About 400 AIs are known,
+  and other AIs in valid ranges are accepted with a warning. The symbol starts
+  with FNC1, and an FNC1 follows every variable-length element except the
+  last.
+- **Size.** Bar width (the X-dimension) and height in mm, with a standard size
+  for each format. Margins follow each specification. Warnings cover colors
+  that scanners read badly, missing margins, sizes outside the specification
+  and PNGs too large for a browser to draw.
+- **Exports.** SVG, PDF and EPS come out at the exact print size. PNG is
+  rendered at 96, 300, 600 or 1200 dpi with whole pixels per bar and records
+  its resolution. Copy image puts the PNG on the clipboard, and Copy value
+  copies the encoded digits.
+- **Label sheets.** One value per line, with an optional add-on after a space
+  for EAN-13, UPC-A and UPC-E. The PDF uses an Avery L7160, L7163, L7651, 5160
+  or 5163 layout or a custom one, and can repeat each value, start at any
+  label and draw label outlines. A barcode too wide for its label gets thinner
+  bars, down to the format's minimum, and one too tall gets shorter bars.
+  Lines with errors are listed and either skipped or block the download. One
+  file holds at most 10,000 labels and 1,000 pages.
+- **Saved state** goes in `localStorage` under `quick-tools:barcode`, and the
+  label list under `quick-tools:barcode:batch`. A list too long to save gets
+  a warning.
 
 ### QR Code Generator — [`qr/`](https://ghaliomar.com/quick-tools/qr/)
 

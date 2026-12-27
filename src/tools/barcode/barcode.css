@@ -1,0 +1,155 @@
+/* Barcode Generator. */
+
+.bc-heading {
+  font-size: 1.1875rem;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+/* Two fields side by side, stacked when the column is narrow. */
+.bc-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px 16px;
+}
+
+.bc-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+}
+
+.bc-fix-row {
+  margin-top: -12px;
+}
+
+/* The barcode keeps its own colors; the panel's tint shows around it. */
+.bc-preview {
+  width: 100%;
+  line-height: 0;
+}
+
+.bc-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+}
+
+/* A transparent background shows as a checkerboard behind the bars. */
+.bc-transparent svg {
+  background-color: var(--panel);
+  background-image: repeating-conic-gradient(var(--rule) 0 25%, transparent 0 50%);
+  background-size: 16px 16px;
+}
+
+.bc-messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.bc-messages:empty {
+  display: none;
+}
+
+.bc-message {
+  position: relative;
+  padding-left: 22px;
+  margin: 6px 0;
+  color: var(--fg);
+}
+
+.bc-message::before {
+  position: absolute;
+  left: 0;
+  width: 16px;
+  text-align: center;
+}
+
+.bc-warning::before {
+  content: '!';
+  font-weight: 700;
+}
+
+.bc-error {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.bc-error::before {
+  content: '×';
+  font-weight: 700;
+}
+
+.bc-info {
+  color: var(--muted);
+}
+
+.bc-info::before {
+  content: 'i';
+  font-style: italic;
+  font-family: var(--font-serif);
+}
+
+.bc-fix {
+  min-height: 0;
+  padding: 0 4px;
+  font-size: inherit;
+  /* A 44 px tall target without changing the line height. */
+  position: relative;
+}
+
+.bc-fix::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+
+.bc-note {
+  font-size: 0.875rem;
+}
+
+.bc-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 48px;
+}
+
+.bc-sheet-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+  align-items: flex-start;
+}
+
+.bc-sheet-list {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.bc-sheet-layout {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.bc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 20px 16px;
+}
+
+.bc-error-line {
+  display: block;
+}
+
+/* .ui-textarea sets `font: inherit` after .ui-mono in ui.css, which undoes the mono font. */
+textarea.ui-mono {
+  font-family: var(--font-mono);
+}
