@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { encode } from './encode/index.ts';
 import {
   defaultSheet,
+  LABEL_PAD,
+  SHEETS,
   encodeLine,
   fitLabel,
   LineEncoder,
@@ -55,8 +57,30 @@ const report = (plan: ReturnType<typeof planSheet>, skipBad = true) =>
   });
 
 describe('presets', () => {
+  it('match the published Avery layouts', () => {
+    // mm: paper, across, down, label width and height, top and left margin, gaps.
+    const avery = {
+      l7160: ['a4', 3, 7, 63.5, 38.1, 15.15, 7.25, 2.5, 0],
+      l7163: ['a4', 2, 7, 99.1, 38.1, 15.15, 4.65, 2.5, 0],
+      l7651: ['a4', 5, 13, 38.1, 21.2, 10.7, 4.75, 2.5, 0],
+      a5160: ['letter', 3, 10, 66.68, 25.4, 12.7, 4.76, 3.18, 0],
+      a5163: ['letter', 2, 5, 101.6, 50.8, 12.7, 3.97, 4.76, 0],
+    };
+    expect(
+      Object.fromEntries(
+        SHEETS.map((s) => {
+          const g = s.geometry;
+          return [s.id, [g.paper, g.cols, g.rows, g.lw, g.lh, g.mt, g.ml, g.gx, g.gy]];
+        }),
+      ),
+    ).toEqual(avery);
+    expect(LABEL_PAD).toBe(1.5);
+  });
+
   it('picks Letter for the US, Canada and Mexico, A4 elsewhere', () => {
     expect(defaultSheet('en-US')).toBe('a5160');
+    expect(defaultSheet('es-US')).toBe('a5160');
+    expect(defaultSheet('en-CA')).toBe('a5160');
     expect(defaultSheet('es-MX')).toBe('a5160');
     expect(defaultSheet('en-GB')).toBe('l7160');
     expect(defaultSheet('')).toBe('l7160');
@@ -166,6 +190,10 @@ describe('planning a sheet', () => {
       input({ list: Array.from({ length: 12 }, () => '590123412345').join('\n'), copies: 1000 }),
     );
     expect(more.limitError).toContain('more than 10,000 labels');
+    const status = report(more).status;
+    expect(status).toBe(more.limitError);
+    expect(status.endsWith('files.')).toBe(true);
+    expect(status).not.toContain('..');
     expect(many.blocked).toBe(true);
   });
 

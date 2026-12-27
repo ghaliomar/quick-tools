@@ -48,6 +48,14 @@ describe('GS1-128', () => {
     expect(validDate('240229', 'd')).toBe(true);
     expect(validDate('250229', 'd')).toBe(false);
     expect(validDate('2612311260', 'dt')).toBe(false);
+    // DD may be 00 (a whole month) only in plain dates.
+    expect(validDate('2612001200', 'dt')).toBe(false);
+    expect(validDate('26120012', 'dh')).toBe(false);
+    expect(isRejected(gs1128('(7003)2612001200'))).toBe(true);
+    expect(isRejected(gs1128('(8008)26120012'))).toBe(true);
+    expect(isRejected(gs1128('(7003)2612011200'))).toBe(false);
+    expect(isRejected(gs1128('(8008)26120112'))).toBe(false);
+    expect(isRejected(gs1128('(17)261200'))).toBe(false);
     expect(isRejected(gs1128('(17)261332'))).toBe(true);
     expect(isRejected(gs1128('(01)0950110153000'))).toBe(true);
     expect(isRejected(gs1128('(10)AB CD'))).toBe(true);

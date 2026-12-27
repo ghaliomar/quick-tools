@@ -39,6 +39,13 @@ describe('Code 128 code sets', () => {
     expect(v).toContain(SHIFT);
   });
 
+  it('keeps _ in set A next to control characters', () => {
+    // _ (95) is the last character set A holds, so no SHIFT or switch is needed.
+    const v = code128Values('\t_\t') ?? [];
+    expect(v.slice(0, 4)).toEqual([START_A, 73, 63, 73]);
+    expect(v).toHaveLength(6);
+  });
+
   it('writes FNC1 as value 102 in any set', () => {
     const v = code128Values([FNC1, 49, 50]) ?? [];
     expect(v.slice(0, 3)).toEqual([START_C, 102, 12]);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { downloadBlob } from '../../shared/download';
 import { pdfBlob, pdfDocument, type PdfPage } from '../../shared/export';
 import { saveText } from '../../shared/storage';
@@ -48,15 +48,24 @@ interface GeometryField {
   unit?: string;
 }
 
-const GEOMETRY_FIELDS: readonly GeometryField[] = [
-  { key: 'cols', label: 'Labels across', min: 1, max: 50, step: 1 },
-  { key: 'rows', label: 'Labels down', min: 1, max: 100, step: 1 },
-  { key: 'lw', label: 'Label width', min: 5, step: 0.01, unit: 'mm' },
-  { key: 'lh', label: 'Label height', min: 5, step: 0.01, unit: 'mm' },
-  { key: 'mt', label: 'Top margin', min: 0, step: 0.01, unit: 'mm' },
-  { key: 'ml', label: 'Left margin', min: 0, step: 0.01, unit: 'mm' },
-  { key: 'gx', label: 'Gap across', min: 0, step: 0.01, unit: 'mm' },
-  { key: 'gy', label: 'Gap down', min: 0, step: 0.01, unit: 'mm' },
+/** The layout fields, in pairs: one row of the grid each. */
+const GEOMETRY_PAIRS: readonly (readonly [GeometryField, GeometryField])[] = [
+  [
+    { key: 'cols', label: 'Labels across', min: 1, max: 50, step: 1 },
+    { key: 'rows', label: 'Labels down', min: 1, max: 100, step: 1 },
+  ],
+  [
+    { key: 'lw', label: 'Label width', min: 5, step: 0.01, unit: 'mm' },
+    { key: 'lh', label: 'Label height', min: 5, step: 0.01, unit: 'mm' },
+  ],
+  [
+    { key: 'mt', label: 'Top margin', min: 0, step: 0.01, unit: 'mm' },
+    { key: 'ml', label: 'Left margin', min: 0, step: 0.01, unit: 'mm' },
+  ],
+  [
+    { key: 'gx', label: 'Gap across', min: 0, step: 0.01, unit: 'mm' },
+    { key: 'gy', label: 'Gap down', min: 0, step: 0.01, unit: 'mm' },
+  ],
 ];
 
 export interface LabelSheetProps {
@@ -73,7 +82,7 @@ export interface LabelSheetProps {
 const nextTask = () => new Promise<void>((done) => setTimeout(done, 0));
 
 export function LabelSheet({ state, set, size, list, setList, toast }: LabelSheetProps) {
-  const encoder = useRef(new LineEncoder());
+  const [encoder] = useState(() => new LineEncoder());
   const input = useMemo<SheetInput>(
     () => ({
       format: state.format,
@@ -122,7 +131,7 @@ export function LabelSheet({ state, set, size, list, setList, toast }: LabelShee
     return () => clearTimeout(timer);
   }, [input, checked]);
 
-  const plan = useMemo(() => planSheet(checked, encoder.current), [checked]);
+  const plan = useMemo(() => planSheet(checked, encoder), [checked]);
   const preset = sheetPreset(state.sheet);
   const sheetName = preset ? (preset.label.split(' · ')[0] ?? '') : 'custom labels';
   const report = sheetReport(plan, {
@@ -164,7 +173,7 @@ export function LabelSheet({ state, set, size, list, setList, toast }: LabelShee
     // Check and save the list as it is now, so a click right after typing uses the latest list.
     setChecked(input);
     saveList(input.list);
-    const current = planSheet(input, encoder.current);
+    const current = planSheet(input, encoder);
     if (current.blocked || !current.labels) return;
     setProgress('');
     try {
@@ -187,6 +196,8 @@ export function LabelSheet({ state, set, size, list, setList, toast }: LabelShee
           <TextAreaField
             label="Values, one per line"
             id="bc-batch"
+            // The status line below is the only part of the sheet that is announced.
+            announce={false}
             mono
             rows={8}
             value={list}
@@ -221,7 +232,7 @@ export function LabelSheet({ state, set, size, list, setList, toast }: LabelShee
             onChange={(paper) => setGeometry({ paper })}
           />
           <div class="bc-grid">
-            {GEOMETRY_FIELDS.map((f) => (
+            {GEOMETRY_PAIRS.flat().map((f) => (
               <NumberField
                 key={f.key}
                 label={f.label}
@@ -267,13 +278,15 @@ export function LabelSheet({ state, set, size, list, setList, toast }: LabelShee
         </div>
       </div>
       <MessageList messages={others} />
-      <p class="ui-visually-hidden" aria-live="polite">
+      <p class="ui-visually-hidden" id="bc-sheet-status" aria-live="polite">
         {report.status}
       </p>
       <div class="ui-actions">
         <Button
           variant="primary"
-          disabled={progress !== null || plan.blocked}
+          // aria-disabled while building keeps focus on the button.
+          disabled={progress === null && plan.blocked}
+          aria-disabled={progress !== null ? 'true' : undefined}
           onClick={() => void downloadSheet()}
         >
           {progress || 'Download label sheet (PDF)'}

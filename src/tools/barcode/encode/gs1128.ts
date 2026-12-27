@@ -78,7 +78,7 @@ export function checkElement(ai: string, value: string, spec: AiSpec): ElementEr
           name +
           ': “' +
           bad +
-          '” isn’t allowed. GS1 data can use A–Z, a–z, 0–9 and ! " % & \' ( ) * + , - . / : ; < = > ? _ (no spaces).',
+          '” isn’t allowed. GS1 data can use A to Z, a to z, 0 to 9 and ! " % & \' ( ) * + , - . / : ; < = > ? _ (no spaces).',
       };
     }
     if (p.zero && chunk !== '0') return { error: name + ' starts with a 0.' };
@@ -96,9 +96,9 @@ export function checkElement(ai: string, value: string, spec: AiSpec): ElementEr
       return {
         error:
           name +
-          ': after YYMMDDHH comes nothing, MM or MMSS (minutes and seconds, 00–59); “' +
+          ': YYMMDDHH can be followed by nothing, MM or MMSS (minutes and seconds, 00 to 59); “' +
           chunk +
-          '” isn’t one of those.',
+          '” is none of those.',
       };
     }
     if (p.date && !validDate(chunk, p.date)) {

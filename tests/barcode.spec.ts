@@ -191,9 +191,17 @@ test('downloads a two-page label sheet', async ({ page }) => {
     ),
   ).toBeVisible();
   await expect(page.locator('#bc-batch-error')).toHaveText('Line 4: EAN-13 holds digits only.');
+  // Line errors are tied to the list but not announced; only the short status is.
+  await expect(page.locator('#bc-batch-error')).not.toHaveAttribute('aria-live');
+  await expect(page.getByLabel('Values, one per line')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#bc-sheet-status')).toHaveText(
+    '6 labels on 2 pages; 1 line has an error.',
+  );
   await expect(page.getByText('That line is left out of the sheet.')).toBeVisible();
 
   const sheet = await download(page, 'Download label sheet (PDF)');
+  // Focus stays on the button through the page-by-page build.
+  await expect(page.getByRole('button', { name: 'Download label sheet (PDF)' })).toBeFocused();
   expect(sheet.name).toBe('labels-ean13.pdf');
   const doc = await PDFDocument.load(sheet.bytes);
   expect(doc.getPageCount()).toBe(2);

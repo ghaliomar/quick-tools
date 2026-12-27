@@ -366,7 +366,7 @@ export function App() {
           </Button>
         </div>
         <p class="ui-muted bc-note">
-          SVG, PDF and EPS files are at the exact print size. Print them at 100% (not "fit to page")
+          SVG, PDF and EPS files are at the exact print size. Print them at 100% (not “fit to page”)
           and scan a test print before printing many.
         </p>
       </ToolColumns>

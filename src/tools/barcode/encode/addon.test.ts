@@ -14,6 +14,32 @@ function parity(bits: string): string {
   return out;
 }
 
+const EAN5_EXPECTED = [
+  'GGLLL',
+  'GLGLL',
+  'GLLGL',
+  'GLLLG',
+  'LGGLL',
+  'LLGGL',
+  'LLLGG',
+  'LGLGL',
+  'LGLLG',
+  'LLGLG',
+];
+
+describe('EAN-5 parity for every checksum', () => {
+  for (const [checksum, expected] of EAN5_EXPECTED.entries()) {
+    it(`checksum ${checksum}: ${expected}`, () => {
+      let value = '';
+      for (let n = 0; n < 100000 && !value; n++) {
+        const s = String(n).padStart(5, '0');
+        if (ean5Checksum(s) === checksum) value = s;
+      }
+      expect(parity(addonBits(value))).toBe(expected);
+    });
+  }
+});
+
 describe('add-ons', () => {
   it('EAN-2 parity follows the value mod 4', () => {
     expect(parity(addonBits('12'))).toBe('LL'); // 12 mod 4 = 0

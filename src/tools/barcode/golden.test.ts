@@ -84,12 +84,15 @@ describe('golden files from the page before the port', () => {
         expect(barcodeFacts(asGolden(enc), svg)).toEqual(barcodeFacts(record.encoding, goldenSvg));
       });
 
+      // Error wording is page text, so for rejected input barcodeFacts above is the check.
       it('the full encoding and the SVG file match', () => {
-        expect(asGolden(enc)).toEqual(record.encoding);
+        if (!isRejected(enc)) expect(asGolden(enc)).toEqual(record.encoding);
         expect(svg).toBe(goldenSvg);
       });
 
-      it('messages match', () => {
+      // Message wording is page text and was reworded in the port, so only the kind of each
+      // message, the field an error belongs to and the offered fix are compared.
+      it('messages match in kind, field and fix', () => {
         const shown = barcode
           ? barcodeReport(barcode, {
               h: FORMATS[c.format].h,
@@ -101,15 +104,20 @@ describe('golden files from the page before the port', () => {
             })
           : null;
         const messages = isRejected(enc)
-          ? [{ kind: 'error', text: enc.error, fix: enc.fix }]
+          ? [{ kind: 'error', fix: enc.fix }]
           : (shown?.messages ?? []);
         expect(
           messages.map((m) => ({
             cls: m.kind === 'error' ? 'err' : m.kind === 'info' ? 'ok' : null,
-            text: m.text,
             fix: m.fix === undefined ? null : 'Use ' + m.fix,
           })),
-        ).toEqual(record.messages);
+        ).toEqual(record.messages.map(({ cls, fix }) => ({ cls, fix })));
+        // The old page's only add-on error starts this way; every other error is about the value.
+        const goldenField =
+          'error' in record.encoding && record.encoding.error.startsWith('An add-on')
+            ? 'addon'
+            : 'data';
+        if (isRejected(enc)) expect(enc.field ?? 'data').toBe(goldenField);
         expect(shown?.info ?? '').toBe(record.info);
         expect(shown?.pxinfo ?? '').toBe(record.pxinfo);
       });

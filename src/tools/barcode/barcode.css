@@ -139,17 +139,22 @@
   gap: 20px;
 }
 
+/* The layout fields in pairs, two to a row. Inputs without a unit leave room
+   for one, so every input in a column has the same width. */
 .bc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px 16px;
+}
+
+.bc-grid .ui-unit {
+  flex: 0 0 2rem;
+}
+
+.bc-grid .ui-field > .ui-input {
+  width: calc(100% - 2rem - 8px);
 }
 
 .bc-error-line {
   display: block;
-}
-
-/* .ui-textarea sets `font: inherit` after .ui-mono in ui.css, which undoes the mono font. */
-textarea.ui-mono {
-  font-family: var(--font-mono);
 }

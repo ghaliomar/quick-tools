@@ -562,7 +562,7 @@ export function sheetReport(plan: SheetPlan, r: SheetReportInput): SheetReport {
       );
     }
     status =
-      (plan.limitError ||
+      (plan.limitError?.replace(/\.$/, '') ||
         (plan.labels
           ? plural(plan.labels, 'label', 'labels') + ' on ' + plural(plan.pages, 'page', 'pages')
           : 'No labels')) +

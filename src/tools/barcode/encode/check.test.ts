@@ -34,7 +34,7 @@ describe('withCheck', () => {
 
   it('rejects other lengths', () => {
     expect(withCheck('123', 12, 'EAN-13')).toEqual({
-      error: 'EAN-13 needs 12 digits, or 13 including the check digit. You have 3.',
+      error: 'EAN-13 needs 12 digits, or 13 with the check digit. This value has 3.',
     });
   });
 });

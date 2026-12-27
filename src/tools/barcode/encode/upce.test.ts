@@ -95,6 +95,6 @@ describe('UPC-E', () => {
       error: expect.stringContaining('can’t be shortened'),
     });
     expect(upce('2425261')).toMatchObject({ error: expect.stringContaining('starts with 2') });
-    expect(upce('12345')).toMatchObject({ error: expect.stringContaining('You have 5') });
+    expect(upce('12345')).toMatchObject({ error: expect.stringContaining('This value has 5') });
   });
 });

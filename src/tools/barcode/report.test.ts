@@ -46,7 +46,7 @@ describe('barcode report', () => {
   it('warns about EAN sizes outside 80 to 200% and short bars', () => {
     const r = barcodeReport(barcode('ean13', '5901234123457', 0.2, 10), { ...settings, h: 10 });
     expect(r.messages.map((m) => m.text)).toEqual([
-      'EAN-13 bars should be 80–200% of the standard 0.33 mm (0.264 to 0.66 mm).',
+      'EAN-13 bars should be 80 to 200% of the standard 0.33 mm (0.264 to 0.66 mm).',
       'Shorter than standard for this bar width. Checkout scanners that read at an angle may struggle.',
     ]);
   });

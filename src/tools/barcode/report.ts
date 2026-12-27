@@ -120,7 +120,7 @@ export function barcodeReport(b: Barcode, s: ReportSettings): BarcodeReport {
       warning(
         'No blank margins. Leave at least ' +
           fmt(F.qz[0] * x, 1) +
-          ' mm of empty space on each side wherever you place it.',
+          ' mm of empty space on each side of the barcode.',
       ),
     );
   }
@@ -128,7 +128,7 @@ export function barcodeReport(b: Barcode, s: ReportSettings): BarcodeReport {
     const pct = (x / 0.33) * 100;
     if (pct < 80 || pct > 200) {
       msgs.push(
-        warning(F.name + ' bars should be 80–200% of the standard 0.33 mm (0.264 to 0.66 mm).'),
+        warning(F.name + ' bars should be 80 to 200% of the standard 0.33 mm (0.264 to 0.66 mm).'),
       );
     }
     if (s.h < F.h * (x / 0.33) * 0.8) {

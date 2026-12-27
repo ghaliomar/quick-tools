@@ -58,7 +58,7 @@ export function withCheck(
       dataLen +
       ' digits, or ' +
       (dataLen + 1) +
-      ' including the check digit. You have ' +
+      ' with the check digit. This value has ' +
       s.length +
       '.',
   };

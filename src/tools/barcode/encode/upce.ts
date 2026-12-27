@@ -73,7 +73,7 @@ export function upce(input: string): Encoding {
     if (s[0] !== '0' && s[0] !== '1') {
       return {
         error:
-          'Only UPC-A codes starting with 0 or 1 can be shortened to UPC-E. Use the UPC-A tab for ' +
+          'Only UPC-A codes starting with 0 or 1 can be shortened to UPC-E. Use the UPC-A format for ' +
           s +
           '.',
       };
@@ -86,7 +86,7 @@ export function upce(input: string): Encoding {
         error:
           'UPC-A ' +
           c.full +
-          ' can’t be shortened to UPC-E: only codes with the zeros in particular places can (for example 0 12345 00006 5). Use the UPC-A tab for it.',
+          ' can’t be shortened to UPC-E: only codes with the zeros in particular places can (for example 0 12345 00006 5). Use the UPC-A format for it.',
       };
     }
     six = shortened;
@@ -96,7 +96,7 @@ export function upce(input: string): Encoding {
   } else {
     return {
       error:
-        'UPC-E needs 6 digits, 7 starting with its number system (0 or 1), or all 8 with the check digit; a 12-digit UPC-A that can be shortened works too. You have ' +
+        'UPC-E needs 6 digits, 7 starting with its number system (0 or 1), or all 8 with the check digit; a 12-digit UPC-A that can be shortened works too. This value has ' +
         s.length +
         '.',
     };

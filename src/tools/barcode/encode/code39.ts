@@ -74,7 +74,7 @@ export function code39(input: string, options: { c39check?: boolean } = {}): Enc
     if (ch === '*' || !C39_CHARS.includes(ch)) {
       return {
         error:
-          'Code 39 can hold capital letters A–Z, digits, space and - . $ / + %. "' +
+          'Code 39 can hold capital letters A to Z, digits, space and - . $ / + %. "' +
           ch +
           '" can’t be encoded.',
       };
