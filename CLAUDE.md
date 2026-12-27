@@ -608,8 +608,11 @@ it and is loaded only when a file is opened or a query runs.
   and type names are DuckDB's own. A statement that cannot be described
   (`CALL`, `PRAGMA`, `INSERT ... RETURNING`) runs whole with `query()`,
   because streamed results lose ENUM dictionaries; its Arrow table is kept,
-  and Export copies it through a temporary table instead of running the
-  statement again. `errors.ts` unwraps DuckDB's JSON errors and removes the
+  and Export copies it into a helper table and runs `COPY` on that instead of
+  running the statement again. The helper table gets a name no table has
+  (`__quick_tools_export_<n>`, checked first) and only that table is dropped.
+  It is a regular table, because DuckDB-Wasm's Arrow insert cannot make a TEMP
+  one. `errors.ts` unwraps DuckDB's JSON errors and removes the
   SQL the page puts around a statement from `LINE n:` excerpts.
 - Tests in Node. `tests/fixtures/query/duckdb.ts` opens DuckDB-Wasm's
   blocking Node build with the same extensions and settings. That build

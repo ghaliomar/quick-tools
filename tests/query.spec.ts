@@ -489,6 +489,42 @@ test('error lines, repeated column names and whole-statement exports', async ({ 
   expect(problems).toEqual([]);
 });
 
+test('exporting a whole-statement result leaves tables of the same name alone', async ({
+  page,
+}) => {
+  const problems = await open(page);
+  await openFiles(page, ['people.csv']);
+  await expect(status(page)).toHaveText(/^4 rows/);
+  const names = [
+    '__quick_tools_export',
+    '__quick_tools_export_1',
+    '__quick_tools_export_2',
+    '__quick_tools_export_3',
+  ];
+  await run(page, names.map((n, i) => `CREATE TABLE ${n} AS SELECT ${i} AS keep`).join('; '));
+  const save = async () => {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download CSV' }).click();
+    return readFileSync((await (await download).path()) ?? '', 'utf8');
+  };
+  await run(page, "CALL pragma_table_info('people')", /^5 rows/);
+  expect((await save()).split('\n')[0]).toBe('cid,name,type,notnull,dflt_value,pk');
+  expect((await save()).split('\n')).toHaveLength(7);
+  await expect(sqlError(page)).toHaveText('');
+  const listed = page.locator('.query-table').getByLabel('Table name');
+  await expect(listed).toHaveCount(5);
+  expect(
+    await listed.evaluateAll((i) => i.map((x) => (x as HTMLInputElement).value).sort()),
+  ).toEqual([...names, 'people'].sort());
+  await run(
+    page,
+    names.map((n) => `SELECT keep FROM ${n}`).join(' UNION ALL ') + ' ORDER BY 1',
+    /^4 rows/,
+  );
+  expect(await bodyRows(page)).toEqual([['0'], ['1'], ['2'], ['3']]);
+  expect(problems).toEqual([]);
+});
+
 test('Cancel starts DuckDB again when a query cannot be interrupted', async ({ page }) => {
   test.setTimeout(150_000);
   const problems = await open(page);

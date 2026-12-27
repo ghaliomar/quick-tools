@@ -47,8 +47,12 @@ export interface QueryResult {
   whole: boolean;
 }
 
-/** The table Export fills with a whole-statement result for COPY, dropped right after. */
-const EXPORT_TABLE = '__quick_tools_export';
+/**
+ * Start of the names of the helper tables Export fills with a whole-statement result. Each
+ * export uses a name no table has and drops only that table. (DuckDB-Wasm's Arrow insert cannot
+ * make a TEMP table: it writes `CREATE TABLE temp.x` without TEMP, which DuckDB refuses.)
+ */
+const EXPORT_TABLE = '__quick_tools_export_';
 
 export interface Column {
   name: string;
@@ -249,7 +253,7 @@ export class Engine {
   async tables(): Promise<{ name: string; kind: 'view' | 'table' }[]> {
     const { meta } = await this.#ready();
     const result = await meta.query(
-      `SELECT table_name AS name, table_type AS type FROM information_schema.tables WHERE table_schema = 'main' AND table_name <> '${EXPORT_TABLE}' ORDER BY table_name`,
+      "SELECT table_name AS name, table_type AS type FROM information_schema.tables WHERE table_catalog = current_database() AND table_schema = 'main' ORDER BY table_name",
     );
     return result.toArray().map((row: { name: string; type: string }) => ({
       name: row.name,
@@ -467,16 +471,25 @@ export class Engine {
       if (result.whole) {
         if (this.#whole?.result !== result)
           throw new Error('Run the statement again to export its result.');
-        await meta.query(`DROP TABLE IF EXISTS ${quoteIdent(EXPORT_TABLE)}`);
+        // A helper table with a name no table has, so no table of the reader's is touched.
+        let name = '';
+        for (;;) {
+          name = `${EXPORT_TABLE}${++this.#exportCount}`;
+          const taken = await meta.query(
+            `SELECT count(*) AS n FROM duckdb_tables() WHERE table_name = ${quoteString(name)}`,
+          );
+          if (Number(taken.getChildAt(0)?.get(0) ?? 0) === 0) break;
+        }
+        const table = `main.${quoteIdent(name)}`;
+        let created = false;
         try {
-          await meta.insertArrowTable(this.#whole.table, { name: EXPORT_TABLE, create: true });
-          const [copy] = copyStatements(`FROM ${quoteIdent(EXPORT_TABLE)}`, file, format);
+          await meta.insertArrowTable(this.#whole.table, { name, schema: 'main', create: true });
+          created = true;
+          const [copy] = copyStatements(`FROM ${table}`, file, format);
           await meta.query(copy as string);
           return await db.copyFileToBuffer(file);
         } finally {
-          await meta
-            .query(`DROP TABLE IF EXISTS ${quoteIdent(EXPORT_TABLE)}`)
-            .catch(() => undefined);
+          if (created) await meta.query(`DROP TABLE IF EXISTS ${table}`).catch(() => undefined);
           await db.dropFile(file).catch(() => undefined);
         }
       }
