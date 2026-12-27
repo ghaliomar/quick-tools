@@ -16,16 +16,22 @@ const { module: registry } = await runnerImport<{ groups: readonly ToolGroup[] }
 const { groups } = registry;
 const allTools = groups.flatMap((group) => group.tools);
 
-/** Opens the index and collects console errors and uncaught exceptions. */
+/**
+ * Opens the index, waits until the prerendered page is hydrated and collects
+ * console errors, console warnings and uncaught exceptions.
+ */
 async function openIndex(page: Page) {
   const problems: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'error') problems.push(`console error: ${msg.text()}`);
+    if (msg.type() === 'error' || msg.type() === 'warning') {
+      problems.push(`console ${msg.type()}: ${msg.text()}`);
+    }
   });
   page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
   const response = await page.goto('');
   expect(response?.status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1, name: 'Quick tools' })).toBeVisible();
+  await page.locator('[data-ready]').waitFor();
   return problems;
 }
 
@@ -126,7 +132,7 @@ test('a query with no match shows one line', async ({ page }) => {
   await openIndex(page);
   await filter(page).fill('zzzz-no-such-tool');
   await expect(page.locator('main section')).toHaveCount(0);
-  await expect(page.getByText('No tools match.')).toBeVisible();
+  await expect(page.getByText('No tools match.', { exact: true })).toBeVisible();
   await expect(status(page)).toHaveText('No tools match');
   await filter(page).press('Enter');
   await expect(page).toHaveURL(/\/quick-tools\/$/);
@@ -140,6 +146,86 @@ test('Enter opens the first match', async ({ page }) => {
   if (!diff) throw new Error('no diff tool');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/quick-tools/${diff.path.replace('.', '\\.')}$`));
+});
+
+test('Enter with an empty filter does nothing', async ({ page }) => {
+  await openIndex(page);
+  await page.keyboard.press('/');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('qr');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/\/quick-tools\/$/);
+  await expect(filter(page)).toBeFocused();
+});
+
+test('tools that contact other hosts say so, and the filter knows', async ({ page }) => {
+  await openIndex(page);
+  const online = allTools.filter((tool) => tool.network.length > 0).map((tool) => tool.name);
+  const offline = allTools.filter((tool) => tool.network.length === 0).map((tool) => tool.name);
+  for (const name of online) {
+    await expect(page.getByRole('link', { name }).locator('.ix-tool-note')).toHaveText(
+      'needs internet',
+    );
+  }
+  for (const name of offline) {
+    await expect(page.getByRole('link', { name }).locator('.ix-tool-note')).toHaveCount(0);
+  }
+  await filter(page).fill('offline');
+  expect((await listed(page)).flatMap((group) => group.tools).sort()).toEqual(offline.sort());
+  await filter(page).fill('internet');
+  expect((await listed(page)).flatMap((group) => group.tools).sort()).toEqual(online.sort());
+});
+
+test('the built page already lists every tool', async ({ request }) => {
+  const html = await (await request.get('')).text();
+  for (const tool of allTools) {
+    expect(html).toContain(`href="${tool.path}"`);
+    expect(html).toContain(`>${tool.name}<`);
+  }
+  expect(html).toMatch(/class="ix-filter"[^>]*\shidden/);
+});
+
+test('hydration keeps the prerendered rows', async ({ page }) => {
+  // Counts removed rows from the start of parsing; hydrating in place removes none.
+  await page.addInitScript(() => {
+    const record = window as unknown as { removedRows: number };
+    record.removedRows = 0;
+    new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of mutation.removedNodes) {
+          if (node instanceof Element && node.querySelector('.ix-tool, .ix-tool-name')) {
+            record.removedRows += 1;
+          }
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const problems = await openIndex(page);
+  expect(
+    await page.evaluate(() => (window as unknown as { removedRows: number }).removedRows),
+  ).toBe(0);
+  expect(problems).toEqual([]);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('lists the tools and hides the filter', async ({ page }) => {
+    const response = await page.goto('');
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1, name: 'Quick tools' })).toBeVisible();
+    expect(await listed(page)).toEqual(
+      groups.map((group) => ({ group: group.name, tools: group.tools.map((tool) => tool.name) })),
+    );
+    for (const tool of allTools) {
+      await expect(page.getByRole('link', { name: tool.name })).toHaveAttribute('href', tool.path);
+    }
+    await expect(page.getByText('Find a tool')).toBeHidden();
+    await expect(page.locator('#ix-filter')).toBeHidden();
+  });
 });
 
 test('works at 390 px wide', async ({ page }) => {

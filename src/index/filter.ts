@@ -8,9 +8,16 @@ export function queryWords(query: string): string[] {
     .filter(Boolean);
 }
 
-/** The text a query is matched against: name, description, keywords and formats. */
+/**
+ * The text a query is matched against: name, description, keywords, formats,
+ * and "needs internet" or "offline" depending on whether the tool contacts any
+ * host.
+ */
 function searchText(tool: Tool): string {
-  return [tool.name, tool.description, ...tool.keywords, ...tool.formats].join(' ').toLowerCase();
+  const access = tool.network.length > 0 ? 'needs internet' : 'offline';
+  return [tool.name, tool.description, ...tool.keywords, ...tool.formats, access]
+    .join(' ')
+    .toLowerCase();
 }
 
 /** Whether every word of the query appears somewhere in the tool's text. */

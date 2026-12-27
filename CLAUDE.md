@@ -63,7 +63,12 @@ Playwright needs Chromium: `npx playwright install chromium`.
 - `src/index/`: the index page (`pages/index.html`). It is not a tool, so it
   lives outside `src/tools/`, where every folder is a tool id with a
   `meta.ts`. `filter.ts` holds the filter rules and `keys.ts` the `/`
-  shortcut check, both with unit tests.
+  shortcut check, both with unit tests. The build renders the page to HTML
+  with `prerender.tsx` and puts it in `#app`, so the tool list works without
+  JavaScript; `main.tsx` hydrates it. The filter stays hidden until hydration
+  is done, and then `data-ready` is set on the page's outer element. A row
+  shows "needs internet" when the tool's `network` lists a host, and the
+  filter matches "internet" for those tools and "offline" for the others.
 - `tests/`: Playwright page tests.
 - `vite.config.ts`: `root` is `pages/`, `publicDir` is `public/`, `outDir` is
   `dist/`, and `base` is `/quick-tools/`. The config throws if a page exists in
@@ -72,6 +77,7 @@ Playwright needs Chromium: `npx playwright install chromium`.
   is an alias for the repository's `src/`. A small plugin makes the dev and
   preview servers serve `folder/index.html` at `folder/` and redirect `folder`
   to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
+  Another, used only in the build, renders the index into its shell.
 - `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
   pull requests and on `main`; upload and deploy to Pages on `main` only.
 
@@ -103,8 +109,10 @@ Playwright needs Chromium: `npx playwright install chromium`.
    fails while a page is in both folders.
 5. Add a row for the tool to the README tool table, with the name, the live
    URL (`https://ghaliomar.com/quick-tools/<path>`) and the description from
-   `meta.ts`. `src/tools/readme.test.ts` fails when the table and the registry
-   differ. The index needs no change: it lists every tool in the registry.
+   `meta.ts`, in the order the index lists the tools. The Network column says
+   "Works fully offline" when `network` is empty and starts with "Needs
+   internet" otherwise. `src/tools/readme.test.ts` fails when the table and
+   the registry differ. The index needs no change: it lists every tool in the registry.
 
 Pages are served under `/quick-tools/`. Links and fetches in tool code use
 relative paths or `import.meta.env.BASE_URL`, never root paths such as `/qr/`.
@@ -179,9 +187,11 @@ and is not in the registry.
   contacts a host missing from its tool's `network`. A separate test opens
   `latex.html#tex=x` and expects exactly the hosts in LaTeX's `network`.
 - `tests/index.spec.ts` checks that the index lists the registry's tools in
-  their groups, the filter (`/`, Enter, Escape, the no-match line, hidden
-  groups, the live region), the layout at 390 px, focus rings and an axe check
-  in light and dark mode.
+  their groups, in the built HTML and with JavaScript off too, that hydration
+  keeps the rendered rows, the filter (`/`, Enter, Escape, the no-match line,
+  hidden groups, the live region), the "needs internet" note, the layout at
+  390 px, focus rings and an axe check in light and dark mode. It waits for
+  `data-ready` before using the filter.
 - `tests/ui.spec.ts` opens the UI components demo page in light and dark
   mode. It runs an axe check, checks control heights, borders and focus
   rings, and fails on console errors.

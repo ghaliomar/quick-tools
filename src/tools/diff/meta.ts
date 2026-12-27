@@ -23,6 +23,6 @@ export default {
   network: [],
   group: 'text-data',
   order: 1,
-  icon: 'M9 3v8 M5 7h8 M11 17h8',
+  icon: 'M9 5v8 M5 9h8 M11 19h8',
   formats: ['txt', 'patch'],
 } satisfies ToolMeta;

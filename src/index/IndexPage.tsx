@@ -11,6 +11,10 @@ export interface IndexPageProps {
 /** The site's front page: a filter box and the tools in their groups. */
 export function IndexPage({ groups }: IndexPageProps) {
   const [query, setQuery] = useState('');
+  // False in the prerendered HTML and on the first render, which hydrates it.
+  // The filter stays hidden until then, so a page without JavaScript shows no
+  // box that does nothing.
+  const [ready, setReady] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const shown = filterGroups(groups, query);
   const matches = shown.flatMap((group) => group.tools);
@@ -24,6 +28,7 @@ export function IndexPage({ groups }: IndexPageProps) {
       input.current?.focus();
     };
     document.addEventListener('keydown', onKeyDown);
+    setReady(true);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
@@ -31,8 +36,7 @@ export function IndexPage({ groups }: IndexPageProps) {
     if (event.isComposing) return;
     if (event.key === 'Enter') {
       event.preventDefault();
-      const target = matches[0];
-      if (target) window.location.assign(target.path);
+      if (first) window.location.assign(first.path);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       setQuery('');
@@ -41,9 +45,9 @@ export function IndexPage({ groups }: IndexPageProps) {
   };
 
   return (
-    <div class="ix-page">
+    <div class="ix-page" data-ready={ready ? 'true' : undefined}>
       <header class="ix-header">
-        <nav class="ix-breadcrumb" aria-label="Breadcrumb">
+        <nav class="ui-breadcrumb" aria-label="Breadcrumb">
           <ol>
             <li>
               <a href="https://ghaliomar.com/">ghaliomar.com</a>
@@ -56,7 +60,7 @@ export function IndexPage({ groups }: IndexPageProps) {
       </header>
 
       <main class="ix-main">
-        <div class="ix-filter" role="search">
+        <div class="ix-filter" role="search" hidden={!ready}>
           <label class="ui-label" for="ix-filter">
             Find a tool
           </label>
@@ -105,11 +109,7 @@ export function IndexPage({ groups }: IndexPageProps) {
           </section>
         ))}
 
-        {shown.length === 0 && (
-          <p class="ix-empty">
-            No tools match. Press <kbd>Esc</kbd> to clear the filter.
-          </p>
-        )}
+        {shown.length === 0 && <p class="ix-empty">No tools match.</p>}
       </main>
 
       <footer class="ix-footer">
@@ -130,18 +130,21 @@ function ToolRow({ tool, first }: { tool: Tool; first: boolean }) {
         <span class="ix-tool-name">{tool.name}</span>
         <span class="ix-tool-description">{tool.description}</span>
       </span>
-      <span class="ix-tool-formats">
-        {tool.formats.map((format, i) => (
-          <span key={format}>
-            {i > 0 && (
-              <>
-                <span class="ui-visually-hidden">, </span>
-                <span aria-hidden="true"> · </span>
-              </>
-            )}
-            {format}
-          </span>
-        ))}
+      <span class="ix-tool-side">
+        <span class="ix-tool-formats">
+          {tool.formats.map((format, i) => (
+            <span key={format}>
+              {i > 0 && (
+                <>
+                  <span class="ui-visually-hidden">, </span>
+                  <span aria-hidden="true"> · </span>
+                </>
+              )}
+              {format}
+            </span>
+          ))}
+        </span>
+        {tool.network.length > 0 && <span class="ix-tool-note">needs internet</span>}
       </span>
     </a>
   );

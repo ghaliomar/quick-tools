@@ -59,6 +59,20 @@ describe('matchesQuery', () => {
     expect(matchesQuery(pdf, 'pdf latex')).toBe(false);
   });
 
+  it('matches "offline" for tools without hosts and "internet" for tools with hosts', () => {
+    const online = tool('net', 'Online', { network: ['example.com'] });
+    expect(matchesQuery(pdf, 'offline')).toBe(true);
+    expect(matchesQuery(pdf, 'internet')).toBe(false);
+    expect(matchesQuery(online, 'needs internet')).toBe(true);
+    expect(matchesQuery(online, 'offline')).toBe(false);
+  });
+
+  it('does not match the hosts themselves', () => {
+    expect(matchesQuery(tool('net', 'Online', { network: ['example.com'] }), 'example')).toBe(
+      false,
+    );
+  });
+
   it('does not match the id, path or file types', () => {
     expect(matchesQuery(tool('xyz', 'Name', { fileTypes: ['.abc'] }), 'abc')).toBe(false);
     expect(matchesQuery(tool('xyz', 'Name'), 'xyz')).toBe(false);
