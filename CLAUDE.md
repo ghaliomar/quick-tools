@@ -120,9 +120,14 @@ each module. Use these instead of writing new copies.
   fallback and a parser that checks the stored value. `saveState`, `saveText`
   and `removeState` return false when storage is blocked or full, and
   `saveFirstFitting` saves the first of several smaller versions that fits.
-- `hash.ts`: share state in the URL hash (`#key=value&...`), compatible with
-  the old `#text=` and `#tex=` links. `writeHash` replaces the current history
-  entry unless `push` is set.
+  With `removeOnFailure`, `saveText` removes the key when the text does not
+  fit, which the Barcode label list needs.
+- `hash.ts`: share state in the URL hash (`#key=value&...`). `writeHash`
+  replaces the current history entry unless `push` is set. The QR Code and
+  LaTeX ports must pass `{ rest: 'text' }` and `{ rest: 'tex' }` to `readHash`
+  and the other hash functions. The old pages read everything after `#text=`
+  or `#tex=` as the value, `&` included, and links typed by hand depend on
+  that.
 - `download.ts`: `downloadBlob`, `downloadBytes`, `downloadText` and
   `downloadUrl` save a file through a temporary link.
 - `clipboard.ts`: `copyText`, with a fallback for older browsers, and
@@ -143,8 +148,9 @@ components in `src/ui/`.
 
 `tests/shared-exports.spec.ts` checks the exporters against the legacy QR Code
 and Barcode pages. `npm run fixtures:shared` saves those pages' files to
-`tests/fixtures/shared/exports.json`, and the unit tests compare against that
-file once the pages are ported.
+`tests/fixtures/shared/exports.json`, merging by case name, and writes nothing
+when a test fails. The unit tests compare against that file once the pages are
+ported.
 
 ## Dependencies
 
