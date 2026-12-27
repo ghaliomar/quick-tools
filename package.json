@@ -27,6 +27,7 @@
     "fixtures:shared": "npm run build && UPDATE_SHARED_FIXTURES=1 playwright test tests/shared-exports.spec.ts"
   },
   "dependencies": {
+    "diff": "10.0.1",
     "preact": "11.3.0"
   },
   "devDependencies": {
