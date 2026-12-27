@@ -103,8 +103,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
  * Gives an equation with a tag (\tag, or a numbered environment) a fixed
  * size. MathJax draws those at 100% of the page width, with the equation
  * centered and the tag at the right edge, and keeps the natural size in
- * data-mjx-viewBox. The drawing moves into a nested SVG of that natural size,
- * so the result has an ordinary viewBox like every other render.
+ * data-mjx-viewBox. That size has room on the left as wide as the tag, to keep
+ * the equation centered. The drawing moves into a nested SVG of the natural
+ * size, and the viewBox starts at the equation's left edge, so the result
+ * holds the equation, the gap and the tag.
  */
 function fixFullWidth(svg: SVGSVGElement): void {
   const natural = svg.getAttribute('data-mjx-viewBox');
@@ -123,9 +125,26 @@ function fixFullWidth(svg: SVGSVGElement): void {
   inner.setAttribute('viewBox', `0 0 ${w * scale} ${h * scale}`);
   inner.append(...svg.childNodes);
   svg.append(inner);
-  svg.setAttribute('viewBox', natural);
+  // The equation's nested SVG has a viewBox one unit wide, centered in the
+  // full width, so its left edge is half the width minus its center.
+  const table = inner.querySelector('svg[data-table]');
+  const center = Number((table?.getAttribute('viewBox') ?? '').split(/\s+/)[0]) + 0.5;
+  const left = Number.isFinite(center) ? Math.min(Math.max(0, w / 2 - center), w) : 0;
+  svg.setAttribute('viewBox', [x + left, y, w - left, h].join(' '));
   svg.removeAttribute('data-mjx-viewBox');
   svg.removeAttribute('style');
+}
+
+/** Shown for a tag in text style, where MathJax drops what follows the first symbol. */
+export const TAG_ERROR = 'Tags need display style';
+
+/** Shown for a mathvariant the font does not have. */
+export const VARIANT_ERROR = 'Unsupported mathvariant';
+
+interface MmlNode {
+  isToken: boolean;
+  attributes: { getExplicit(name: string): unknown };
+  walkTree(fn: (node: MmlNode) => void): void;
 }
 
 /**
@@ -139,10 +158,23 @@ export function renderTex(tex: string, display: boolean): SVGSVGElement {
   const input = new TeX({
     packages: PACKAGES,
     macros: MACROS,
+    // multline is as wide as its widest row, not the width of the page.
+    ams: { multlineWidth: '0em' },
     // MathJax's TeX errors are not Error objects; they carry a message.
     formatError: (_jax: unknown, error: { message?: unknown }) => {
       throw new Error(typeof error.message === 'string' ? error.message : String(error));
     },
+  });
+  // MathJax would only warn about a mathvariant the font lacks (one given
+  // with \mmlToken, say) and draw the text in the normal variant.
+  input.postFilters.add((args: unknown) => {
+    const { data } = args as { data: { root: MmlNode } };
+    data.root.walkTree((node) => {
+      const variant = node.isToken ? node.attributes.getExplicit('mathvariant') : undefined;
+      if (variant !== undefined && !output.font.getVariant(String(variant))) {
+        throw new Error(VARIANT_ERROR);
+      }
+    });
   });
   // The page's own document, so that characters missing from the font are
   // measured with the browser's fonts. Nothing is added to the page.
@@ -150,6 +182,12 @@ export function renderTex(tex: string, display: boolean): SVGSVGElement {
   const container = doc.convert(tex, { display }) as HTMLElement;
   const svg = container.querySelector('svg');
   if (!svg) throw new Error('MathJax returned no SVG');
+  if (
+    !display &&
+    (/\\tag(?![a-zA-Z])/.test(tex) || svg.querySelector('[data-mml-node="mlabeledtr"]'))
+  ) {
+    throw new Error(TAG_ERROR);
+  }
   fixFullWidth(svg);
   const problem = unsafeValue(svg);
   if (problem) throw new Error(problem);

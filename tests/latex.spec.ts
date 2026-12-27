@@ -78,6 +78,7 @@ function pngPixels(page: Page, bytes: Buffer) {
       let transparent = 0;
       let ink = 0;
       let inkRight = 0;
+      let inkLeft = 0;
       let colored = 0;
       for (let i = 0; i < rgba.length; i += 4) {
         const [r = 0, g = 0, b = 0, a = 0] = rgba.subarray(i, i + 4);
@@ -86,9 +87,10 @@ function pngPixels(page: Page, bytes: Buffer) {
         else if (a > 200 && r < 30 && g < 30 && b < 30) {
           ink++;
           if (x > bitmap.width * 0.8) inkRight++;
+          if (x < bitmap.width * 0.1) inkLeft++;
         } else if (a > 200 && (r > 60 || g > 60 || b > 60)) colored++;
       }
-      return { corner: rgba[3], transparent, ink, inkRight, colored };
+      return { corner: rgba[3], transparent, ink, inkLeft, inkRight, colored };
     },
     [...bytes],
   );
@@ -346,9 +348,98 @@ test('a tagged equation exports at a fixed size with its tag', async ({ page }) 
   const info = readPngInfo(bytes);
   expect({ width: info.width, height: info.height }).toEqual(pngSize(box, LARGE));
   const pixels = await pngPixels(page, bytes);
-  // "(1)" sits at the right edge.
+  // "(1)" sits at the right edge, and the equation starts at the left edge.
   expect(pixels.inkRight).toBeGreaterThan(50);
+  expect(pixels.inkLeft).toBeGreaterThan(20);
   expect(pixels.ink).toBeGreaterThan(pixels.inkRight * 2);
+});
+
+test('a two-row tagged align fits the preview and is cropped to the equation', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openWith(page, '\\begin{align} a &= b + c \\tag{1} \\\\ d &= e \\tag{2} \\end{align}');
+  const fits = await page
+    .locator('.latex-output')
+    .evaluate((output) => output.scrollWidth <= output.clientWidth);
+  expect(fits).toBe(true);
+  // Equation, gap and tag: well under twice the width of the rows alone.
+  const tagged = await viewBox(page);
+  await openWith(page, '\\begin{align} a &= b + c \\\\ d &= e \\end{align}');
+  const rows = await viewBox(page);
+  expect(tagged.width).toBeGreaterThan(rows.width);
+  expect(tagged.width).toBeLessThan(rows.width + 3500);
+
+  await openWith(page, '\\begin{align} a &= b + c \\tag{1} \\\\ d &= e \\tag{2} \\end{align}');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download PNG' }).click(),
+  ]);
+  const pixels = await pngPixels(page, await readFile(await download.path()));
+  expect(pixels.inkLeft).toBeGreaterThan(20);
+  expect(pixels.inkRight).toBeGreaterThan(20);
+});
+
+test('multline is as wide as its widest row', async ({ page }) => {
+  await openWith(page, 'a + b + c');
+  const first = await viewBox(page);
+  await openWith(page, '+ d + e');
+  const last = await viewBox(page);
+  await openWith(page, '\\begin{multline} a + b + c \\\\ + d + e \\end{multline}');
+  const multline = await viewBox(page);
+  const widest = Math.max(first.width, last.width);
+  expect(multline.width).toBeGreaterThanOrEqual(widest);
+  // At most the 1 em indent on each side more.
+  expect(multline.width).toBeLessThan(widest + 2500);
+});
+
+test('a tag in text style is refused', async ({ page }) => {
+  const { problems } = await watch(page);
+  await openWith(page, 'x');
+  await page.getByLabel('Inline (text style)').check();
+  for (const tex of ['x + y \\tag{1}', '\\begin{equation} x + y \\tag{2} \\end{equation}']) {
+    await box(page).fill(tex);
+    await box(page).press('Control+Enter');
+    await expect(page.locator('.latex-error'), tex).toHaveText('Tags need display style');
+  }
+  await page.getByLabel('Inline (text style)').uncheck();
+  await expect(page.locator('.latex-error')).toBeEmpty();
+  await rendered(page);
+  expect(problems).toEqual([]);
+});
+
+test('colors outside the allowed forms are refused', async ({ page }) => {
+  const { problems, external } = await watch(page);
+  for (const [tex, message] of [
+    ['\\color{url/**/(https://example.invalid/x)}{x}', 'A color cannot be a URL'],
+    ['\\color{var(--x)}{x}', 'Unsupported color'],
+    ['\\colorbox{paint(x)}{x}', 'Unsupported color'],
+    ['\\mmlToken{mi}[mathvariant="url(https://example.invalid/x)"]{x}', 'Unsupported mathvariant'],
+  ] as const) {
+    await page.goto('about:blank');
+    await page.goto(`latex.html#tex=${encodeURIComponent(tex)}`);
+    await expect(page.locator('.latex-error'), tex).toHaveText(message);
+  }
+  await page.waitForTimeout(300);
+  expect(external).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('ordinary colors render', async ({ page }) => {
+  const { problems } = await watch(page);
+  for (const tex of [
+    '\\color{red}{x}',
+    '\\color[gray]{0.5}{x}',
+    '\\color[rgb]{1,0.5,0}{x}',
+    '\\color[RGB]{255,128,0}{x}',
+    '\\textcolor{blue}{x}',
+    '\\colorbox{yellow}{x}',
+    '\\fcolorbox{red}{yellow}{x}',
+    '\\bbox[5px, border: 2px solid red]{x}',
+    '\\begin{array}{c}\\cellcolor{yellow}x\\end{array}',
+  ]) {
+    await openWith(page, tex);
+    await expect(page.locator('.latex-error'), tex).toBeEmpty();
+  }
+  expect(problems).toEqual([]);
 });
 
 test('sizes follow the LaTeX factors', async ({ page }) => {
