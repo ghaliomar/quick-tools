@@ -1,6 +1,6 @@
-# Version updates for npm and GitHub Actions, once a week. Minor and patch
-# updates come as one pull request per ecosystem; each major update comes on
-# its own. See "Dependencies" in CLAUDE.md for the pins kept here.
+# Version updates for npm and GitHub Actions, once a week. npm minor and patch
+# updates come as one pull request; each major update comes on its own. See
+# "Dependencies" in CLAUDE.md for the pins kept here.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -65,10 +65,12 @@ updates:
       day: tuesday
       time: '10:17'
       timezone: America/Los_Angeles
+    # The workflow names actions by major tag (actions/checkout@v7), so the
+    # updates are major versions, one pull request per action, except the two
+    # Pages actions, which are released together. They run only on main, so a
+    # pull request cannot test them (see CLAUDE.md).
     groups:
-      minor-and-patch:
-        update-types:
-          - minor
-          - patch
+      pages:
         patterns:
-          - '*'
+          - actions/upload-pages-artifact
+          - actions/deploy-pages
