@@ -1,6 +1,8 @@
 <!-- quick-tools note: the Fill & sign part of the legacy PDF Toolkit page, unchanged except
-     for the heading, the link back to Arrange pages, and the tab panel that is always shown. -->
-<div class="wrap">
+     for the heading, the link back to Arrange pages, the tab panel that is always shown, the
+     <main> element around the page, and the license links in the footer, whose addresses
+     main.ts fills in. -->
+<main class="wrap">
   <a class="back" href="../">&larr; PDF Toolkit: arrange pages</a>
   <h1>PDF Toolkit: Fill &amp; sign</h1>
   <p class="tagline">Fill in a PDF form, sign it, or add text.</p>
@@ -105,7 +107,7 @@
   <p class="foot" id="fFoot">
     Fill &amp; sign keeps everything in this browser: nothing is uploaded, and signatures and field values are never stored.<br>
     Placed signatures are pictures, not digital signatures. Encrypted PDFs and dynamic XFA forms can&rsquo;t be edited here.<br>
-    Rendering by <a href="https://github.com/mozilla/pdf.js" target="_blank" rel="noopener">pdf.js</a> (Apache-2.0); editing by <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener">pdf-lib</a> (MIT).
+    Rendering by <a href="https://github.com/mozilla/pdf.js" target="_blank" rel="noopener">pdf.js</a> (<a href="%PDFJS_LICENSE%">Apache-2.0</a>); editing by <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener">pdf-lib</a> (<a href="%PDF_LIB_LICENSE%">MIT</a>).
   </p>
-</div>
+</main>
 <div class="toast" id="toast"></div>

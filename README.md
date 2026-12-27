@@ -297,7 +297,10 @@ OffscreenCanvas. [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib)
 2.11.1 (MIT), a maintained fork of pdf-lib with the same API, builds the new
 files in a worker of its own. pdf.js and the writer load with the first file.
 Fill & sign still uses [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1
-(MIT), the version its code was written for. The code is in
+(MIT), the version its code was written for. The license notices of both and
+of the libraries they bundle are in
+[`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt),
+linked from both pages. The code is in
 [`src/tools/pdf/`](src/tools/pdf/).
 
 ### Barcode Generator ([`barcode/`](https://ghaliomar.com/quick-tools/barcode/))
@@ -505,8 +508,8 @@ keeps its own license:
 | --- | --- | --- | --- |
 | [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
 | `assets/pdf*.mjs` and the PDF Toolkit's pdf.js chunks in the build, from npm | pdf.js 6.5.438 ([`pdfjs-dist`](https://github.com/mozilla/pdf.js)), used by the PDF Toolkit | Apache-2.0 | [`src/tools/pdf/LICENSE-pdfjs.txt`](src/tools/pdf/LICENSE-pdfjs.txt) |
-| `assets/writer.worker-*.js` in the build, from npm | [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1 and the libraries it uses, used by the PDF Toolkit | MIT (the libraries keep their own licenses) | in their npm packages |
-| The PDF Toolkit's Fill & sign chunk in the build, from npm | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 and the libraries it uses | MIT (the libraries keep their own licenses) | in their npm packages |
+| `assets/writer.worker-*.js` in the build, from npm | [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1, used by the PDF Toolkit, with its copies of @pdf-lib/standard-fonts and UPNG.js, and with [fflate](https://github.com/101arrowz/fflate) 0.8.4, [culori](https://github.com/Evercoder/culori) 4.0.2, [node-html-better-parser](https://github.com/Sharcoux/node-html-parser) 1.5.9, [html-entities](https://github.com/mdevils/html-entities) 2.6.2 and [tslib](https://github.com/microsoft/tslib) 2.9.1 | MIT; tslib 0BSD; the standard font metrics come from Adobe's Core 14 AFM files | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
+| The PDF Toolkit's Fill & sign chunk in the build, from npm | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 with @pdf-lib/standard-fonts 1.0.0, @pdf-lib/upng 1.0.1, [pako](https://github.com/nodeca/pako) 1.0.11 and tslib 1.14.1 | MIT; pako MIT and Zlib; tslib 0BSD; the same Adobe font metrics | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
 

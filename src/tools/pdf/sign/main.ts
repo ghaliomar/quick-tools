@@ -1,6 +1,8 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import * as PDFLib from 'pdf-lib';
+import pdfjsLicense from '../LICENSE-pdfjs.txt?url';
+import pdfLibLicense from '../LICENSE-pdf-lib.txt?url';
 import markup from './legacy/markup.html?raw';
 import './legacy/sign.css';
 
@@ -13,5 +15,7 @@ Object.assign(window, { pdfjsLib, PDFLib, __pdfWorkerMode: Promise.resolve('work
 
 const root = document.getElementById('app');
 if (!root) throw new Error('pdf/sign/index.html has no #app element');
-root.innerHTML = markup;
+root.innerHTML = markup
+  .replace('%PDFJS_LICENSE%', pdfjsLicense)
+  .replace('%PDF_LIB_LICENSE%', pdfLibLicense);
 await import('./legacy/sign.js');

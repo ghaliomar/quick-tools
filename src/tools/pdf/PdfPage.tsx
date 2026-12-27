@@ -44,6 +44,7 @@ import { toSaved, type PdfOptions } from './settings';
 import type { BuildItem, PdfWriter } from './writer/types';
 import { zip } from './zip';
 import pdfjsLicense from './LICENSE-pdfjs.txt?url';
+import pdfLibLicense from './LICENSE-pdf-lib.txt?url';
 import './pdf.css';
 
 // PDF Toolkit, Arrange pages: files are opened in the browser, their pages shown as previews
@@ -939,7 +940,8 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
         Saved files hold nothing from removed pages. To make sure of that, bookmarks and links
         between pages are dropped (web links stay), and form fields keep their look and values but
         can no longer be filled in. Files stay in this browser. Previews by pdf.js (
-        <a href={pdfjsLicense}>Apache License 2.0</a>), files written with @cantoo/pdf-lib (MIT).
+        <a href={pdfjsLicense}>Apache License 2.0</a>), files written with @cantoo/pdf-lib (
+        <a href={pdfLibLicense}>MIT, with the notices of the libraries it uses</a>).
       </p>
       <Toast state={toast} />
     </PageShell>
