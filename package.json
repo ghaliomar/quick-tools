@@ -24,7 +24,9 @@
     "test:e2e": "npm run build && playwright test",
     "test:golden": "npm run build && playwright test tests/golden/",
     "golden": "node tests/golden/pdf-fixtures.ts && npm run build && GOLDEN_UPDATE=1 playwright test tests/golden/",
-    "fixtures:shared": "npm run build && UPDATE_SHARED_FIXTURES=1 playwright test tests/shared-exports.spec.ts"
+    "fixtures:shared": "npm run build && UPDATE_SHARED_FIXTURES=1 playwright test tests/shared-exports.spec.ts",
+    "test:pdf-removal": "npm run build && playwright test tests/pdf-removal/",
+    "fixtures:pdf-removal": "node tests/pdf-removal/make-fixtures.ts"
   },
   "dependencies": {
     "preact": "11.3.0"
