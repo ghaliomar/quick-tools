@@ -45,8 +45,8 @@ Playwright needs Chromium: `npx playwright install chromium`.
   site: `pages/table.html` is served at `table.html`, `pages/qr/index.html` at
   `qr/`, and later `pages/index.html` at the root. It is the Vite `root`, and
   the build takes every `.html` file under `pages/` as an entry, at any
-  depth, so there is no list of pages to edit. The folder does not exist until the
-  first port.
+  depth, so there is no list of pages to edit. `pages/ui/index.html` is the
+  UI components demo page.
 - `public/`: pages that are not ported yet, with their vendored libraries.
   Vite copies this folder to `dist/` byte for byte, so each file keeps its URL
   (`public/qr/index.html` is served at `/quick-tools/qr/`). These pages are
@@ -55,6 +55,8 @@ Playwright needs Chromium: `npx playwright install chromium`.
 - `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
   its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
   is the tool's id.
+- `src/ui/`: design tokens, base styles and shared Preact components. See
+  "UI components and tokens" below.
 - `src/tools/registry.ts`: collects every `meta.ts` with `import.meta.glob`
   and exports `tools`, sorted by name.
 - `tests/`: Playwright page tests.
@@ -90,21 +92,78 @@ Playwright needs Chromium: `npx playwright install chromium`.
 Pages are served under `/quick-tools/`. Links and fetches in tool code use
 relative paths or `import.meta.env.BASE_URL`, never root paths such as `/qr/`.
 
+## UI components and tokens
+
+`src/ui/` holds the shared look: color and font tokens, base styles and Preact
+components. The demo page at `ui/` (`pages/ui/index.html`, code in
+`src/ui/demo/`) shows every component in each of its states. It is not a tool
+and is not in the registry.
+
+- Import from `src/ui/index.ts`, for example `import { PageShell, ToolColumns }
+  from '../../ui'`. That module also imports `ui.css` with the tokens and base
+  styles, so a page needs no other stylesheet.
+- Wrap the page in `PageShell` with the tool's name and a one-line
+  description. Put the settings form and the output in `ToolColumns`.
+- Components: `TextField`, `TextAreaField`, `SelectField`, `NumberField`,
+  `ColorField`, `CheckboxField`, `Button` (`primary`, `secondary` or `text`),
+  `TabRow` with `TabPanel`, `PreviewPanel`, `FileDrop`, and `Toast` with
+  `useToast`.
+- Fields are controlled: pass `value` and a callback. Every field takes
+  `label`, `hint`, `error`, `disabled`, `name` and `id`, and sets up its own
+  label, hint and ids. `error` shows a message under the control, sets
+  `aria-invalid` and gives the control a `--danger` border. `TextField` and
+  `TextAreaField` pass through common input attributes and events and take
+  `inputRef`. `NumberField` with `nullable` allows an empty field, reported
+  as null, for settings such as "auto". Constraints on a value belong in
+  `min`, `max` and `step`. When a parent adjusts a reported value (rounding
+  it, for example), the field shows the adjusted value when it loses focus or
+  on Enter; until then the typed text stays.
+- In `FileDrop` and in a tool's `fileTypes`, list extensions as well as MIME
+  types. Browsers report no type for `.yaml` and video/mp2t for `.ts`.
+- Colors are CSS custom properties named after the tokens (`--bg`, `--fg`,
+  `--muted`, `--rule`, `--accent`, `--accent-soft`, `--panel`, `--on-accent`,
+  `--control-border`, `--danger`), with dark values under
+  `prefers-color-scheme: dark`. `--rule` is for hairlines and secondary
+  button borders. `--control-border` is for the borders of inputs, selects,
+  text areas and color swatches, which need 3:1 against the page (WCAG
+  1.4.11). `--danger` is for error messages and invalid controls. Fonts are
+  `--font-serif`, `--font-sans` and `--font-mono`. Tool CSS uses only these
+  colors. Canvas code reads a token's current value with `readToken`.
+- A unit test checks that `tokens.ts` matches `tokens.css`, that every pair
+  in `textPairs` reaches 4.5:1 and that every pair in `controlPairs` reaches
+  3:1, in both schemes. Add a pair there before using a new combination.
+- Controls are at least 44 px tall. Font sizes are in rem, so the browser's
+  font size setting applies. Content is separated by hairline `--rule` lines;
+  pages have no boxes, shadows or gradients. Small text uses `--muted` or
+  `--fg`.
+
 ## Tests
 
 - Unit tests are `src/**/*.test.ts(x)`, run by Vitest from the repository
-  root.
-- Unit tests run in Node. A test that needs a DOM starts with
-  `// @vitest-environment happy-dom`.
+  root. They run in Node; a test that needs a DOM starts with
+  `// @vitest-environment happy-dom`, and component tests use
+  `@testing-library/preact`.
 - Page tests are `tests/*.spec.ts`, run by Playwright in Chromium against
-  `dist/` served by `vite preview` on port 4173. Build first; `npm run
-  test:e2e` does.
+  `dist/` served by `vite preview`. Build first; `npm run test:e2e` does.
+- Playwright serves `dist/` on port 4173, or on the port in
+  `QT_PREVIEW_PORT`. It starts its own server and fails when the port is
+  taken, so that a run never tests another clone's build by mistake.
+  `QT_REUSE_SERVER=1` lets it use a server that is already running. Parallel
+  runs in different clones each need their own port. The host is fixed to
+  `127.0.0.1`.
+- Vite allows one preview server per project directory, so stop `npm run
+  preview` in the same clone before running Playwright. An error about a busy
+  port that mentions `reuseExistingServer` means a server is already running
+  there: stop it, or set `QT_REUSE_SERVER=1` to test it.
 - `tests/smoke.spec.ts` opens the index and every registered tool's page. It
   fails on console errors, uncaught exceptions, failed requests, HTTP errors
   and a title that differs from the tool's name. It blocks requests to other
   hosts, so it does not depend on outside services, and fails when a page
   contacts a host missing from its tool's `network`. A separate test opens
   `latex.html#tex=x` and expects exactly the hosts in LaTeX's `network`.
+- `tests/ui.spec.ts` opens the UI components demo page in light and dark
+  mode. It runs an axe check, checks control heights, borders and focus
+  rings, and fails on console errors.
 - Playwright cannot run `import.meta.glob`, so the smoke test loads the
   registry through Vite's `runnerImport`.
 - CI runs `npm run lint`, `npm run build`, `npm run test:unit` and
@@ -135,8 +194,9 @@ each module. Use these instead of writing new copies.
 - `files.ts`: `readBytes`, `readText` and `decodeText` (UTF-8, or UTF-16 with
   a byte order mark), and type checks such as `looksLikePdf`, `isPng`,
   `isJpeg`, `isPdfFile` and `isHeicFile`.
-- `color.ts`: `validHex`, `hexToRgb`, `luminance` and `contrastRatio` for
-  `#rrggbb` colors.
+- `color.ts`: `validHex`, `normalizeHex` (also reads `#abc` and hex without
+  `#`), `hexToRgb`, `luminance` and `contrastRatio` for `#rrggbb` colors.
+  `src/ui/` uses these too and does not re-export them.
 - `export/`: writes a `Drawing` (filled rectangles and text in drawing units)
   as SVG (`svgMarkup`), PDF (`drawingPdf`, or `pdfDocument` for several
   pages), EPS (`drawingEps`) or PNG (`drawingPng`, with `setPngDpi` for the

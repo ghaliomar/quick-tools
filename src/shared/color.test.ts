@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, hexToRgb, luminance, srgbToLinear, validHex } from './color.ts';
+import {
+  contrastRatio,
+  hexToRgb,
+  luminance,
+  normalizeHex,
+  srgbToLinear,
+  validHex,
+} from './color.ts';
 
 describe('validHex', () => {
   it('accepts #rrggbb in any case and lowers it', () => {
@@ -53,5 +60,20 @@ describe('luminance and contrastRatio', () => {
     expect(srgbToLinear(10)).toBeCloseTo(10 / 255 / 12.92, 12);
     expect(srgbToLinear(11)).toBeCloseTo(Math.pow((11 / 255 + 0.055) / 1.055, 2.4), 12);
     expect(srgbToLinear(255)).toBeCloseTo(1, 12);
+  });
+});
+
+describe('normalizeHex', () => {
+  it('reads six and three digit colors with or without #', () => {
+    expect(normalizeHex('#0A7655')).toBe('#0a7655');
+    expect(normalizeHex('0a7655')).toBe('#0a7655');
+    expect(normalizeHex('#abc')).toBe('#aabbcc');
+    expect(normalizeHex(' FFF ')).toBe('#ffffff');
+  });
+
+  it('returns null for anything else', () => {
+    for (const text of ['', '#', '#12', '#1234', '#12345', '#1234567', 'red', '#ggg']) {
+      expect(normalizeHex(text), text).toBeNull();
+    }
   });
 });

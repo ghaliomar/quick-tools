@@ -8,6 +8,18 @@ export function validHex(hex: string): string | null {
 }
 
 /**
+ * Reads a hex color as typed: `#abc`, `abc`, `#aabbcc` or `aabbcc`, in any
+ * case. Returns it as lowercase `#rrggbb`, or null when it is not a color.
+ */
+export function normalizeHex(text: string): string | null {
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim());
+  if (!match?.[1]) return null;
+  const digits = match[1].toLowerCase();
+  if (digits.length === 6) return `#${digits}`;
+  return `#${[...digits].map((digit) => digit + digit).join('')}`;
+}
+
+/**
  * Red, green and blue (0 to 255) of a `#rrggbb` color. The input is not
  * checked; run it through `validHex` first. Anything else gives a result that
  * means nothing (an invalid color reads as black).
