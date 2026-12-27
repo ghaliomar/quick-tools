@@ -7,3 +7,4 @@ package-lock.json
 *.md
 tests/golden/*/
 src/vendor/
+src/tools/pdf/sign/legacy/
