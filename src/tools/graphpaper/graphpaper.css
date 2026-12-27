@@ -1,0 +1,70 @@
+/* Graph Paper. */
+
+.gp-heading {
+  font-size: 1.1875rem;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+/* Fields side by side, stacked when the column is narrow. */
+.gp-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px 16px;
+}
+
+.gp-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+}
+
+.gp-preview {
+  width: 100%;
+  line-height: 0;
+}
+
+.gp-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 72vh;
+}
+
+.gp-page {
+  fill: var(--panel);
+}
+
+.gp-outline,
+.gp-margin {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.gp-margin {
+  stroke-dasharray: 4 3;
+  opacity: 0.6;
+}
+
+/* In dark mode the page follows the color tokens; downloads keep the chosen background. */
+@media (prefers-color-scheme: dark) {
+  .gp-page-filled {
+    fill: var(--panel) !important;
+  }
+}
+
+.gp-error {
+  color: var(--danger);
+}
+
+.gp-warning {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.gp-note {
+  font-size: 0.875rem;
+}
