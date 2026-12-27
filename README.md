@@ -175,16 +175,16 @@ Spreadsheet files (`.xlsx`, `.ods`) cannot be opened: copy the cells and paste
 them. pdfLaTeX handles accented letters, but symbols outside Latin scripts
 (CJK, emoji, most Greek) need XeLaTeX or LuaLaTeX.
 
-### PDF Toolkit — [`pdf/`](https://ghaliomar.com/quick-tools/pdf/)
+### PDF Toolkit ([`pdf/`](https://ghaliomar.com/quick-tools/pdf/))
 
-Page-level PDF editing that usually means uploading your files somewhere. Here
-they stay in the browser.
+Page-level PDF editing in the browser. Files are not uploaded.
 
 - **Add** PDFs and images (JPEG, PNG, and anything else the browser can open,
   such as WebP, GIF or HEIC in Safari) with the button or by dropping them
   anywhere on the page. Every page appears as a preview, with a colored dot
-  for the file it came from; previews render as they scroll into view, so
-  files with hundreds of pages open quickly.
+  for the file it came from. Previews are drawn as they scroll into view, in
+  pdf.js's worker threads, so files with hundreds of pages open quickly and
+  the page stays responsive.
 - **Arrange.** Click to select (<kbd>Shift</kbd> for a range,
   <kbd>Ctrl/⌘</kbd> to add or remove one, <kbd>Ctrl/⌘+A</kbd> for all), drag
   to reorder, rotate, delete, or move the selection to the start or end, or one
@@ -206,9 +206,11 @@ they stay in the browser.
   language, and changeable) or at the image's own size, with an optional 1 cm
   margin, turned to landscape when wider than tall. Phone photos are turned
   upright using their EXIF orientation, which PDFs would otherwise ignore.
-- **Fill & sign** (the second tab; `pdf/#sign` opens it directly) works on one
-  PDF at a time and saves the whole document, so its pages, links and form
-  stay intact.
+- **Fill & sign** is on its own page for now,
+  [`pdf/sign/`](https://ghaliomar.com/quick-tools/pdf/sign/), linked from the
+  Arrange page; old `pdf/#sign` links go there. It runs the code of the old
+  page unchanged until issues #32 and #33 rewrite it. It works on one PDF at a
+  time and saves the whole document, so its pages, links and form stay intact.
   - *Forms.* Every field appears as a live input on the page: text (multi-line,
     maximum length, comb and password fields included), check boxes, radio
     buttons, drop-downs (editable ones too) and list boxes (multi-select too).
@@ -271,7 +273,10 @@ deleted page, or its images or form values, could otherwise travel along hidden
 inside the saved file. Before copying, each page's resources are cut down to
 what its own content uses, and every reference the page can reach that leads to
 another page, the page tree, another page's comments or a form-field group is
-cut. Internal links are removed as a result; web links are kept. PDFs whose
+cut. Internal links and other actions that go to a page of the file (form
+buttons and page actions with a GoTo) are removed as a result; web links are
+kept. Type 3 fonts keep only the resources their glyphs draw with, and
+resources that glyphs or soft masks borrow from the page are kept. PDFs whose
 page structure is damaged (so the previews and the saved file could disagree
 about which page is which) are refused.
 
@@ -285,16 +290,15 @@ look and values but can't be filled in the saved file.
 
 How it's built: [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438 (Apache
 2.0, full text in
-[`pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt)) draws the previews
-and [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT) builds the new
-files. pdf.js only ships as ES modules, which browsers block on pages opened
-from disk, so [`pdf/pdfjs.js`](public/pdf/pdfjs.js) and
-[`pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) are its release files
-converted once to plain scripts with esbuild (the worker also wrapped in one
-function, so the page can start it as a Web Worker from its own source). Their
-headers give the exact commands for updating.
-[`pdf/pdf-lib.js`](public/pdf/pdf-lib.js) is the unmodified
-`dist/pdf-lib.min.js`.
+[`src/tools/pdf/LICENSE-pdfjs.txt`](src/tools/pdf/LICENSE-pdfjs.txt), linked
+from the page) draws the previews. It comes from npm (`pdfjs-dist`), reads
+files in its module worker and draws pages in its renderer worker on an
+OffscreenCanvas. [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib)
+2.11.1 (MIT), a maintained fork of pdf-lib with the same API, builds the new
+files in a worker of its own. pdf.js and the writer load with the first file.
+Fill & sign still uses [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1
+(MIT), the version its code was written for. The code is in
+[`src/tools/pdf/`](src/tools/pdf/).
 
 ### Barcode Generator ([`barcode/`](https://ghaliomar.com/quick-tools/barcode/))
 
@@ -500,8 +504,9 @@ keeps its own license:
 | File | What it is | License | License text |
 | --- | --- | --- | --- |
 | [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
-| [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
-| [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
+| `assets/pdf*.mjs` and the PDF Toolkit's pdf.js chunks in the build, from npm | pdf.js 6.5.438 ([`pdfjs-dist`](https://github.com/mozilla/pdf.js)), used by the PDF Toolkit | Apache-2.0 | [`src/tools/pdf/LICENSE-pdfjs.txt`](src/tools/pdf/LICENSE-pdfjs.txt) |
+| `assets/writer.worker-*.js` in the build, from npm | [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1 and the libraries it uses, used by the PDF Toolkit | MIT (the libraries keep their own licenses) | in their npm packages |
+| The PDF Toolkit's Fill & sign chunk in the build, from npm | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 and the libraries it uses | MIT (the libraries keep their own licenses) | in their npm packages |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
 
