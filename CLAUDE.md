@@ -347,11 +347,65 @@ each module. Use these instead of writing new copies.
 - `color.ts`: `validHex`, `normalizeHex` (also reads `#abc` and hex without
   `#`), `hexToRgb`, `luminance` and `contrastRatio` for `#rrggbb` colors.
   `src/ui/` uses these too and does not re-export them.
-- `export/`: writes a `Drawing` (filled rectangles and text in drawing units)
-  as SVG (`svgMarkup`), PDF (`drawingPdf`, or `pdfDocument` for several
-  pages), EPS (`drawingEps`) or PNG (`drawingPng`, with `setPngDpi` for the
-  print resolution). `crc32` is here too. The options that reproduce the QR
-  Code and Barcode pages' files are in `tests/shared-exports.spec.ts`.
+- `export/`: writes a `Drawing` as SVG (`svgMarkup`), PDF (`drawingPdf`, or
+  `pdfDocument` for several pages), EPS (`drawingEps`) or PNG (`drawingPng`,
+  with `setPngDpi` for the print resolution). `crc32` is here too. The
+  options that reproduce the QR Code and Barcode pages' files are in
+  `tests/shared-exports.spec.ts`. With `shareContents: true`, `pdfDocument`
+  gives pages with the same content string one shared content stream, so 100
+  identical pages cost little more than one.
+
+A `Drawing` is in drawing units with y pointing down. The writers draw its
+parts in this order:
+
+- `bg`: background color, or null for none.
+- `rects`: filled rectangles in the ink color `fg`.
+- `groups`: stroke, circle and fill groups, in list order.
+  - A stroke group (`type: 'stroke'`) has a color, a width, an optional
+    `dash` list and `dashOffset`, a `cap`, a `join` and a `path` of `M`, `L`,
+    `A` and `Z` commands. `A` is a circular arc around a center, from one
+    angle to another in degrees. Angles grow clockwise on the page, and an
+    arc is at most one full turn. SVG writes one `<path>` per group with
+    native arcs. PDF and EPS set the color, width, cap, join, a miter limit
+    of 4 and the dash and its offset for each group, then write `m`, `l`, `c`
+    and `h` (`moveto`, `lineto`, `curveto` and `closepath` in EPS). PNG
+    strokes on the canvas. The dash offset is brought into one cycle of the
+    pattern, so negative and large offsets wrap around.
+  - A circle group (`type: 'circles'`) has a color and a list of
+    `[cx, cy, r]`. SVG writes `<circle>` elements inside a `<g>`; PDF and EPS
+    write each circle as four Bézier curves.
+  - A fill group (`type: 'fill'`) has a color and a `path` with the same
+    commands, filled with the nonzero rule. Every subpath is filled as if
+    closed. Shaded strips and boxes over a grid are fill groups.
+- `texts`: in `fg`, set in Helvetica in PDF and EPS.
+
+Groups in each format:
+
+- PDF and EPS write arcs as cubic Bézier curves of at most 90 degrees each,
+  within 0.000273 r of the circle (0.03 mm at a radius of 100 mm).
+- Zero-length segments and subpaths that do not move are left out of every
+  format, because PDF, PostScript, SVG and canvas disagree on whether they
+  draw a dot. Draw dots as circles.
+- Width 0 is a hairline, and its thickness depends on the device: one device
+  dot in PDF and EPS (very thin on a fine printer), one CSS pixel in SVG
+  (`stroke-width="1"` with `vector-effect="non-scaling-stroke"`) and one
+  pixel in PNG. Printable presets should use a real width. A dashed hairline
+  throws a `RangeError`, because SVG would measure its dashes in CSS pixels.
+- In PNG a line is at least one pixel wide. A stroke group made only of
+  horizontal and vertical lines gets a whole-pixel width, and its lines are
+  moved to whole pixels so they stay sharp. A line inside the drawing, its
+  edges included, stays fully inside the canvas even when the canvas size
+  was rounded down (A4 at 300 dpi is 2480 pixels for 2480.31), so a frame on
+  the page edge is equally thick on all four sides. Other stroke groups are
+  drawn where they are. Fill subpaths made of horizontal and vertical lines
+  have their corners rounded to whole pixels.
+- A drawing with groups and no rectangles has no empty rectangle path. A
+  drawing without groups is written byte for byte as
+  `tests/fixtures/shared/exports.json` expects.
+- `paths.ts` has the path handling the writers share (`subpaths`,
+  `strokeStyle`, `arcBeziers`), with its own tests.
+  `tests/shared-export-groups.spec.ts` checks the PNG pixels in Chromium and
+  renders a PDF with shared content streams in pdf.js.
 
 Nothing in `src/shared/` shows UI. Messages such as toasts belong to the UI
 components in `src/ui/`.
