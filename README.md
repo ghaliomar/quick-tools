@@ -15,12 +15,12 @@ unchanged.
 
 | Tool | What it does | Network |
 | --- | --- | --- |
-| [PDF Toolkit](https://ghaliomar.com/quick-tools/pdf/) | Merge, split, reorder, rotate and delete pages, turn images into a PDF, or fill in a form and sign it. Files never leave the page. | Works fully offline |
-| [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Paste cells from a spreadsheet, CSV, Markdown or LaTeX and get LaTeX, Markdown, HTML, CSV, TSV or JSON. Merged cells included. | Works fully offline |
-| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation and see it rendered live. Copy a link or download it as SVG or PNG. | Needs internet (renders through CodeCogs) |
-| [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E (with add-ons), Code 39 and ITF-14 at print-accurate sizes. SVG, PNG, PDF, EPS or label sheets. | Works fully offline |
-| [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS. Exports SVG, PNG, PDF, EPS or text. | Works fully offline |
-| [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files side by side, with changed words highlighted. Export a patch. | Works fully offline |
+| [PDF Toolkit](https://ghaliomar.com/quick-tools/pdf/) | Merge, split, reorder, fill and sign PDFs. | Works fully offline |
+| [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Turn spreadsheet cells, CSV, Markdown or LaTeX into any of the others. | Works fully offline |
+| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation, see it rendered, save it as SVG or PNG. | Needs internet (renders through CodeCogs) |
+| [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
+| [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
+| [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
 
 ### LaTeX Scratchpad — [`latex.html`](https://ghaliomar.com/quick-tools/latex.html)
 

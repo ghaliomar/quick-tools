@@ -3,9 +3,9 @@ import type { ToolMeta } from '../types';
 export default {
   name: 'QR Code Generator',
   path: 'qr/',
-  description:
-    'QR codes for links, text, Wi-Fi, contacts, email, phone and SMS. Exports SVG, PNG, PDF, EPS or text.',
+  description: 'Codes for links, Wi-Fi, contacts and more.',
   keywords: [
+    'text',
     'qr',
     'code',
     'barcode',

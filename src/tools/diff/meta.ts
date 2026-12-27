@@ -3,9 +3,9 @@ import type { ToolMeta } from '../types';
 export default {
   name: 'Diff Checker',
   path: 'diff/',
-  description:
-    'Compare two texts or files side by side, with changed words highlighted. Export a patch.',
+  description: 'Compare two texts or files, with changed words highlighted.',
   keywords: [
+    'unified',
     'diff',
     'compare',
     'comparison',

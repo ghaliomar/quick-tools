@@ -3,8 +3,7 @@ import type { ToolMeta } from '../types';
 export default {
   name: 'PDF Toolkit',
   path: 'pdf/',
-  description:
-    'Merge, split, reorder, rotate and delete pages, turn images into a PDF, or fill in a form and sign it. Files never leave the page.',
+  description: 'Merge, split, reorder, fill and sign PDFs.',
   keywords: [
     'pdf',
     'merge',

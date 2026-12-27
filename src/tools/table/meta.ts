@@ -3,9 +3,9 @@ import type { ToolMeta } from '../types';
 export default {
   name: 'Table Converter',
   path: 'table.html',
-  description:
-    'Paste cells from a spreadsheet, CSV, Markdown or LaTeX and get LaTeX, Markdown, HTML, CSV, TSV or JSON. Merged cells included.',
+  description: 'Turn spreadsheet cells, CSV, Markdown or LaTeX into any of the others.',
   keywords: [
+    'paste',
     'table',
     'tables',
     'csv',

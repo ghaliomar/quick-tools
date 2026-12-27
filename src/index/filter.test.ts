@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tool, ToolGroup } from '../tools/types';
+import { tools } from '../tools/registry';
 import { filterGroups, matchesQuery, matchSummary, queryWords } from './filter';
 
 function tool(id: string, name: string, extra: Partial<Tool> = {}): Tool {
@@ -94,5 +95,31 @@ describe('matchSummary', () => {
     expect(matchSummary('a', 0)).toBe('No tools match');
     expect(matchSummary('a', 1)).toBe('1 tool matches');
     expect(matchSummary('a', 3)).toBe('3 tools match');
+  });
+});
+
+describe('the registered tools', () => {
+  // Words that used to be in the descriptions and are now keywords, so the
+  // filter still finds the tool with them.
+  it.each([
+    ['rotate', 'pdf'],
+    ['images', 'pdf'],
+    ['json', 'table'],
+    ['paste', 'table'],
+    ['ean-8', 'barcode'],
+    ['upc-e', 'barcode'],
+    ['gs1', 'barcode'],
+    ['add-ons', 'barcode'],
+    ['code 39', 'barcode'],
+    ['label', 'barcode'],
+    ['sms', 'qr'],
+    ['text', 'qr'],
+    ['vcard', 'qr'],
+    ['unified', 'diff'],
+    ['patch', 'diff'],
+  ])('finds %s in %s', (query, id) => {
+    const found = tools.find((candidate) => candidate.id === id);
+    if (!found) throw new Error(`no tool ${id}`);
+    expect(matchesQuery(found, query)).toBe(true);
   });
 });

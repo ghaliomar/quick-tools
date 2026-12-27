@@ -3,9 +3,10 @@ import type { ToolMeta } from '../types';
 export default {
   name: 'Barcode Generator',
   path: 'barcode/',
-  description:
-    'Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E (with add-ons), Code 39 and ITF-14 at print-accurate sizes. SVG, PNG, PDF, EPS or label sheets.',
+  description: 'EAN, UPC, Code 128 and ITF-14 at print-accurate sizes.',
   keywords: [
+    'add-ons',
+    'ean-8',
     'barcode',
     'bar',
     'code',
