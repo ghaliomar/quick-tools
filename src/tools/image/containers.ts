@@ -14,9 +14,18 @@ export interface Cicp {
 
 export interface ImageInfo {
   format: InputFormat;
-  /** Size as stored, before orientation is applied. */
+  /**
+   * Size of the decoded image, before orientation is applied. For HEIC this is the clean
+   * aperture (`clap`) when there is one, since libheif crops to it; the AVIF decoder does not
+   * crop, so AVIF files keep their full size (`ispe`).
+   */
   width: number;
   height: number;
+  /**
+   * The most pixels decoding may hold, for the size limit and for scheduling: width times
+   * height, or for HEIF files the larger of the full and the cropped size.
+   */
+  pixels: number;
   /**
    * EXIF orientation (1 to 8) still to apply after decoding. HEIC is always 1: libheif applies
    * the file's rotation and mirroring while decoding.
@@ -50,6 +59,7 @@ function blank(format: InputFormat): ImageInfo {
     format,
     width: 0,
     height: 0,
+    pixels: 0,
     orientation: 1,
     displayOrientation: 1,
     icc: null,
@@ -537,6 +547,8 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
   const entries = dv.getUint32(pos);
   pos += 4;
   const transforms: ({ rotate: number } | { mirror: 0 | 1 })[] = [];
+  let ispe: { width: number; height: number } | null = null;
+  let clap: { width: number; height: number } | null = null;
   for (let e = 0; e < entries; e++) {
     const item = version < 1 ? dv.getUint16(pos) : dv.getUint32(pos);
     pos += version < 1 ? 2 : 4;
@@ -549,17 +561,13 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
       const prop = properties[index - 1];
       if (!prop) continue;
       if (prop.type === 'ispe') {
-        info.width ||= dv.getUint32(prop.data + 4);
-        info.height ||= dv.getUint32(prop.data + 8);
+        ispe = { width: dv.getUint32(prop.data + 4), height: dv.getUint32(prop.data + 8) };
       } else if (prop.type === 'clap' && prop.end - prop.data >= 16) {
         // Clean aperture: the image is cropped to width N/D by height N/D (HEVC files are
         // often coded with padding). It comes before rotation and mirroring.
         const w = dv.getUint32(prop.data) / (dv.getUint32(prop.data + 4) || 1);
         const h = dv.getUint32(prop.data + 8) / (dv.getUint32(prop.data + 12) || 1);
-        if (w >= 1 && h >= 1) {
-          info.width = Math.floor(w);
-          info.height = Math.floor(h);
-        }
+        if (w >= 1 && h >= 1) clap = { width: Math.floor(w), height: Math.floor(h) };
       } else if (prop.type === 'colr') {
         const kind = ascii(bytes, prop.data, 4);
         if (kind === 'prof' || kind === 'rICC') {
@@ -579,6 +587,11 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
       }
     }
   }
+  const full = ispe ?? clap ?? { width: 0, height: 0 };
+  const shown = format === 'heic' && clap ? clap : full;
+  info.width = shown.width;
+  info.height = shown.height;
+  info.pixels = Math.max(full.width * full.height, clap ? clap.width * clap.height : 0);
   // libheif applies rotation and mirroring for HEIC. The AVIF decoder does not. The EXIF
   // orientation of HEIF files is ignored, as HEIF readers do.
   info.displayOrientation = heifOrientation(transforms);
@@ -589,6 +602,12 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
 
 /** What a file carries, read from its structure. Throws for other formats and broken files. */
 export function inspect(bytes: Uint8Array): ImageInfo {
+  const info = inspectFormat(bytes);
+  info.pixels ||= info.width * info.height;
+  return info;
+}
+
+function inspectFormat(bytes: Uint8Array): ImageInfo {
   const format = sniffFormat(bytes);
   switch (format) {
     case 'jpeg':
@@ -618,29 +637,45 @@ export function orientedSize(info: Pick<ImageInfo, 'width' | 'height' | 'display
 /** The largest ICC profile read. Real profiles are a few kilobytes; lookup-table ones under 1 MB. */
 export const MAX_ICC_BYTES = 4 * 1024 * 1024;
 
+/** Input slice for `inflate`: deflate expands at most about 1032 times, so one step stays near 16 MB. */
+const INFLATE_SLICE = 16 * 1024;
+
 /**
  * Inflates zlib data, as PNG iCCP chunks hold the profile. Throws once the output passes
- * `limit` bytes, so a small chunk cannot expand to gigabytes.
+ * `limit` bytes. The input goes in 16 KB slices, so a small chunk built to expand to
+ * gigabytes stops after one short step instead of holding up the page.
  */
 export async function inflate(
   data: Uint8Array,
   limit = MAX_ICC_BYTES,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const reader = new Blob([data as Uint8Array<ArrayBuffer>])
-    .stream()
-    .pipeThrough(new DecompressionStream('deflate'))
-    .getReader();
+  const stream = new DecompressionStream('deflate');
+  const writer = stream.writable.getWriter();
+  const reader = stream.readable.getReader();
+  let stopped = false;
+  const feeding = (async () => {
+    for (let at = 0; at < data.length && !stopped; at += INFLATE_SLICE) {
+      await writer.write(data.slice(at, at + INFLATE_SLICE));
+    }
+    if (!stopped) await writer.close();
+  })();
+  // A refused write after `stopped` is expected; real errors surface through the reader.
+  feeding.catch(() => undefined);
   const parts: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > limit) {
-      await reader.cancel();
-      throw new Error('The color profile is too large.');
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > limit) throw new Error('The color profile is too large.');
+      parts.push(value);
     }
-    parts.push(value);
+  } catch (e) {
+    stopped = true;
+    await reader.cancel().catch(() => undefined);
+    await writer.abort().catch(() => undefined);
+    throw e;
   }
   return concat(parts);
 }

@@ -11,7 +11,7 @@ import {
 } from './containers';
 import { sniffFormat } from './formats';
 import { parseIcc } from './icc';
-import { readOrientation } from './tiff';
+import { orientationTiff, readOrientation } from './tiff';
 
 describe('sniffFormat', () => {
   it.each([
@@ -216,5 +216,74 @@ describe('iCCP inflation', () => {
     await expect(iccProfile(info)).rejects.toThrow(/too large/);
     await expect(inflate(deflateSync(new Uint8Array(MAX_ICC_BYTES + 1)))).rejects.toThrow();
     await expect(inflate(deflateSync(new Uint8Array(1000)))).resolves.toHaveLength(1000);
+  });
+});
+
+describe('crafted HEIF headers', () => {
+  const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const u16 = (n: number) => [(n >>> 8) & 255, n & 255];
+  const text = (s: string) => [...s].map((c) => c.charCodeAt(0));
+  const box = (type: string, ...body: number[][]) => {
+    const data = body.flat();
+    return [...u32(8 + data.length), ...text(type), ...data];
+  };
+  const full = (type: string, version: number, ...body: number[][]) =>
+    box(type, [version, 0, 0, 0], ...body);
+
+  /** A HEIF file with one image item (4000 by 25000 pixels, cropped to 16 by 16) and an Exif item in idat. */
+  function crafted(brand: 'avif' | 'heic'): Uint8Array {
+    const exif = [...u32(6), ...text('Exif\0\0'), ...orientationTiff(3)];
+    return new Uint8Array([
+      ...box('ftyp', text(brand), u32(0), text('mif1'), text(brand)),
+      ...full(
+        'meta',
+        0,
+        full('hdlr', 0, u32(0), text('pict'), u32(0), u32(0), u32(0), [0]),
+        full('pitm', 0, u16(1)),
+        full(
+          'iinf',
+          0,
+          u16(2),
+          full('infe', 2, u16(1), u16(0), text(brand === 'avif' ? 'av01' : 'hvc1'), [0]),
+          full('infe', 2, u16(2), u16(0), text('Exif'), [0]),
+        ),
+        // Version 1: offset and length in 4 bytes, no base offset; construction method 1 (idat).
+        full(
+          'iloc',
+          1,
+          [0x44, 0x00],
+          u16(1),
+          u16(2),
+          u16(1),
+          u16(0),
+          u16(1),
+          u32(0),
+          u32(exif.length),
+        ),
+        box('idat', exif),
+        box(
+          'iprp',
+          box(
+            'ipco',
+            full('ispe', 0, u32(4000), u32(25000)),
+            box('clap', u32(16), u32(1), u32(16), u32(1), u32(0), u32(1), u32(0), u32(1)),
+          ),
+          full('ipma', 0, u32(1), u16(1), [2, 1, 2]),
+        ),
+      ),
+    ]);
+  }
+
+  it('counts the full size for the pixel limit, and shows the crop only for HEIC', () => {
+    const avif = inspect(crafted('avif'));
+    expect(avif).toMatchObject({ format: 'avif', width: 4000, height: 25000, pixels: 100_000_000 });
+    const heic = inspect(crafted('heic'));
+    expect(heic).toMatchObject({ format: 'heic', width: 16, height: 16, pixels: 100_000_000 });
+  });
+
+  it('reads an Exif item stored in idat', () => {
+    const info = inspect(crafted('heic'));
+    expect(info.hasExif).toBe(true);
+    expect(info.exif && readOrientation(info.exif)).toBe(3);
   });
 });

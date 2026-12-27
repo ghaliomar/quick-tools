@@ -16,7 +16,7 @@ Source code of the versions used:
 - libheif-emscripten v1.23.7 (build workflow):
   https://github.com/catdad-experiments/libheif-emscripten/tree/v1.23.7
 - libheif-js v1.23.7 (npm package):
-  https://github.com/catdad-experiments/libheif-js/tree/v1.23.7
+  https://github.com/catdad-experiments/libheif-js/tree/1.23.7
 
 libheif and libde265 are licensed under the GNU Lesser General Public License
 version 3. The LGPL and the GNU General Public License version 3 it refers to

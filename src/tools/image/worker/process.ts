@@ -224,7 +224,7 @@ async function run(
   const { bytes, settings } = job;
   const info = inspect(bytes);
   state.info = info;
-  if (info.width * info.height > limits.pixels)
+  if (info.pixels > limits.pixels)
     throw new PlainError('The image is larger than 100 million pixels.');
   if (settings.stripOnly) return stripOnly(info, bytes);
 

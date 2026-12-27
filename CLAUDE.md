@@ -520,8 +520,11 @@ The page is `pages/image/index.html` with its code in `src/tools/image/`.
   decoding them, including HEIF `Exif` items (through `iloc`), clean aperture,
   and `irot` and `imir` (mode 0 flips top and bottom, mode 1 left and right).
   `displayOrientation` is how a file is shown; `orientation` is what is left
-  to apply after decoding (1 for HEIC, which libheif turns itself). PNG
-  `iCCP` profiles inflate to at most 4 MB. `icc.ts` parses profiles; `color.ts` converts matrix-and-curve
+  to apply after decoding (1 for HEIC, which libheif turns itself). HEIC
+  shows its `clap` size (libheif crops), AVIF its `ispe` size (the decoder
+  does not); `pixels`, the larger of the two, is what the size limit and the
+  worker pool count. PNG `iCCP` profiles inflate to at most 4 MB, fed in
+  16 KB slices so a bomb stops after one short step. `icc.ts` parses profiles; `color.ts` converts matrix-and-curve
   and gray profiles to sRGB (re-encoded files carry no profile). `strip.ts` is
   "Remove metadata only", `pixels.ts` orientation and cropping, `resize.ts`
   the output size, `names.ts` file names, `settings.ts` the saved settings

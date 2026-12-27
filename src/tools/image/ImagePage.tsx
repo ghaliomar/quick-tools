@@ -162,7 +162,7 @@ export function ImagePage({ initial }: { initial: Settings }) {
           icc: found.icc?.slice() ?? null,
           exif: found.exif?.slice() ?? null,
         };
-        const tooBig = info.width * info.height > limits.pixels;
+        const tooBig = info.pixels > limits.pixels;
         update(entry.id, {
           info,
           summary,
@@ -192,7 +192,7 @@ export function ImagePage({ initial }: { initial: Settings }) {
     for (const entry of entriesRef.current) {
       const { id, file, info, thumbFailed } = entry;
       if (!info || entry.status === 'reading') continue;
-      if (info.width * info.height > limits.pixels) continue;
+      if (info.pixels > limits.pixels) continue;
       revoke(entry);
       if (snapshot.stripOnly && !canStrip(info.format)) {
         changes.set(id, {
@@ -205,7 +205,7 @@ export function ImagePage({ initial }: { initial: Settings }) {
       }
       changes.set(id, { result: null, status: 'waiting', message: null });
       tasks.push({
-        pixels: info.width * info.height,
+        pixels: info.pixels,
         job: async () => ({
           bytes: await readBytes(file),
           settings: snapshot,
