@@ -183,18 +183,28 @@ and the recorded files in `tests/golden/<tool>/`:
 - Table: each output format as Copy puts it on the clipboard, for pasted text,
   spreadsheet and web page HTML, CSV, Markdown and LaTeX.
 - Diff: summary, side-by-side and unified rows, and the downloaded `.patch`.
-- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it: for
-  each page the text drawn (Form XObjects included), size, rotation and image
-  boxes, and for each form field its value and each widget's `/AS` and
-  appearance text. The input files are in `tests/golden/pdf/fixtures/`,
-  written by `tests/golden/pdf-fixtures.ts`.
+- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it.
+  For each page: the text drawn (Form XObjects included), size, rotation,
+  image boxes, and each Form XObject it draws (such as a flattened field) with
+  its box and the number of path-painting operators inside, so a flattened
+  check box shows whether it was checked. For each form field: its value, and
+  each widget's `/AS`, appearance text and path count. The input files are in
+  `tests/golden/pdf/fixtures/`, written by `tests/golden/pdf-fixtures.ts`.
+  `form-needappearances.pdf` has `/NeedAppearances true`, a text field with a
+  value but no appearance, and a check box with only a `/Yes` appearance, as
+  LaTeX hyperref writes them.
 
 While a legacy page exists, its spec runs with the other page tests and fails
 when the page's output no longer matches the files. `npm run test:golden` runs
 only these specs. `npm run golden` records the fixtures and the golden files
-again, deletes files that are no longer produced, and writes nothing if a test
-fails. Run it only when a change to a legacy page is meant to change its
-output.
+again. The specs stage what they record in
+`node_modules/.cache/quick-tools-golden/`, and the script copies it into
+`tests/golden/`, deleting files that are no longer produced, only when the
+whole run passed. A failing test in any spec leaves every tool's files as they
+were. Running the specs with `GOLDEN_UPDATE=1` outside the script only stages.
+Run `npm run golden` only when a change to a legacy page is meant to change
+its output. Once `public/pdf/index.html` is gone, `pdf-fixtures.ts` leaves the
+fixtures alone.
 
 Once a tool is ported and its page leaves `public/`, its spec is skipped and
 its golden files are frozen. The port compares against them in its own tests
