@@ -21,6 +21,40 @@ export const paragraphs = {
 
 export type FixtureLang = keyof typeof paragraphs;
 
+/**
+ * skewed.png (turned about 3 degrees) and skewed-photo.jpg (a photo of a page turned a few
+ * degrees, with uneven light) hold this paragraph. Tesseract's automatic layout loses most of
+ * their lines; the page then tries a single block. These two files are kept as they are and
+ * are not written by make-fixtures.ts.
+ */
+export const skewedParagraph =
+  'Public libraries have long served as quiet places for study and reading. In many ' +
+  'towns the library was the first public building with electric light, and people ' +
+  'came in the evening to read the newspapers. Today the shelves hold fewer printed ' +
+  'reference books, but the reading rooms are still full. Students bring laptops, ' +
+  "retired teachers meet for chess on Thursdays, and the children's corner hosts a " +
+  'story hour every Saturday morning at ten. The staff answer questions about tax ' +
+  'forms, job applications and family history. Funding comes mostly from the city ' +
+  'budget, with smaller grants from local businesses and a yearly book sale held in ' +
+  'the spring.';
+
+export const skewedImage = 'skewed.png';
+export const skewedPhoto = 'skewed-photo.jpg';
+
+/** mixed-lines.png: English and Arabic lines on one page. */
+export const mixedLines = [
+  'Meeting notes, 12 October',
+  'تمت مناقشة خطة العمل للأشهر الثلاثة القادمة.',
+  'The team agreed to finish the report before the end of the month.',
+  'سيتم إرسال التقرير النهائي إلى جميع الأعضاء يوم الخميس.',
+  'Budget: 4,500 euros for printing and travel.',
+] as const;
+export const mixedLinesImage = 'mixed-lines.png';
+
+/** watermark.pdf: scanned.pdf with a small text footer on each page, as scanning apps add. */
+export const watermarkPdf = 'watermark.pdf';
+export const watermarkText = 'Scanned with PhoneScan';
+
 /** Images: one 300 dpi PNG per language. */
 export const imageFile = (lang: FixtureLang) => `${lang}.png`;
 
@@ -37,9 +71,14 @@ export const imagePdf = 'ara-tesseract.pdf';
 /** Tesseract's text-only page for page `n` of scanned.pdf. */
 export const layerFile = (n: number) => `scanned-layer-${n}.pdf`;
 
-/** mixed.pdf: page 1 has real text (Helvetica), page 2 is the English scan. */
+/**
+ * mixed.pdf: page 1 has real text (Helvetica, more than MIN_EXISTING_TEXT characters), page 2
+ * is the English scan.
+ */
 export const mixedPdf = 'mixed.pdf';
-export const mixedText = 'This page already has a text layer.';
+export const mixedText =
+  'This page already has a text layer, written by the program that made the PDF, so it does ' +
+  'not need to be recognized again. Its text is taken from the PDF as it is.';
 
 /** The most each language's recognized text may differ from the paragraph. */
 export const maxErrorRate: Record<FixtureLang, number> = {

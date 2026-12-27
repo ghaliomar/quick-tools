@@ -9,6 +9,7 @@ describe('settings', () => {
   it('maps layouts to page segmentation modes', () => {
     expect(psmFor('auto')).toBe('3');
     expect(psmFor('column')).toBe('4');
+    expect(psmFor('block')).toBe('6');
     expect(psmFor('line')).toBe('7');
     expect(psmFor('sparse')).toBe('11');
   });

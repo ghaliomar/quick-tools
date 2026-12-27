@@ -317,14 +317,19 @@ uploaded.
   each. PDF pages are drawn at 300 dpi with pdf.js, and a page range such as
   `1-3, 5` picks pages. Files can be up to 50 MB, and a run takes up to 500 PDF
   pages. Images and pages larger than 10,000 px on a side, or 4096 × 4096 px in
-  area, are scaled down first. Encrypted PDFs are refused with the same message
-  as in the PDF Toolkit.
+  area, are scaled down first; a large image is decoded straight at that size.
+  Encrypted PDFs are refused.
 - **Languages.** English, French and Arabic, in any combination, such as
   Arabic and English for a mixed page. Each language loads from this site the
   first time it is used (English 3.0 MB, French 0.7 MB, Arabic 1.7 MB), and
   Tesseract keeps it in the browser's IndexedDB.
-- **Layout.** Automatic, single column, single line or sparse text (Tesseract
-  page segmentation modes 3, 4, 7 and 11).
+- **Layout.** Automatic, single column, single block, single line or sparse
+  text (Tesseract page segmentation modes 3, 4, 6, 7 and 11). On a page turned
+  a few degrees, the automatic layout can drop most lines and still report a
+  high confidence. So when it finds fewer than 150 words, the page is read
+  again as a single block, and the result that reads more text is kept. A
+  dense page that is skewed can still lose lines; *Single block* reads it
+  whole.
 - **Auto-rotate.** A page that reads poorly (mean confidence under 60%) is
   also tried on a small copy turned 90, 180 and 270 degrees. When one of those
   reads clearly better, the page is recognized again turned that way.
@@ -333,34 +338,41 @@ uploaded.
   or *Download .txt* as `<name>.txt` (`ocr.txt` for several images). Arabic
   stays in logical order, the order it is typed. In the text box each line
   sets its own direction (`dir="auto"`), so Arabic lines read right to left
-  and others left to right. The `.txt` file has no direction marks.
+  and others left to right. Copy and the `.txt` file have no direction marks
+  (Tesseract's marks around Arabic lines on mixed pages are removed). A page
+  with no text says so.
 - **Pages.** Each page as Tesseract read it, with a box around every word.
   Words under 60% confidence have a dashed outline.
 - **Searchable PDF.** For images, Tesseract's own PDF of each image (the image
   with invisible text over it), merged into `<name>-ocr.pdf`, or `ocr.pdf` for
   several images. For a PDF, Tesseract's text-only page for each recognized
   page is drawn over the original page with @cantoo/pdf-lib, and the original
-  page content stays as it was. *Skip pages that already have text* (found
-  with pdf.js) leaves those pages out of recognition and takes their text from
-  the PDF.
+  page content stays as it was. *Skip pages that already have text* leaves out
+  pages where pdf.js finds at least 100 characters of text, and takes their
+  text from the PDF; a short footer such as "Scanned with PhoneScan" does not
+  count.
 - **Arabic in the PDF.** Tesseract writes each right-to-left word in logical
   order with a mirrored text matrix, and pdf.js (Firefox) and PDFKit (macOS
   Preview) copy such words with their letters reversed. Before saving, the
   page rewrites those words in visual order with an ordinary matrix and draws
   each line from left to right, as most PDF writers do
-  ([`rtl.ts`](src/tools/ocr/rtl.ts)). On the test fixtures, PDFium (Chrome),
-  PDFKit and Poppler then extract the Arabic text in logical order; pdf.js
-  gives every word in logical order but can list the words of a line from left
-  to right. Acrobat Reader has not been checked.
+  ([`rtl.ts`](src/tools/ocr/rtl.ts)). Each word keeps Tesseract's space, so
+  words stay apart where their boxes touch. On the test fixtures, PDFium
+  (Chrome), PDFKit and Poppler then extract the Arabic text in logical order;
+  pdf.js gives every word in logical order but lists the words of each line
+  from left to right. Acrobat Reader has not been checked.
 - **Progress.** "Page 3 of 12", with *Cancel*, which stops the workers at
-  once. Pages finished before Cancel stay.
+  once. Pages finished before Cancel stay. The workers also end 30 seconds
+  after a run, which frees several hundred MB; the next run starts them again
+  from the browser's cache.
 - **Saved settings.** Languages, layout, auto-rotate and the skip setting are
   kept in `localStorage` under `quick-tools:ocr`. Files and text are not saved,
   and there is no share link.
 
 On the test fixtures (a 12 pt paragraph at 300 dpi) the character error rate
 is 0% for English, 0% for French and 1% for Arabic; the tests allow 1%, 1% and
-5%. A Letter page of dense 11 pt text takes about 3.3 s on an Apple M5 laptop
+5%. A page of mixed English and Arabic lines reads at 0%, and two pages turned
+2.5 to 3 degrees at under 1% (the tests allow 5% and 3%). A Letter page of dense 11 pt text takes about 3.3 s on an Apple M5 laptop
 once the files have loaded. Phones are several times slower.
 
 How it's built: [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0
@@ -368,7 +380,9 @@ and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 7.0.0
 (Tesseract compiled to WebAssembly, Apache 2.0) run in web workers, two for
 runs of several pages on machines with four or more cores. The worker script,
 the core and the language data all come from this site rather than from
-jsDelivr, which tesseract.js uses by default. The build copies the language
+jsDelivr, which tesseract.js uses by default. The build replaces those jsDelivr
+addresses with a scheme no browser loads, so a path left unset fails instead
+of reaching a CDN. The build copies the language
 files from the `@tesseract.js-data` packages (tessdata `4.0.0_best_int`,
 Apache 2.0) to `ocr/lang/`. Only the LSTM builds of the core ship, and the page
 picks the relaxed SIMD, SIMD or plain build by feature detection. The first

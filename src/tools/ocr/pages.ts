@@ -7,6 +7,11 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_PAGES = 500;
 /** PDF pages are drawn at this resolution for recognition. */
 export const PDF_DPI = 300;
+/**
+ * "Skip pages that already have text" skips a page only when its text has at least this many
+ * characters besides spaces, so a footer such as "Scanned with PhoneScan" does not count.
+ */
+export const MIN_EXISTING_TEXT = 100;
 /** Longest side of a page image, in pixels. Larger images and pages are scaled down. */
 export const MAX_SIDE = 10_000;
 /** Most pixels in a page image: the largest canvas Safari draws. */

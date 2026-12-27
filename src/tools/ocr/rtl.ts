@@ -7,10 +7,9 @@
 //
 // rewriteRtl() rewrites a content stream from Tesseract into that common form: each
 // right-to-left word in visual order with an ordinary text matrix, and the words of each line
-// drawn from left to right. PDFium, PDFKit and Poppler then copy the text in logical order,
-// and pdf.js gives every word in logical order (it may list the words of a line from left to
-// right when it splits the line at wide gaps). Every word gets its own Tm, so the Td moves
-// between words are dropped. The text stays invisible (render mode 3) in Tesseract's
+// drawn from left to right. PDFium, PDFKit and Poppler then copy the text in logical order;
+// pdf.js gives every word in logical order but lists the words of each line from left to
+// right. Every word gets its own Tm, so the Td moves between words are dropped. The text stays invisible (render mode 3) in Tesseract's
 // GlyphLessFont, whose glyphs are all half an em wide.
 
 type Matrix = [number, number, number, number, number, number];
@@ -53,6 +52,14 @@ function hexOf(points: readonly number[]): string {
     hex += text.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0');
   return `<${hex}>`;
 }
+
+/** LRM, RLM, ALM and the embedding, override and isolate controls. */
+const isBidiControl = (p: number) =>
+  p === 0x200e ||
+  p === 0x200f ||
+  p === 0x061c ||
+  (p >= 0x202a && p <= 0x202e) ||
+  (p >= 0x2066 && p <= 0x2069);
 
 const isNumber = (t: string) => /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t);
 const isOperand = (t: string) =>
@@ -183,17 +190,24 @@ export function rewriteRtl(content: string): string {
           break;
         }
         const points = strings.flatMap(codePoints);
-        // The space Tesseract adds after each word is left out: readers put spaces in from
-        // the gaps between words, and before the word it could overlap the word to its left.
-        const chars = points.at(-1) === 0x20 ? points.slice(0, -1) : points;
-        const width = chars.length * GLYPH_WIDTH * size * scale;
-        // Mirrored back, the word runs rightwards from what was its left end.
+        // Tesseract's space after the word stays, at the word's left end (where the next word
+        // in reading order is), so readers keep the words apart even when their boxes touch.
+        const space = points.at(-1) === 0x20;
+        const chars = space ? points.slice(0, -1) : points;
+        const width = (chars.length + (space ? 1 : 0)) * GLYPH_WIDTH * size * scale;
+        // Mirrored back, the word runs rightwards from what was its left end: the origin moves
+        // left by the width of the word and its space (a and b are the mirrored direction).
         add({
           font,
           size,
           scale,
           matrix: [-a, -b, c, d, e + width * a, f + width * b],
-          hex: hexOf(chars.reverse()),
+          // Direction marks Tesseract puts in some words (U+200E before a full stop) are left
+          // out; the width above still counts them, so the word keeps its place.
+          hex: hexOf([
+            ...(space ? [0x20] : []),
+            ...chars.filter((p) => !isBidiControl(p)).reverse(),
+          ]),
         });
         changed = true;
         break;

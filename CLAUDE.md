@@ -83,9 +83,14 @@ Playwright needs Chromium: `npx playwright install chromium`.
   to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
   Another, used only in the build, renders the index into its shell.
   `npmFiles` serves files from npm packages at fixed paths: the build copies
-  them into `dist/` and the dev server serves them from `node_modules/`. OCR
+  them into `dist/`, and the dev and preview servers serve them from
+  `node_modules/`, a `.gz` file as `application/gzip` with no
+  `Content-Encoding`, as GitHub Pages does. OCR
   uses it for its language data (`ocr/lang/<code>.traineddata.gz`, listed in
-  `src/tools/ocr/langs.ts`), which Tesseract fetches by name.
+  `src/tools/ocr/langs.ts`), which Tesseract fetches by name. `blockCdns`
+  replaces jsDelivr and unpkg addresses in the built JavaScript with a scheme
+  no browser loads (tesseract.js falls back to jsDelivr for unset paths);
+  `tests/ocr.spec.ts` fails if `dist/` names either.
 - `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
   pull requests and on `main`; upload and deploy to Pages on `main` only.
 
@@ -539,19 +544,28 @@ The page is `pages/ocr/index.html` with its code in `src/tools/ocr/`.
   file and sends Tesseract's stderr to `console.debug`.
 - `run.ts` draws page images (images through `createImageBitmap`, PDF pages
   at 300 dpi with pdf.js on the page's thread, since the pixels are needed)
-  and recognizes them with up to two workers. Auto-rotate tries a small copy
-  turned 90, 180 and 270 degrees when a page's mean confidence is under 60.
-  Cancel ends the workers. `run.ts`, pdf.js and the writer load through
+  and recognizes them with up to two workers. With the automatic layout, a
+  page with fewer than 150 words is read again as a single block (PSM 6), and
+  the result that reads more is kept, since a skewed page can lose lines.
+  Auto-rotate tries a small copy turned 90, 180 and 270 degrees when a page's
+  mean confidence is under 60. Cancel ends the workers, and they also end 30
+  seconds after a run. Large images are decoded at the size they are read at.
+  "Skip pages that already have text" needs `MIN_EXISTING_TEXT` (100)
+  characters on a page. `run.ts`, pdf.js and the writer load through
   `lazy()`.
 - `searchable.ts` writes the searchable PDF with `@cantoo/pdf-lib` in
   `searchable.worker.ts`: Tesseract's image PDFs merged, or Tesseract's
   text-only pages drawn over the original pages as forms. Before that,
   `rtl.ts` rewrites Tesseract's right-to-left words (logical order, mirrored
-  matrix) into visual order with an ordinary matrix, each line left to right,
-  so pdf.js, PDFKit, PDFium and Poppler extract Arabic in logical order.
+  matrix) into visual order with an ordinary matrix, each word with its space
+  at its left end, each line left to right. PDFKit, PDFium and Poppler then
+  extract Arabic in logical order; pdf.js gives each word in logical order
+  but lists the words of a line from left to right.
 - `tests/ocr/` holds the known-answer fixtures (300 dpi PNGs of a paragraph in
-  each language, a two-page scanned PDF with a CropBox and a /Rotate 90 page,
-  a PDF with a text page, and Tesseract's own PDFs for the unit tests).
+  each language, a page of English and Arabic lines, a two-page scanned PDF
+  with a CropBox and a /Rotate 90 page, the same with a text footer, a PDF
+  with a text page, and Tesseract's own PDFs for the unit tests). The two
+  skewed images are kept as they are; the script does not write them.
   `npm run fixtures:ocr` writes them again with Chromium and tesseract.js in
   Node. `tests/ocr.spec.ts` checks the character error rate per language,
   reads the searchable PDF back with pdf.js, and fails on requests to other

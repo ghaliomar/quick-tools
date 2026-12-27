@@ -102,24 +102,62 @@ function folderIndexes(): Plugin {
 
 // Files from npm packages served at fixed paths on the site, such as the OCR language data
 // (ocr/lang/eng.traineddata.gz), which Tesseract fetches by name. The build copies them into
-// dist/ and the dev server serves them from node_modules/.
+// dist/. The dev and preview servers serve them from node_modules/ as GitHub Pages serves a
+// .gz file: as is, as application/gzip, with no Content-Encoding (vite preview would
+// otherwise send it with Content-Encoding: gzip, and the browser would unpack it).
 function npmFiles(files: { from: string; to: string }[]): Plugin {
   const require = createRequire(import.meta.url);
   const found = files.map((f) => ({ path: require.resolve(f.from), to: f.to }));
+  const serve: Connect.NextHandleFunction = (req, res, next) => {
+    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const file = found.find((f) => path === base + f.to);
+    if (!file) return next();
+    res.setHeader(
+      'Content-Type',
+      file.to.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream',
+    );
+    res.setHeader('Content-Length', String(statSync(file.path).size));
+    createReadStream(file.path).pipe(res);
+  };
   return {
     name: 'quick-tools:npm-files',
     configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-        const file = found.find((f) => path === base + f.to);
-        if (!file) return next();
-        res.setHeader('Content-Type', 'application/octet-stream');
-        createReadStream(file.path).pipe(res);
-      });
+      server.middlewares.use(serve);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serve);
     },
     generateBundle() {
       for (const f of found)
         this.emitFile({ type: 'asset', fileName: f.to, source: readFileSync(f.path) });
+    },
+  };
+}
+
+// Some libraries fall back to a CDN when a path is not set, as tesseract.js does for its
+// worker, core and language data. The site sets every path, so the build replaces those CDN
+// addresses with a scheme no browser loads: a path left unset then fails at once instead of
+// reaching another host. tests/ocr.spec.ts checks that dist/ names no CDN.
+const cdnPattern = /https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\//g;
+const noCdn = (code: string) => code.replace(cdnPattern, 'blocked-cdn:/');
+const hasCdn = (code: string) => /https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\//.test(code);
+
+function blockCdns(): Plugin {
+  return {
+    name: 'quick-tools:block-cdns',
+    apply: 'build',
+    renderChunk(code) {
+      return hasCdn(code) ? noCdn(code) : null;
+    },
+    generateBundle(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type !== 'asset' || !/\.m?js$/.test(output.fileName)) continue;
+        const text =
+          typeof output.source === 'string'
+            ? output.source
+            : new TextDecoder().decode(output.source);
+        if (hasCdn(text)) output.source = noCdn(text);
+      }
     },
   };
 }
@@ -144,6 +182,7 @@ export default defineConfig({
     prerenderIndex(),
     folderIndexes(),
     npmFiles(languages.map((l) => ({ from: langSource(l.code), to: langPath(l.code) }))),
+    blockCdns(),
     ...(pages.length > 0 ? [] : [placeholderEntry()]),
   ],
   build: {

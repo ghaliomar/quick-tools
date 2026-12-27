@@ -17,7 +17,6 @@ export default {
     'screenshot',
     'photo',
     'image',
-    'to',
     'pdf',
     'searchable',
     'tesseract',

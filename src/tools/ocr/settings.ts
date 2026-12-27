@@ -9,6 +9,7 @@ export const STORAGE_KEY = storageKey('ocr');
 export const layouts = [
   { value: 'auto', label: 'Automatic', psm: '3' },
   { value: 'column', label: 'Single column', psm: '4' },
+  { value: 'block', label: 'Single block', psm: '6' },
   { value: 'line', label: 'Single line', psm: '7' },
   { value: 'sparse', label: 'Sparse text', psm: '11' },
 ] as const;

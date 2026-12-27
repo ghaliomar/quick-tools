@@ -20,17 +20,20 @@ import {
   pushGraphicsState,
 } from 'pdf-lib';
 import { setPngDpi } from '../../src/shared/export/png.ts';
-import { overlayMatrix, type Box, type Turn } from '../../src/tools/ocr/overlay.ts';
 import {
   fixture,
   fixtureDir,
   imageFile,
   imagePdf,
   layerFile,
+  mixedLines,
+  mixedLinesImage,
   mixedPdf,
   mixedText,
   paragraphs,
   scannedPdf,
+  watermarkPdf,
+  watermarkText,
   type FixtureLang,
 } from './fixtures.ts';
 
@@ -50,11 +53,18 @@ async function draw(page: Page, lang: FixtureLang, width: number, height?: numbe
   return setPngDpi(await page.locator('#p').screenshot({ type: 'png' }), DPI);
 }
 
-/** Draws a full-page image on `page` so that it is shown upright, filling the visible box. */
-function placeImage(page: PDFPage, name: PDFName, box: Box, turn: Turn) {
+/**
+ * Draws an image with the matrix [a b c d e f], which maps the image's unit square onto the
+ * page: (0, 0) is its lower left corner and (1, 1) its upper right.
+ */
+function placeImage(
+  page: PDFPage,
+  name: PDFName,
+  m: [number, number, number, number, number, number],
+) {
   page.pushOperators(
     pushGraphicsState(),
-    concatTransformationMatrix(...overlayMatrix({ width: 1, height: 1 }, box, turn)),
+    concatTransformationMatrix(...m),
     drawObject(name),
     popGraphicsState(),
   );
@@ -68,6 +78,20 @@ const images = new Map<FixtureLang, Uint8Array>();
 for (const lang of Object.keys(paragraphs) as FixtureLang[]) {
   images.set(lang, await draw(page, lang, px(6 * 72)));
   writeFileSync(fixture(imageFile(lang)), images.get(lang) as Uint8Array);
+}
+
+{
+  await page.setViewportSize({ width: px(7 * 72), height: 1000 });
+  await page.setContent(
+    `<!doctype html><html lang="en"><body style="margin:0;background:#fff">` +
+      `<div id="p" style="width:${px(7 * 72)}px;padding:${px(30)}px;font:${px(12)}px/1.6 'Times New Roman',serif">` +
+      mixedLines.map((l) => `<div dir="auto">${l}</div>`).join('') +
+      `</div></body></html>`,
+  );
+  writeFileSync(
+    fixture(mixedLinesImage),
+    setPngDpi(await page.locator('#p').screenshot({ type: 'png' }), DPI),
+  );
 }
 
 // A5 pages, 420 by 595 points.
@@ -115,13 +139,30 @@ const fixed = (doc: PDFDocument) => {
   const p1 = doc.addPage([a5.w, a5.h]);
   const crop = { x: 20, y: 25, width: a5.w - 40, height: a5.h - 50 };
   p1.setCropBox(crop.x, crop.y, crop.width, crop.height);
-  placeImage(p1, p1.node.newXObject('Scan', (await doc.embedPng(eng)).ref), crop, 0);
+  placeImage(
+    p1,
+    p1.node.newXObject('Scan', (await doc.embedPng(eng)).ref),
+    [380, 0, 0, 545, 20, 25],
+  );
   // Page 2: landscape in its own coordinates, shown upright with /Rotate 90.
   const p2 = doc.addPage([a5.h, a5.w]);
   p2.setRotation(degrees(90));
-  const box = { x: 0, y: 0, width: a5.h, height: a5.w };
-  placeImage(p2, p2.node.newXObject('Scan', (await doc.embedPng(ara)).ref), box, 90);
-  writeFileSync(fixture(scannedPdf), await doc.save({ useObjectStreams: false }));
+  // The image's bottom edge runs up the page's right side and its top edge along the left
+  // side, so with the page turned 90 degrees clockwise the image is upright.
+  placeImage(
+    p2,
+    p2.node.newXObject('Scan', (await doc.embedPng(ara)).ref),
+    [0, 420, -595, 0, 595, 0],
+  );
+  const bytes = await doc.save({ useObjectStreams: false });
+  writeFileSync(fixture(scannedPdf), bytes);
+
+  // The same pages with a small footer of real text.
+  const marked = await PDFDocument.load(bytes);
+  fixed(marked);
+  const font = await marked.embedFont(StandardFonts.Helvetica);
+  for (const p of marked.getPages()) p.drawText(watermarkText, { x: 30, y: 30, size: 6, font });
+  writeFileSync(fixture(watermarkPdf), await marked.save({ useObjectStreams: false }));
 }
 
 {
@@ -129,9 +170,19 @@ const fixed = (doc: PDFDocument) => {
   fixed(doc);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const p1 = doc.addPage([a5.w, a5.h]);
-  p1.drawText(mixedText, { x: 40, y: a5.h - 80, size: 14, font });
+  p1.drawText(mixedText, {
+    x: 40,
+    y: a5.h - 80,
+    size: 12,
+    font,
+    maxWidth: a5.w - 80,
+    lineHeight: 16,
+  });
   const p2 = doc.addPage([a5.w, a5.h]);
-  const box = { x: 20, y: 25, width: a5.w - 40, height: a5.h - 50 };
-  placeImage(p2, p2.node.newXObject('Scan', (await doc.embedPng(eng)).ref), box, 0);
+  placeImage(
+    p2,
+    p2.node.newXObject('Scan', (await doc.embedPng(eng)).ref),
+    [380, 0, 0, 545, 20, 25],
+  );
   writeFileSync(fixture(mixedPdf), await doc.save({ useObjectStreams: false }));
 }

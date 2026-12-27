@@ -13,19 +13,22 @@ describe('rewriteRtl', () => {
   });
 
   it('writes a mirrored word in visual order with an ordinary matrix', () => {
-    // Four letters, each 0.5 * 10 * 1 = 5 wide: the word spans 80 to 100.
+    // Four letters and the space, each 0.5 * 10 * 1 = 5 wide: the word spans 80 to 100, with
+    // its space from 75 to 80.
     const out = rewriteRtl(`BT 3 Tr -1 0 0 1 100 50 Tm /f-0-0 10 Tf 100 Tz [ ${learn} ] TJ ET`);
-    expect(out).toBe('BT 3 Tr /f-0-0 10 Tf 100 Tz 1 0 0 1 80 50 Tm [ <064506440639062A> ] TJ ET\n');
+    expect(out).toBe(
+      'BT 3 Tr /f-0-0 10 Tf 100 Tz 1 0 0 1 75 50 Tm [ <0020064506440639062A> ] TJ ET\n',
+    );
   });
 
   it('draws the words of a right-to-left line from left to right', () => {
-    // في follows تعلم 30 units to the left; at Tz 50 its two letters are 5 wide.
+    // في follows تعلم 30 units to the left; at Tz 50 its two letters and space are 7.5 wide.
     const out = rewriteRtl(
       `BT -1 0 0 1 100 50 Tm /f-0-0 10 Tf 100 Tz [ ${learn} ] TJ 30 0 Td 50 Tz [ ${inWord} ] TJ ET`,
     );
     expect(out).toBe(
-      'BT /f-0-0 10 Tf 50 Tz 1 0 0 1 65 50 Tm [ <064A0641> ] TJ ' +
-        '/f-0-0 10 Tf 100 Tz 1 0 0 1 80 50 Tm [ <064506440639062A> ] TJ ET\n',
+      'BT /f-0-0 10 Tf 50 Tz 1 0 0 1 62.5 50 Tm [ <0020064A0641> ] TJ ' +
+        '/f-0-0 10 Tf 100 Tz 1 0 0 1 75 50 Tm [ <0020064506440639062A> ] TJ ET\n',
     );
   });
 
@@ -36,7 +39,7 @@ describe('rewriteRtl', () => {
         '1 0 0 1 50 50 Tm [ <0050004400460020> ] TJ ' +
         `-1 0 0 1 45 50 Tm [ ${inWord} ] TJ ET`,
     );
-    expect(out.match(/\d+(\.\d+)? 50 Tm/g)).toEqual(['35 50 Tm', '50 50 Tm', '80 50 Tm']);
+    expect(out.match(/\d+(\.\d+)? 50 Tm/g)).toEqual(['30 50 Tm', '50 50 Tm', '75 50 Tm']);
   });
 
   it('starts a new line on a move off the baseline', () => {
@@ -44,14 +47,33 @@ describe('rewriteRtl', () => {
       `BT -1 0 0 1 100 50 Tm /f-0-0 10 Tf 100 Tz [ ${inWord} ] TJ 0 -20 Td [ ${learn} ] TJ ET`,
     );
     // Lines keep their order: the first line's word, then the second's.
-    expect(out.match(/\d+ \d+ Tm/g)).toEqual(['90 50 Tm', '80 30 Tm']);
+    expect(out.match(/\d+ \d+ Tm/g)).toEqual(['85 50 Tm', '75 30 Tm']);
   });
 
   it('turns rotated lines back too', () => {
     // A line on a page turned 90 degrees: mirrored, its letters run down from (100, 50);
-    // turned back, the word runs up from (100, 40).
+    // turned back, the word with its space runs up from (100, 35).
     const out = rewriteRtl(`BT 0 -1 -1 0 100 50 Tm /f-0-0 10 Tf 100 Tz [ ${inWord} ] TJ ET`);
-    expect(out).toContain('0 1 -1 0 100 40 Tm [ <064A0641> ] TJ');
+    expect(out).toContain('0 1 -1 0 100 35 Tm [ <0020064A0641> ] TJ');
+  });
+
+  it('keeps words apart when their boxes touch', () => {
+    // في is 2 letters wide (10 units) and دفتر starts right where it ends: there is no gap
+    // for a reader to find, so the space before each word must be kept.
+    const out = rewriteRtl(
+      `BT -1 0 0 1 100 50 Tm /f-0-0 10 Tf 100 Tz [ ${inWord} ] TJ 10 0 Td [ <062F0641062A06310020> ] TJ ET`,
+    );
+    const words = [...out.matchAll(/\[ <([0-9A-F]+)> \] TJ/g)].map((m) => m[1]);
+    // Drawn left to right: دفتر (reversed, after its space), then في.
+    expect(words).toEqual(['00200631062A0641062F', '0020064A0641']);
+  });
+
+  it('leaves out direction marks inside right-to-left words', () => {
+    // صغير. with Tesseract's LRM before the full stop: five glyphs wide, as before.
+    const out = rewriteRtl(
+      'BT -1 0 0 1 100 50 Tm /f-0-0 10 Tf 100 Tz [ <0635063A064A0631200E002E> ] TJ ET',
+    );
+    expect(out).toContain('1 0 0 1 70 50 Tm [ <002E0631064A063A0635> ] TJ');
   });
 
   it('leaves content it does not expect alone', () => {

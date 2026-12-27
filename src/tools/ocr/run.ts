@@ -1,6 +1,6 @@
 import { needsReload } from '../../shared/lazy';
 import type { PdfDoc } from '../../shared/pdfjs';
-import { OcrWorker, type LoadStatus, type PdfOutput, type Word } from './engine';
+import { OcrWorker, type LoadStatus, type PdfOutput, type Recognized, type Word } from './engine';
 import { langNames, languages, megabytes, type LangCode } from './langs';
 import type { Turn } from './overlay';
 import {
@@ -12,6 +12,7 @@ import {
   shrinkCanvas,
   turnCanvas,
 } from './render';
+import { MIN_EXISTING_TEXT } from './pages';
 import { psmFor, type OcrSettings } from './settings';
 import { tidyText } from './text';
 
@@ -66,6 +67,21 @@ const TURN_GAIN = 15;
 /** Longer side of the images that auto-rotate compares, and of the previews. */
 const TRY_SIDE = 1200;
 const PREVIEW_SIDE = 1600;
+/**
+ * With the automatic layout, a page with fewer words than this is read again as a single
+ * block: on a page turned a few degrees, the automatic layout can lose most lines and still
+ * report a high confidence.
+ */
+const FEW_WORDS = 150;
+/** The single block result is kept when it reads this much more text. */
+const BLOCK_GAIN = 1.1;
+/** Workers end this long after a run, so their memory (several hundred MB) is given back. */
+const IDLE_MS = 30_000;
+
+/** Characters in words read with at least 50% confidence: how much a result read. */
+function readAmount(r: Recognized): number {
+  return r.words.reduce((n, w) => n + (w.confidence >= 50 ? [...w.text].length : 0), 0);
+}
 
 function workerCount(pages: number): number {
   const cores = navigator.hardwareConcurrency || 1;
@@ -92,10 +108,18 @@ export class Runner {
   #nextId = 1;
   /** Hears every worker's progress messages during a run. */
   #onStatus: ((s: LoadStatus, id: number) => void) | null = null;
+  #idle: ReturnType<typeof setTimeout> | undefined;
 
   /** Starts the first worker ahead of a run, so its files load while settings are chosen. */
   prewarm(langs: readonly LangCode[]): void {
+    this.#stopLater();
     if (!this.#slots.length) this.#add(langs);
+  }
+
+  /** Ends the workers after IDLE_MS unless a run or prewarm comes first. */
+  #stopLater(): void {
+    clearTimeout(this.#idle);
+    this.#idle = setTimeout(() => this.stop(), IDLE_MS);
   }
 
   #add(langs: readonly LangCode[]): void {
@@ -111,6 +135,7 @@ export class Runner {
 
   /** Stops every worker. The next run starts new ones. */
   stop(): void {
+    clearTimeout(this.#idle);
     for (const slot of this.#slots)
       void slot.worker.then((w) => w.terminate()).catch(() => undefined);
     this.#slots = [];
@@ -124,6 +149,7 @@ export class Runner {
     events: RunEvents,
     signal: AbortSignal,
   ): Promise<void> {
+    clearTimeout(this.#idle);
     const cancelled = new Promise<never>((_, reject) => {
       if (signal.aborted) reject(new Cancelled());
       signal.addEventListener('abort', () => reject(new Cancelled()), { once: true });
@@ -191,17 +217,32 @@ export class Runner {
         pdf: PdfOutput,
       ): Promise<PageResult> => {
         inFlight.set(id, 0);
-        let result = await guard(worker.recognize(await canvasBlob(canvas, type), psm, dpi, pdf));
+        let usePsm = psm;
+        const read = async (image: HTMLCanvasElement) => {
+          const blob = await canvasBlob(image, type);
+          let r = await guard(worker.recognize(blob, usePsm, dpi, pdf));
+          if (settings.layout === 'auto' && usePsm === psm && r.words.length < FEW_WORDS) {
+            inFlight.set(id, 0);
+            const block = await guard(worker.recognize(blob, '6', dpi, pdf));
+            if (readAmount(block) > readAmount(r) * BLOCK_GAIN) {
+              r = block;
+              usePsm = '6';
+            }
+          }
+          return r;
+        };
+        let result = await read(canvas);
         let turn: Turn = 0;
         let seen = canvas;
         if (settings.autoRotate && result.confidence < WEAK) {
-          turn = await guard(bestTurn(worker, canvas, psm));
+          turn = await guard(bestTurn(worker, canvas, usePsm));
           if (turn) {
             seen = turnCanvas(canvas, turn);
             inFlight.set(id, 0);
-            result = await guard(worker.recognize(await canvasBlob(seen, type), psm, dpi, pdf));
+            result = await read(seen);
           }
         }
+        const text = tidyText(result.text);
         const small = shrinkCanvas(seen, PREVIEW_SIDE);
         const preview = {
           url: URL.createObjectURL(await canvasBlob(small, 'image/jpeg')),
@@ -211,13 +252,13 @@ export class Runner {
         return {
           label,
           index,
-          text: tidyText(result.text),
+          text,
           confidence: Math.round(result.confidence),
           words: result.words,
           preview,
           pdf: result.pdf,
           turn,
-          note: null,
+          note: text ? null : 'No text was found on this page.',
         };
       };
 
@@ -226,7 +267,7 @@ export class Runner {
           const label = `Page ${index + 1}`;
           if (settings.skipText) {
             const text = await guard(existingText(source.doc, index));
-            if (text)
+            if (text.replace(/\s+/g, '').length >= MIN_EXISTING_TEXT)
               return {
                 ...empty(label, index),
                 text: tidyText(text),
@@ -284,6 +325,7 @@ export class Runner {
       );
     } finally {
       this.#onStatus = null;
+      this.#stopLater();
     }
   }
 }

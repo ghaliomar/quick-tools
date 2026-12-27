@@ -68,15 +68,10 @@
   overflow-wrap: anywhere;
 }
 
-/* Each line is its own paragraph with dir="auto": Arabic lines read right to left, others left
-   to right. text-align: start follows each one's direction. */
-.ocr-text p {
-  margin: 0;
+/* Each line is its own block with dir="auto": Arabic lines read right to left, others left to
+   right. text-align: start follows each one's direction. */
+.ocr-line {
   text-align: start;
-}
-
-.ocr-text .ocr-blank {
-  height: 0.8em;
 }
 
 .ocr-text-page + .ocr-text-page {

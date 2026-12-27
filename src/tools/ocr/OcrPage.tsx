@@ -20,7 +20,7 @@ import {
 } from '../../ui';
 import { languages, megabytes, type LangCode } from './langs';
 import meta from './meta';
-import { MAX_FILE_BYTES, pickPages } from './pages';
+import { MAX_FILE_BYTES, MIN_EXISTING_TEXT, pickPages } from './pages';
 import type { PageResult, Runner, Source } from './run';
 import { layouts, STORAGE_KEY, type Layout, type OcrSettings } from './settings';
 import { assembleText, outputNames, pageMarker } from './text';
@@ -60,27 +60,33 @@ function summary(source: Source): string {
   return `${source.files.length} images: ${source.files.map((f) => f.name).join(', ')}`;
 }
 
-/** The text box: one paragraph per line, each with its own direction. */
+/**
+ * The text box: each line is its own block with dir="auto", so it takes its direction from
+ * its first letters. Blocks of lines (not paragraphs with margins) keep a selection copied by
+ * hand free of extra blank lines.
+ */
 function TextView({ pages, markers }: { pages: readonly PageResult[]; markers: boolean }) {
   return (
     <div class="ocr-text" role="region" aria-label="Recognized text" tabIndex={0}>
       {pages.map((page) => (
         <div class="ocr-text-page" key={page.label + page.index}>
           {markers && (
-            <p class="ocr-marker" dir="ltr">
+            <div class="ocr-marker" dir="ltr">
               {pageMarker(page.label)}
               <span class="ocr-marker-note">
                 {page.confidence === null ? ' not recognized' : ` ${percent(page.confidence)}`}
               </span>
-            </p>
+            </div>
           )}
           {page.text.split('\n').map((line, i) =>
             line ? (
-              <p dir="auto" key={i}>
+              <div class="ocr-line" dir="auto" key={i}>
                 {line}
-              </p>
+              </div>
             ) : (
-              <p class="ocr-blank" key={i} aria-hidden="true" />
+              <div class="ocr-blank" key={i}>
+                <br />
+              </div>
             ),
           )}
         </div>
@@ -190,7 +196,7 @@ export function OcrPage({ initial }: { initial: OcrSettings }) {
       setMessage(
         `${file.name}: ` +
           ((await needsPassword(bytes))
-            ? 'this PDF needs a password to open, and password-protected files cannot be edited here.'
+            ? 'this PDF needs a password to open, and password-protected files cannot be opened here.'
             : `this PDF looks damaged and could not be read (${e instanceof Error ? e.message : String(e)}).`),
       );
       return null;
@@ -446,7 +452,7 @@ export function OcrPage({ initial }: { initial: OcrSettings }) {
             checked={settings.skipText}
             disabled={running}
             onChange={(on) => set('skipText', on)}
-            hint="Their text is taken from the PDF instead."
+            hint={`Pages with at least ${MIN_EXISTING_TEXT} characters of text are taken from the PDF instead.`}
           />
         </>
       )}

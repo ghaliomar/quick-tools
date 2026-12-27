@@ -8,12 +8,19 @@ export interface PageText {
 }
 
 /**
- * Tesseract's text for one page, tidied: no spaces at line ends, at most one blank line in a
- * row, nothing before the first line or after the last. The order of the characters is left
- * as Tesseract gives it (logical order, also for Arabic), with no direction marks added.
+ * Bidirectional formatting characters: the marks (LRM, RLM, ALM), embeddings, overrides and
+ * isolates. Tesseract puts marks around Arabic lines on mixed pages.
+ */
+const BIDI_CONTROLS = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
+
+/**
+ * Tesseract's text for one page, tidied: no direction marks, no spaces at line ends, at most
+ * one blank line in a row, nothing before the first line or after the last. The characters
+ * stay in the order Tesseract gives them (logical order, also for Arabic).
  */
 export function tidyText(raw: string): string {
   return raw
+    .replace(BIDI_CONTROLS, '')
     .replace(/\r\n?/g, '\n')
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n')

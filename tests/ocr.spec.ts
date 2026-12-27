@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { PDFDocument } from 'pdf-lib';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describePdf } from './golden/pdf.ts';
 import {
@@ -8,11 +10,17 @@ import {
   fixture,
   imageFile,
   maxErrorRate,
+  mixedLines,
+  mixedLinesImage,
   mixedPdf,
   mixedText,
   normalize,
   paragraphs,
   scannedPdf,
+  skewedImage,
+  skewedParagraph,
+  skewedPhoto,
+  watermarkPdf,
   type FixtureLang,
 } from './ocr/fixtures.ts';
 
@@ -79,9 +87,7 @@ async function pageTexts(page: Page): Promise<string[]> {
     .locator('.ocr-text-page')
     .evaluateAll((pages) =>
       pages.map((p) =>
-        [...p.querySelectorAll('p:not(.ocr-marker):not(.ocr-blank)')]
-          .map((x) => x.textContent ?? '')
-          .join('\n'),
+        [...p.querySelectorAll('.ocr-line')].map((x) => x.textContent ?? '').join('\n'),
       ),
     );
 }
@@ -174,7 +180,7 @@ for (const [lang, name] of [
     expect(file).not.toMatch(bidiMarks);
     // Each line is its own paragraph: Arabic reads right to left, French left to right.
     const directions = await page
-      .locator('.ocr-text p[dir="auto"]')
+      .locator('.ocr-text .ocr-line')
       .evaluateAll((list) => list.map((p) => getComputedStyle(p).direction));
     expect(directions.length).toBeGreaterThan(0);
     expect(new Set(directions)).toEqual(new Set([lang === 'ara' ? 'rtl' : 'ltr']));
@@ -208,6 +214,10 @@ test('saves a searchable PDF of a scanned PDF that keeps the original pages', as
 
   // The pages, their images and their content stay as they were; each page draws one more
   // form, the text layer, which holds text but no paths.
+  // describePdf does not read the CropBox, so it is compared on its own.
+  const crops = async (bytes: Uint8Array) =>
+    (await PDFDocument.load(bytes)).getPages().map((p) => p.getCropBox());
+  expect(await crops(saved.bytes)).toEqual(await crops(original));
   const before = await describePdf(original);
   const after = await describePdf(saved.bytes);
   expect(after.pageCount).toBe(2);
@@ -270,7 +280,7 @@ test('takes the text of pages that have it and recognizes a page range', async (
   const saved = await download(page, () => page.locator('#ocr-save-pdf').click());
   const after = await describePdf(saved.bytes);
   expect(after.pages[0]?.forms).toHaveLength(0);
-  expect(after.pages[0]?.text).toEqual([mixedText]);
+  expect(normalize(after.pages[0]?.text.join(' ') ?? '')).toBe(mixedText);
   expect(after.pages[1]?.forms).toHaveLength(1);
 
   // A range of one page gives that page's text alone, without markers.
@@ -365,4 +375,109 @@ test('fits a 390 px screen', async ({ page }) => {
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }
   expect(problems).toEqual([]);
+});
+
+for (const [name, file] of [
+  ['skewed scan', skewedImage],
+  ['skewed photo', skewedPhoto],
+] as const) {
+  test(`reads every line of a ${name} with the automatic layout`, async ({ page }) => {
+    const { problems } = await open(page);
+    await page.locator('input[type=file]').setInputFiles(fixture(file));
+    await recognize(page);
+    const [text = ''] = await pageTexts(page);
+    const rate = errorRate(text, skewedParagraph);
+    console.log(`${name}: error rate ${(rate * 100).toFixed(2)}%`);
+    expect(rate).toBeLessThanOrEqual(0.03);
+    expect(problems).toEqual([]);
+  });
+}
+
+test('says when a page has no text', async ({ page }) => {
+  const { problems } = await open(page);
+  const blank = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 600;
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 800, 600);
+    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b as Blob)));
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'blank.png', mimeType: 'image/png', buffer: Buffer.from(blank) });
+  await recognize(page);
+  await expect(page.locator('.ocr-notes')).toHaveText('blank.png: No text was found on this page.');
+  expect(problems).toEqual([]);
+});
+
+test('reads a page of English and Arabic lines, each in its direction', async ({ page }) => {
+  const { problems } = await open(page);
+  await chooseLangs(page, ['English', 'Arabic']);
+  await page.locator('input[type=file]').setInputFiles(fixture(mixedLinesImage));
+  await recognize(page);
+  const [text = ''] = await pageTexts(page);
+  const rate = errorRate(text, mixedLines.join('\n'));
+  console.log(`Mixed English and Arabic: error rate ${(rate * 100).toFixed(2)}%`);
+  expect(rate).toBeLessThanOrEqual(0.05);
+  const lines = await page
+    .locator('.ocr-text .ocr-line')
+    .evaluateAll((list) =>
+      list.map((l) => ({ text: l.textContent ?? '', dir: getComputedStyle(l).direction })),
+    );
+  expect(lines).toHaveLength(mixedLines.length);
+  for (const line of lines)
+    expect(line.dir).toBe(/[\u0600-\u06ff]/.test(line.text) ? 'rtl' : 'ltr');
+  // Neither the text box nor the saved file has direction marks.
+  expect(text).not.toMatch(bidiMarks);
+  const saved = await download(page, () => page.locator('#ocr-download').click());
+  expect(new TextDecoder().decode(saved.bytes)).not.toMatch(bidiMarks);
+  expect(problems).toEqual([]);
+});
+
+test('does not skip a scanned page for a small text footer', async ({ page }) => {
+  const { problems } = await open(page);
+  await chooseLangs(page, ['English', 'Arabic']);
+  await page.locator('input[type=file]').setInputFiles(fixture(watermarkPdf));
+  await page.getByRole('checkbox', { name: 'Skip pages that already have text' }).check();
+  await recognize(page);
+  // Both pages are recognized. The footer is part of the page image, so it is read too (on
+  // page 2, turned with the page, as nonsense); those lines are left out of the comparison.
+  const [first = '', second = ''] = await pageTexts(page);
+  const eng = first
+    .split('\n')
+    .filter((l) => !l.includes('PhoneScan'))
+    .join('\n');
+  const ara = second
+    .split('\n')
+    .filter((l) => /[\u0600-\u06ff]/.test(l))
+    .join('\n');
+  expect(errorRate(eng, paragraphs.eng)).toBeLessThanOrEqual(maxErrorRate.eng);
+  expect(errorRate(ara, paragraphs.ara)).toBeLessThanOrEqual(maxErrorRate.ara);
+  await expect(page.locator('.ocr-notes')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('the language data is served as GitHub Pages serves it', async ({ request }) => {
+  // As is, as application/gzip: tesseract.js unpacks it itself.
+  const response = await request.get('ocr/lang/eng.traineddata.gz');
+  expect(response.headers()['content-type']).toBe('application/gzip');
+  expect(response.headers()['content-encoding']).toBeUndefined();
+  const body = await response.body();
+  expect([body[0], body[1]]).toEqual([0x1f, 0x8b]);
+});
+
+test('the build names no CDN', async () => {
+  // tesseract.js falls back to jsDelivr for paths that are not set; the build blocks those
+  // addresses (vite.config.ts), so a path left unset fails instead of reaching another host.
+  const files = (await readdir('dist', { recursive: true })).filter((f) =>
+    /\.(m?js|html|css|json)$/.test(f),
+  );
+  expect(files.length).toBeGreaterThan(10);
+  for (const file of files) {
+    const text = await readFile(join('dist', file), 'utf8');
+    expect(text, file).not.toMatch(/cdn\.jsdelivr\.net|unpkg\.com/);
+  }
 });

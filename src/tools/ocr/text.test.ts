@@ -7,6 +7,10 @@ describe('tidyText', () => {
     const arabic = 'مرحبا بالعالم\nHello';
     expect(tidyText(`${arabic}\n`)).toBe(arabic);
     expect(tidyText(arabic)).not.toMatch(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/);
+    // Tesseract's marks around an Arabic line on a mixed page.
+    expect(tidyText('Notes\n\u200fمرحبا بالعالم\u200f\n\u061cنص\u200e')).toBe(
+      'Notes\nمرحبا بالعالم\nنص',
+    );
   });
 });
 
