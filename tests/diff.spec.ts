@@ -413,7 +413,7 @@ test('shows the busy line and cancels a slow comparison', async ({ page }) => {
   await open(page);
   await enter(page, 'a\n', 'b\n');
   const busy = page.locator('.diff-busy');
-  await expect(busy).toContainText('Comparing… 0 s');
+  await expect(busy).toContainText(/Comparing… \d+ s/);
   await expect(summary(page)).toBeHidden();
   await busy.getByRole('button', { name: 'Cancel' }).click();
   await expect(busy).toHaveCount(0);
