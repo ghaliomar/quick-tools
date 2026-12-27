@@ -4,6 +4,8 @@ import {
   diagramSize,
   fileUnit,
   inlineUses,
+  MAX_INLINED,
+  TOO_MANY_PARTS,
   fitsPdf,
   lengthPx,
   pdfFontWeight,
@@ -191,5 +193,35 @@ describe('PDF text and references', () => {
     expect(groups[2]?.firstElementChild?.localName).toBe('circle');
     // Only the originals keep their ids.
     expect(root.querySelectorAll('[id="000"]')).toHaveLength(1);
+  });
+
+  it('drops uses that would copy a part inside itself', () => {
+    const k = 30;
+    const many = (id: string) => Array.from({ length: k }, () => `<use href="#${id}"/>`).join('');
+    const root = svg(
+      'width="10" height="10"',
+      `<defs><g id="a"><path d="M0 0"/>${many('b')}</g><g id="b"><path d="M1 1"/>${many('a')}</g></defs><use href="#a"/>`,
+    );
+    const started = performance.now();
+    inlineUses(root);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(root.querySelectorAll('use')).toHaveLength(0);
+    // The top-level copy of #a holds k copies of #b, whose uses of #a are dropped.
+    const top = [...root.children].find((node) => node.localName === 'g');
+    expect(top?.querySelectorAll('path')).toHaveLength(1 + k);
+  });
+
+  it('refuses drawings whose copies would grow too large', () => {
+    // Each level uses the one below ten times: 10^6 copies of the bottom part.
+    const levels = Array.from({ length: 6 }, (_, level) => {
+      const uses = Array.from({ length: 10 }, () => `<use href="#l${level + 1}"/>`).join('');
+      return `<g id="l${level}">${uses}</g>`;
+    }).join('');
+    const root = svg(
+      'width="10" height="10"',
+      `<defs>${levels}<g id="l6"><path d="M0 0"/></g></defs><use href="#l0"/>`,
+    );
+    expect(() => inlineUses(root)).toThrow(TOO_MANY_PARTS);
+    expect(MAX_INLINED).toBe(50_000);
   });
 });

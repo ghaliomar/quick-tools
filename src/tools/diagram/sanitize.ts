@@ -97,6 +97,7 @@ const PRESENTATION = new Set([
   'font-variant',
   'font-weight',
   'image-rendering',
+  'kerning',
   'letter-spacing',
   'lighting-color',
   'marker',

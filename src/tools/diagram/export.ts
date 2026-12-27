@@ -4,7 +4,14 @@
 // that unit. PNG is drawn at 1, 2 or 4 pixels per px and records 96, 192 or
 // 384 dpi, and PDF uses 1 px = 0.75 pt.
 
-import { fitsCanvas, svgFile, svgPng, viewBoxSize, type Size } from '../../shared/export/svg-image';
+import {
+  EXPORT_INK,
+  fitsCanvas,
+  svgFile,
+  svgPng,
+  viewBoxSize,
+  type Size,
+} from '../../shared/export/svg-image';
 
 export type { Size };
 
@@ -129,12 +136,33 @@ const XLINK_NS = 'http://www.w3.org/1999/xlink';
 /** Attributes of a `use` element that do not carry over to the group that replaces it. */
 const USE_ONLY = new Set(['x', 'y', 'width', 'height', 'href', 'xlink:href', 'id']);
 
+/** Most elements the copies made for `use` may add to a drawing for a PDF. */
+export const MAX_INLINED = 50_000;
+
+export const TOO_MANY_PARTS = 'Too many repeated parts for a PDF.';
+
+/** The ids of an element and its ancestors, up to and including `top`. */
+function idsUpTo(element: Element, top: Element): string[] {
+  const ids: string[] = [];
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const id = node.getAttribute('id');
+    if (id !== null) ids.push(id);
+    if (node === top) break;
+  }
+  return ids;
+}
+
 /**
  * Replaces each `use` with a copy of what it points to, in a group moved by
  * the use's x and y. svg2pdf draws a used element as a form XObject whose
  * /BBox is the content's bounding box, and for a single horizontal line (such
  * as WaveDrom's flat high and low levels) that box has no height, so the line
  * is clipped away.
+ *
+ * Uses inside a copy are replaced too. A use whose target is already being
+ * copied further up (a cycle, which browsers refuse to draw) or that points
+ * at nothing is removed. Throws when the copies would add more than
+ * `MAX_INLINED` elements.
  */
 export function inlineUses(root: Element): void {
   const byId = new Map<string, Element>();
@@ -142,39 +170,44 @@ export function inlineUses(root: Element): void {
     const id = element.getAttribute('id');
     if (id !== null && !byId.has(id)) byId.set(id, element);
   }
-  // A use can point at a group that holds other uses; each pass replaces one
-  // level. Uses that point at an ancestor of themselves, or at nothing, are
-  // removed.
-  for (let pass = 0; pass < 8; pass++) {
-    const uses = [...root.querySelectorAll('use')];
-    if (uses.length === 0) return;
-    for (const use of uses) {
-      const href = use.getAttribute('href') ?? use.getAttributeNS(XLINK_NS, 'href') ?? '';
-      const target = href.startsWith('#') ? byId.get(href.slice(1)) : undefined;
-      if (!target || target.contains(use)) {
-        use.remove();
-        continue;
-      }
-      const group = use.ownerDocument.createElementNS(SVG_NS, 'g');
-      for (const { name, value } of [...use.attributes]) {
-        if (!USE_ONLY.has(name)) group.setAttribute(name, value);
-      }
-      const x = Number(use.getAttribute('x') ?? 0) || 0;
-      const y = Number(use.getAttribute('y') ?? 0) || 0;
-      const transform = [use.getAttribute('transform'), x || y ? `translate(${x},${y})` : '']
-        .filter(Boolean)
-        .join(' ');
-      if (transform) group.setAttribute('transform', transform);
-      const clone = target.cloneNode(true) as Element;
-      // The copy must not repeat ids; references keep pointing at the original.
-      clone.removeAttribute('id');
-      for (const inner of clone.querySelectorAll('[id]')) inner.removeAttribute('id');
-      if (clone.localName === 'symbol') group.append(...clone.childNodes);
-      else group.append(clone);
-      use.replaceWith(group);
+  let added = 0;
+
+  const replace = (use: Element, chain: readonly string[]) => {
+    const href = use.getAttribute('href') ?? use.getAttributeNS(XLINK_NS, 'href') ?? '';
+    const id = href.startsWith('#') ? href.slice(1) : '';
+    const target = byId.get(id);
+    if (!target || chain.includes(id) || target.contains(use)) {
+      use.remove();
+      return;
     }
+    const group = use.ownerDocument.createElementNS(SVG_NS, 'g');
+    for (const { name, value } of [...use.attributes]) {
+      if (!USE_ONLY.has(name)) group.setAttribute(name, value);
+    }
+    const x = Number(use.getAttribute('x') ?? 0) || 0;
+    const y = Number(use.getAttribute('y') ?? 0) || 0;
+    const transform = [use.getAttribute('transform'), x || y ? `translate(${x},${y})` : '']
+      .filter(Boolean)
+      .join(' ');
+    if (transform) group.setAttribute('transform', transform);
+    const clone = target.cloneNode(true) as Element;
+    added += 1 + clone.getElementsByTagName('*').length;
+    if (added > MAX_INLINED) throw new Error(TOO_MANY_PARTS);
+    // Uses inside the copy, with the ids on the way to them added to the chain.
+    for (const inner of [...clone.querySelectorAll('use')]) {
+      replace(inner, [...chain, ...idsUpTo(inner, clone)]);
+    }
+    // The copy must not repeat ids; references keep pointing at the original.
+    clone.removeAttribute('id');
+    for (const inner of clone.querySelectorAll('[id]')) inner.removeAttribute('id');
+    if (clone.localName === 'symbol') group.append(...clone.childNodes);
+    else group.append(clone);
+    use.replaceWith(group);
+  };
+
+  for (const use of [...root.querySelectorAll('use')]) {
+    if (root.contains(use)) replace(use, idsUpTo(use, root));
   }
-  for (const use of root.querySelectorAll('use')) use.remove();
 }
 
 /**
@@ -276,13 +309,19 @@ const INLINED = [
  * class diagrams use selectors it misses, so hollow triangles came out solid
  * and class names lost their bold), while the browser has already worked out
  * every value. The drawing is put in the page out of sight for this; it has
- * been cleaned, and the page's CSP refuses anything it could load.
+ * been cleaned, and the page's CSP refuses anything it could load. It sits in
+ * a shadow root under a wrapper with every property reset and black ink, so
+ * the page's styles (dark mode's light text color, for currentColor) do not
+ * reach it and its own style sheets do not reach the page.
  */
 export function inlineComputedStyles(drawing: Element): void {
   const holder = document.createElement('div');
   holder.setAttribute('aria-hidden', 'true');
   holder.style.cssText = 'position:absolute;left:-100000px;top:0;overflow:hidden';
-  holder.append(drawing);
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = `all:initial;color:${EXPORT_INK};font:16px sans-serif`;
+  wrapper.append(drawing);
+  holder.attachShadow({ mode: 'open' }).append(wrapper);
   document.body.append(holder);
   try {
     const elements = [drawing, ...drawing.querySelectorAll('*')];

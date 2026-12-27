@@ -399,8 +399,8 @@ interface PdfCheck {
   pngHeight: number;
 }
 
-/** The strings a PDF draws in a bold font, read from its page content. */
-async function boldTexts(pdf: Buffer): Promise<string[]> {
+/** The first page's content stream, inflated, and its font resources by name. */
+async function pageContent(pdf: Buffer): Promise<{ content: string; fonts: Map<string, string> }> {
   const doc = await PDFDocument.load(pdf);
   const page = doc.getPage(0);
   const fonts = new Map<string, string>();
@@ -408,13 +408,19 @@ async function boldTexts(pdf: Buffer): Promise<string[]> {
   if (resources instanceof PDFDict) {
     for (const [key, value] of resources.entries()) {
       const font = doc.context.lookup(value);
-      if (font instanceof PDFDict)
+      if (font instanceof PDFDict) {
         fonts.set(key.decodeText(), String(font.get(PDFName.of('BaseFont'))));
+      }
     }
   }
   const stream = doc.context.lookup(page.node.Contents());
   if (!(stream instanceof PDFRawStream)) throw new Error('No content stream');
-  const content = inflateSync(stream.contents).toString('latin1');
+  return { content: inflateSync(stream.contents).toString('latin1'), fonts };
+}
+
+/** The strings a PDF draws in a bold font, read from its page content. */
+async function boldTexts(pdf: Buffer): Promise<string[]> {
+  const { content, fonts } = await pageContent(pdf);
   const bold: string[] = [];
   let font = '';
   for (const match of content.matchAll(/\/(\w+) [\d.]+ Tf|\(((?:\\.|[^\\)])*)\) Tj/g)) {
@@ -672,6 +678,46 @@ test('PDF files hold every label as text and draw what the PNG shows', async ({
     expect(result.inkPdf / result.inkPng, name).toBeGreaterThan(0.9);
     expect(result.inkPdf / result.inkPng, name).toBeLessThan(1.15);
     expect(result.differing, name).toBeLessThan(0.04);
+  }
+  expect(problems).toEqual([]);
+});
+
+test('PDF files are the same in light and dark mode, with currentColor in black', async ({
+  page,
+}) => {
+  const { problems } = await watch(page);
+  await page.goto('diagram/');
+  await drawn(page);
+  const sources = [
+    {
+      tab: 'Mermaid',
+      source:
+        'gantt\n  dateFormat YYYY-MM-DD\n  axisFormat %d %b\n  title Plan\n  section Build\n  Parser :a1, 2026-01-05, 5d\n  Writer :after a1, 4d\n',
+      text: 'Parser',
+    },
+    {
+      tab: 'WaveDrom',
+      source:
+        "{ signal: [{ name: ['tspan', { style: 'fill:currentColor' }, 'ink'], wave: '01.0' }] }",
+      text: 'ink',
+    },
+  ];
+  for (const { tab, source, text } of sources) {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.getByRole('tab', { name: tab }).click();
+    await editor(page).fill(source);
+    await expect.poll(() => previewMarkup(page)).toContain(text);
+    await drawn(page);
+    const light = await pageContent((await download(page, 'Download PDF')).bytes);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => previewMarkup(page)).not.toBe('');
+    await drawn(page);
+    const dark = await pageContent((await download(page, 'Download PDF')).bytes);
+    expect(dark.content, tab).toBe(light.content);
+    // currentColor is black, as in the SVG and PNG files: no ink from the page's
+    // text color (#1c2220 in light mode, a light grey in dark mode).
+    expect(light.content, tab).toMatch(/\b0\.? g\b|\b0\.? 0\.? 0\.? (rg|RG)\b|\b0\.? G\b/);
+    expect(light.content, tab).not.toMatch(/0\.11 0\.13 0\.13 (rg|RG)/);
   }
   expect(problems).toEqual([]);
 });
