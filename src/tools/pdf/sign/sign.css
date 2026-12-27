@@ -20,6 +20,7 @@
 }
 
 .sign-heading {
+  scroll-margin-top: calc(var(--sign-toolbar, 64px) + 8px);
   padding-top: 16px;
   border-top: 1px solid var(--rule);
   font-family: var(--font-sans);
@@ -260,8 +261,8 @@
   }
 }
 
-/* Short screens do not keep it stuck. */
-@media (max-height: 460px) {
+/* Phones and short screens do not keep it stuck: it would cover too much of the page. */
+@media (max-width: 600px), (max-height: 460px) {
   .sign-toolbar {
     position: static;
   }
@@ -331,7 +332,7 @@
   color-scheme: light;
   background: var(--paper);
   color: var(--paper-fg);
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--sign-toolbar, 64px) + 8px);
 }
 
 .sign-page-number {
@@ -369,7 +370,7 @@
   color: var(--paper-fg);
   font-family: Helvetica, Arial, sans-serif;
   font-size: var(--fs, 12px);
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--sign-toolbar, 64px) + 8px);
 }
 
 .sign-field:focus {
@@ -471,7 +472,7 @@ select.sign-field {
   outline: 1px dashed transparent;
   cursor: move;
   touch-action: none;
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--sign-toolbar, 64px) + 8px);
 }
 
 .sign-placed:hover,

@@ -297,8 +297,8 @@ export async function textAppearances(
         continue;
       }
       const img = await doc.embedPng(png);
-      // Marked as variable text, so readers that draw field values (as Preview does) replace
-      // the picture instead of drawing over it.
+      // Marked as variable text, like any field value. Some readers (macOS Preview) still draw
+      // their own text over the picture in a fillable save.
       const content = `${frame.ops}/Tx BMC\nq ${n4(bw)} 0 0 ${n4(bh)} 0 0 cm /Im0 Do Q\nEMC`;
       setNormal(o, w, appearanceStream(o, wi, content, { XObject: { Im0: img.ref } }));
       drawn++;

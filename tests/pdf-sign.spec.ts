@@ -559,9 +559,17 @@ test.describe('phones', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     const first = await page.locator('.sign-page[data-page="0"]').boundingBox();
     expect(first?.y ?? 9999).toBeLessThan(664);
-    // The toolbar link leads to the signature tools.
+    // The toolbar does not stick on phones, and its link leads to the signature tools, whose
+    // heading is then fully on screen.
+    expect(
+      await page.locator('.sign-toolbar').evaluate((el) => getComputedStyle(el).position),
+    ).toBe('static');
     await page.click('#sign-to-tools');
-    await expect(page.locator('#sign-signature-heading')).toBeFocused();
+    const heading = page.locator('#sign-signature-heading');
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    const box = await heading.boundingBox();
+    expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -612,4 +620,21 @@ test('names fields in the list, groups radio buttons, and keeps focus with the k
   // The toolbar's Download saves too.
   const [file] = await Promise.all([page.waitForEvent('download'), page.click('#sign-download')]);
   expect(file.suggestedFilename()).toBe('fields-filled.pdf');
+});
+
+test('scrolls a page picked in the toolbar to just below it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await openPdf(page, fixture('pages.pdf'), 5);
+  await page.selectOption('#sign-page-pick', '3');
+  const target = page.locator('.sign-page[data-page="3"]');
+  await expect
+    .poll(async () => {
+      const bar = await page.locator('.sign-toolbar').boundingBox();
+      const top = await target.boundingBox();
+      return (top?.y ?? 0) - ((bar?.y ?? 0) + (bar?.height ?? 0));
+    })
+    .toBeGreaterThanOrEqual(0);
+  // The page number above the page is visible too.
+  await expect(target.locator('.sign-page-number')).toBeInViewport();
 });

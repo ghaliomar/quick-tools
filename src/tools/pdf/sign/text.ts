@@ -101,6 +101,9 @@ export interface DefaultAppearance {
   color: string;
 }
 
+/** The largest /DA font size used as it is; larger sizes mean automatic. */
+export const MAX_FONT_SIZE = 1000;
+
 const DA_COLOR_OPERANDS: Record<string, number> = { g: 1, rg: 3, k: 4 };
 
 /**
@@ -115,7 +118,8 @@ export function parseDA(s: string | null | undefined): DefaultAppearance {
   if (m?.[1]) {
     da.font = m[1];
     const size = Number(m[2]);
-    da.size = Number.isFinite(size) && size > 0 ? size : 0;
+    // A size beyond MAX_FONT_SIZE would draw one huge clipped glyph: automatic instead.
+    da.size = Number.isFinite(size) && size > 0 && size <= MAX_FONT_SIZE ? size : 0;
   }
   const rest = s.replace(/\/\S+\s+\S+\s+Tf/, ' ');
   const tokens = rest.trim().split(/\s+/);

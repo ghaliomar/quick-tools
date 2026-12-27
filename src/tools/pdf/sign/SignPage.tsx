@@ -443,15 +443,23 @@ export function SignPage({ initial }: { initial: SignStyle }) {
     window.scrollTo(window.scrollX, r.top + window.scrollY + keep.frac * r.height - keep.top);
   }, [zoom]);
 
-  // The tools beside the pages stick below the toolbar, whose height changes as it wraps.
+  // The tools beside the pages stick below the toolbar, and pages, fields and headings scroll
+  // to just below it. Its height changes as it wraps; where it does not stick, it is 0.
   useEffect(() => {
     const tb = toolbar.current;
-    if (!tb || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() =>
-      tb.parentElement?.style.setProperty('--sign-toolbar', `${tb.offsetHeight}px`),
-    );
-    ro.observe(tb);
-    return () => ro.disconnect();
+    if (!tb) return;
+    const update = () => {
+      const sticky = getComputedStyle(tb).position === 'sticky';
+      tb.parentElement?.style.setProperty('--sign-toolbar', `${sticky ? tb.offsetHeight : 0}px`);
+    };
+    update();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    ro?.observe(tb);
+    window.addEventListener('resize', update);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', update);
+    };
   }, []);
 
   // The picker follows the page in view; the toolbar gets a hairline when it is stuck.

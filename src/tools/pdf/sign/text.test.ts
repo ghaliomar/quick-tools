@@ -61,6 +61,9 @@ describe('fonts and layout', () => {
     expect(parseDA('/Helv x Tf 1 0 rg')).toEqual({ font: 'Helv', size: 0, color: '0 g' });
     expect(parseDA('/Cour 9 Tf 0.2 0.4 g')).toEqual({ font: 'Cour', size: 9, color: '0.4 g' });
     expect(parseDA('/Helv -3 Tf a b c rg')).toEqual({ font: 'Helv', size: 0, color: '0 g' });
+    // Absurd sizes mean automatic.
+    expect(parseDA('/F 99999 Tf 0 g')).toEqual({ font: 'F', size: 0, color: '0 g' });
+    expect(parseDA('/F 1000 Tf 0 g').size).toBe(1000);
   });
   it('wrapLines breaks at spaces and cuts long words', () => {
     const measure = (s: string) => s.length;

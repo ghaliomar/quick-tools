@@ -226,7 +226,9 @@ Page-level PDF editing in the browser. Files are not uploaded.
     (embedded) for other Latin letters (Vietnamese and IPA included), Greek,
     Cyrillic and Devanagari. Text Noto Sans does not have either (Chinese,
     Arabic, Hebrew and so on) is saved as a picture of the text in the field,
-    and the page says which characters. Saved text is drawn without the
+    and the page says which characters. In a fillable save, macOS Preview may
+    draw its own text over that picture for such values (and for comb
+    fields); a flattened save is not affected. Saved text is drawn without the
     font's mark positioning, so a combining mark over or under a letter can
     sit slightly off; letters are precomposed first where Unicode has a
     single character for them. A fillable save with such text embeds the
@@ -248,8 +250,9 @@ Page-level PDF editing in the browser. Files are not uploaded.
     already carries a digital signature invalidates it (the page warns), and
     Adobe Reader extensions, which any change breaks, are removed with a note.
     Document, page and link actions (JavaScript, `/AA` triggers, Launch and
-    URI actions) are kept in the saved file but never run on the page;
-    flattening drops the actions of the fields and widgets it flattens.
+    URI actions) are kept in the saved file but never run on the page. A
+    plain save also keeps the `/A` and `/AA` actions of fields and widgets;
+    only flattening drops them, with the fields it flattens.
   - *Signatures.* Draw one with a mouse, pen or finger (smoothed, with undo),
     type a name in one of three handwriting fonts that come with the page
     (Dancing Script, Great Vibes, Caveat), or use an image (a paper-white
