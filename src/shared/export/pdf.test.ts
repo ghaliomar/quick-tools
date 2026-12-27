@@ -130,6 +130,14 @@ describe('pdfDocument', () => {
     expect(checkStructure(pdf)).toBe(9);
   });
 
+  it('refuses a page that uses /F1 without helvetica', () => {
+    const content = 'BT /F1 9 Tf (x) Tj ET\n';
+    expect(() => pdfDocument([{ width: 1, height: 1, content }], { producer: 'p' })).toThrow('/F1');
+    expect(() =>
+      pdfDocument([{ width: 1, height: 1, content }], { producer: 'p', helvetica: true }),
+    ).not.toThrow();
+  });
+
   it('writes a document without pages', () => {
     const pdf = pdfDocument([], { producer: 'p' });
     expect(pdf).toContain('/Kids [] /Count 0');
@@ -160,6 +168,23 @@ describe('drawingPdf', () => {
     checkStructure(pdf);
     const fixed = drawingPdf(drawing, { producer: 'p', scale: 10, pageWidth: 144, pageHeight: 72 });
     expect(fixed).toContain('/MediaBox [0 0 144 72]');
+  });
+
+  it('includes Helvetica when the drawing has text, unless told otherwise', () => {
+    const font = '/BaseFont /Helvetica';
+    const text = { s: 'x', x: 0, y: 1, size: 1, anchor: 'start' } as const;
+    expect(drawingPdf(drawing, { producer: 'p', scale: 1 })).not.toContain(font);
+    expect(drawingPdf({ ...drawing, texts: [] }, { producer: 'p', scale: 1 })).not.toContain(font);
+    expect(
+      drawingPdf({ ...drawing, texts: [text] }, { producer: 'p', scale: 1, measure: () => 1 }),
+    ).toContain(font);
+    expect(drawingPdf(drawing, { producer: 'p', scale: 1, helvetica: true })).toContain(font);
+    expect(() =>
+      drawingPdf(
+        { ...drawing, texts: [text] },
+        { producer: 'p', scale: 1, measure: () => 1, helvetica: false },
+      ),
+    ).toThrow('/F1');
   });
 
   it('becomes a blob with the PDF type', async () => {

@@ -4,10 +4,13 @@
 import { canvasTextMeasure, type Drawing, type MeasureText, psString } from './drawing.ts';
 import { num, rgbTriple } from './number.ts';
 
+// Measures text when no measure function is passed; made on first use.
+let defaultMeasure: MeasureText | null = null;
+
 /**
  * PDF drawing operators for a drawing in its own units with y up (the caller
  * scales and places it with `cm`). Text is placed with widths from `measure`,
- * which defaults to measuring with a canvas.
+ * which defaults to measuring with one shared canvas.
  */
 export function pdfDrawingOps(d: Drawing, measure?: MeasureText): string {
   let body = '';
@@ -19,7 +22,7 @@ export function pdfDrawingOps(d: Drawing, measure?: MeasureText): string {
   body += 'f\n';
   const texts = d.texts ?? [];
   if (texts.length) {
-    const width = measure ?? canvasTextMeasure();
+    const width = measure ?? (defaultMeasure ??= canvasTextMeasure());
     for (const t of texts) {
       const w = width(t.s, t.size);
       const tx = t.anchor === 'middle' ? t.x - w / 2 : t.anchor === 'end' ? t.x - w : t.x;
@@ -86,6 +89,9 @@ export interface PdfDocumentOptions {
 
 /** A PDF file as text. Every character is ASCII, so the string length is the byte length. */
 export function pdfDocument(pages: readonly PdfPage[], options: PdfDocumentOptions): string {
+  if (!options.helvetica && pages.some((p) => /\/F1\b/.test(p.content))) {
+    throw new Error('A page uses the font /F1, so the document needs helvetica: true');
+  }
   const info = '<< /Producer ' + psString(options.producer) + ' >>';
   const objs = ['<< /Type /Catalog /Pages 2 0 R >>', ''];
   let infoRef = 0;
@@ -149,14 +155,20 @@ export interface DrawingPdfOptions extends PdfDocumentOptions {
   measure?: MeasureText;
 }
 
-/** A one-page PDF with the drawing filling the page, as text. */
+/**
+ * A one-page PDF with the drawing filling the page, as text. Helvetica is
+ * included when the drawing has text, unless `helvetica` says otherwise.
+ */
 export function drawingPdf(d: Drawing, options: DrawingPdfOptions): string {
   const page: PdfPage = {
     width: options.pageWidth ?? d.width * options.scale,
     height: options.pageHeight ?? d.height * options.scale,
     content: pdfPlaced(d, { scale: options.scale, measure: options.measure }),
   };
-  return pdfDocument([page], options);
+  return pdfDocument([page], {
+    producer: options.producer,
+    helvetica: options.helvetica ?? !!d.texts?.length,
+  });
 }
 
 /** A PDF file's text as a blob. */

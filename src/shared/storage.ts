@@ -92,13 +92,27 @@ export function loadText(key: string, fallback: string, storage = defaultStorage
   }
 }
 
+export interface SaveTextOptions {
+  /**
+   * Remove the key when the text does not fit, so that a reload does not bring
+   * back an older version. Default false.
+   */
+  removeOnFailure?: boolean;
+}
+
 /** Stores plain text as is. Returns false when storage is unavailable or full. */
-export function saveText(key: string, text: string, storage = defaultStorage()): boolean {
+export function saveText(
+  key: string,
+  text: string,
+  options: SaveTextOptions = {},
+  storage = defaultStorage(),
+): boolean {
   if (!storage) return false;
   try {
     storage.setItem(key, text);
     return true;
   } catch {
+    if (options.removeOnFailure) removeState(key, storage);
     return false;
   }
 }

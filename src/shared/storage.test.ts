@@ -107,7 +107,7 @@ describe('saveState and loadState', () => {
     expect(saveState('k', 1, s)).toBe(false);
     expect(removeState('k', s)).toBe(false);
     expect(loadText('k', 'x', s)).toBe('x');
-    expect(saveText('k', 'x', s)).toBe(false);
+    expect(saveText('k', 'x', {}, s)).toBe(false);
     expect(saveFirstFitting('k', [1, 2], s)).toBe(-1);
   });
 
@@ -117,7 +117,7 @@ describe('saveState and loadState', () => {
     expect(saveState('k', 1, null)).toBe(false);
     expect(removeState('k', null)).toBe(false);
     expect(loadText('k', 'x', null)).toBe('x');
-    expect(saveText('k', 'x', null)).toBe(false);
+    expect(saveText('k', 'x', {}, null)).toBe(false);
   });
 
   it('returns false when storage is full', () => {
@@ -162,14 +162,27 @@ describe('saveFirstFitting', () => {
 describe('loadText and saveText', () => {
   it('store text as is, keeping an empty string', () => {
     const s = new MemoryStorage();
-    expect(saveText('k', '', s)).toBe(true);
+    expect(saveText('k', '', {}, s)).toBe(true);
     expect(loadText('k', 'fallback', s)).toBe('');
-    expect(saveText('k', 'line 1\nline 2', s)).toBe(true);
+    expect(saveText('k', 'line 1\nline 2', {}, s)).toBe(true);
     expect(loadText('k', 'fallback', s)).toBe('line 1\nline 2');
   });
 
   it('return the fallback when nothing is stored', () => {
     expect(loadText('k', 'fallback', new MemoryStorage())).toBe('fallback');
+  });
+
+  it('keep the older text when a write does not fit, unless asked to remove it', () => {
+    const s = new MemoryStorage(10);
+    s.data.set('k', 'old');
+    expect(saveText('k', 'x'.repeat(20), {}, s)).toBe(false);
+    expect(s.getItem('k')).toBe('old');
+    expect(saveText('k', 'x'.repeat(20), { removeOnFailure: true }, s)).toBe(false);
+    expect(s.getItem('k')).toBeNull();
+  });
+
+  it('do not throw when removing after a failed write is also blocked', () => {
+    expect(saveText('k', 'x', { removeOnFailure: true }, new BlockedStorage())).toBe(false);
   });
 });
 
