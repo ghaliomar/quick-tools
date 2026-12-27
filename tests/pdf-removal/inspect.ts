@@ -6,6 +6,7 @@ import {
   PDFDocument,
   PDFHexString,
   PDFName,
+  PDFNumber,
   PDFRawStream,
   PDFRef,
   PDFStream,
@@ -26,15 +27,72 @@ import {
 export const loadPdf = (bytes: Uint8Array) =>
   PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
 
+const N = (s: string) => PDFName.of(s);
 const latin1 = (bytes: Uint8Array) => Buffer.from(bytes).toString('latin1');
+
+/**
+ * Undoes a PNG predictor (/Predictor 10 to 15) or an 8-bit TIFF predictor (/Predictor 2), which
+ * pdf-lib does not decode. Other data comes back unchanged.
+ */
+function unpredict(data: Uint8Array, parms: PDFObject | undefined): Uint8Array {
+  if (parms instanceof PDFArray) parms = parms.asArray().findLast((p) => p instanceof PDFDict);
+  if (!(parms instanceof PDFDict)) return data;
+  const num = (key: string, fallback: number) => {
+    const v = parms.get(N(key));
+    return v instanceof PDFNumber ? v.asNumber() : fallback;
+  };
+  const predictor = num('Predictor', 1);
+  const colors = num('Colors', 1);
+  const bits = num('BitsPerComponent', 8);
+  const columns = num('Columns', 1);
+  const bpp = Math.max(1, Math.ceil((colors * bits) / 8));
+  const rowLength = Math.ceil((colors * bits * columns) / 8);
+  if (predictor === 2 && bits === 8) {
+    const out = data.slice();
+    for (let row = 0; row < out.length; row += rowLength)
+      for (let i = bpp; i < rowLength && row + i < out.length; i++)
+        out[row + i] = ((out[row + i] ?? 0) + (out[row + i - bpp] ?? 0)) & 0xff;
+    return out;
+  }
+  if (predictor < 10) return data;
+  const rows = Math.floor(data.length / (rowLength + 1));
+  const out = new Uint8Array(rows * rowLength);
+  for (let r = 0; r < rows; r++) {
+    const type = data[r * (rowLength + 1)];
+    for (let i = 0; i < rowLength; i++) {
+      const x = data[r * (rowLength + 1) + 1 + i] ?? 0;
+      const a = i >= bpp ? (out[r * rowLength + i - bpp] ?? 0) : 0;
+      const b = r > 0 ? (out[(r - 1) * rowLength + i] ?? 0) : 0;
+      const c = i >= bpp && r > 0 ? (out[(r - 1) * rowLength + i - bpp] ?? 0) : 0;
+      const p = a + b - c;
+      const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
+      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      const predicted = [0, a, b, (a + b) >> 1, paeth][type ?? 0] ?? 0;
+      out[r * rowLength + i] = (x + predicted) & 0xff;
+    }
+  }
+  return out;
+}
 
 function decodeStream(stream: PDFStream): Uint8Array {
   if (!(stream instanceof PDFRawStream)) return stream.getContents();
   try {
-    return decodePDFRawStream(stream).decode();
+    return unpredict(decodePDFRawStream(stream).decode(), stream.dict.lookup(N('DecodeParms')));
   } catch {
     return stream.contents;
   }
+}
+
+/** The strings and names a stream's data holds when read as content, decoded. */
+function streamTokens(data: Uint8Array): string {
+  const out: string[] = [];
+  const add = (t: Token) => {
+    if ('str' in t) out.push(latin1(t.str));
+    else if ('name' in t) out.push(t.name);
+    else if ('arr' in t) t.arr.forEach(add);
+  };
+  tokens(data).forEach(add);
+  return out.join('\n');
 }
 
 /**
@@ -84,7 +142,9 @@ function parsedTexts(doc: PDFDocument): { where: string; text: string }[] {
       obj.entries().forEach(([k, v]) => (visit(k, where), visit(v, where)));
     else if (obj instanceof PDFStream) {
       visit(obj.dict, where);
-      out.push({ where: `${where} stream`, text: latin1(decodeStream(obj)) });
+      const data = decodeStream(obj);
+      out.push({ where: `${where} stream`, text: latin1(data) });
+      out.push({ where: `${where} stream strings`, text: streamTokens(data) });
     }
   };
   for (const [ref, obj] of doc.context.enumerateIndirectObjects()) visit(obj, `object ${ref}`);
@@ -128,7 +188,6 @@ export async function findMarkers(bytes: Uint8Array, prefixes: string[]): Promis
 
 // ---------- objects that belong to a page ----------
 
-const N = (s: string) => PDFName.of(s);
 const TREE_TYPES = new Set(['Page', 'Pages', 'Catalog', 'Thread', 'StructTreeRoot', 'StructElem']);
 const ANNOT_SUBTYPES = new Set(
   (
@@ -217,13 +276,12 @@ export function pageObjects(doc: PDFDocument, pageIndex: number): Set<string> {
     for (const [k, v] of d.entries()) if (!skip.includes(k.decodeText())) stack.push({ v, res });
   };
   const useResources = (
-    data: Uint8Array,
+    names: Set<string>,
     value: PDFObject | undefined,
     res: PDFDict | undefined,
   ) => {
     if (!res) return;
     if (value instanceof PDFRef) owned.add(String(value));
-    const names = contentNames(data);
     for (const [k, sub] of res.entries()) {
       const group = ctx.lookup(sub);
       if (!RESOURCE_KINDS.has(k.decodeText()) || !(group instanceof PDFDict)) {
@@ -245,7 +303,7 @@ export function pageObjects(doc: PDFDocument, pageIndex: number): Set<string> {
       Buffer.from('\n'),
     ]),
   );
-  useResources(pageData, pageRes?.value, pageRes?.dict);
+  useResources(contentNames(pageData), pageRes?.value, pageRes?.dict);
   walkEntries(page.node, pageRes?.dict, ['Parent', 'Resources']);
   for (let item = stack.pop(); item; item = stack.pop()) {
     const { v, res } = item;
@@ -265,9 +323,27 @@ export function pageObjects(doc: PDFDocument, pageIndex: number): Set<string> {
       const isForm = nameOf(ctx.lookup(v.dict.get(N('Subtype')))) === 'Form';
       if (isForm || own) {
         const ownDict = ctx.lookup(own);
-        useResources(decodeStream(v), own, ownDict instanceof PDFDict ? ownDict : res);
+        useResources(
+          contentNames(decodeStream(v)),
+          own,
+          ownDict instanceof PDFDict ? ownDict : res,
+        );
         walkEntries(v.dict, res, ['Parent', 'Resources']);
       } else walkEntries(v.dict, res, ['Parent']);
+    } else if (v instanceof PDFDict && nameOf(ctx.lookup(v.get(N('Subtype')))) === 'Type3') {
+      // A Type 3 font draws its glyphs with its own resources, or else with those in use.
+      const own = v.get(N('Resources'));
+      const ownDict = ctx.lookup(own);
+      const procs = ctx.lookup(v.get(N('CharProcs')));
+      const names = new Set<string>();
+      if (procs instanceof PDFDict)
+        for (const proc of procs.values()) {
+          const glyph = ctx.lookup(proc);
+          if (glyph instanceof PDFStream)
+            contentNames(decodeStream(glyph)).forEach((n) => names.add(n));
+        }
+      useResources(names, own, ownDict instanceof PDFDict ? ownDict : res);
+      walkEntries(v, res, ['Parent', 'Resources']);
     } else if (v instanceof PDFDict) walkEntries(v, res, ['Parent']);
   }
   return owned;
@@ -470,7 +546,7 @@ function draw(
       const nameToken = operands[operands.length - 2];
       const key = nameToken && 'name' in nameToken ? nameToken.name : '';
       const f = resource('Font', key);
-      if (f instanceof PDFDict) font = nameOf(ctx.lookup(f.get(N('BaseFont')))) ?? '(unnamed font)';
+      if (f instanceof PDFDict) font = nameOf(ctx.lookup(f.get(N('BaseFont')))) ?? '(no /BaseFont)';
       else {
         font = undefined;
         out.missing.push(`font /${key}`);
@@ -550,6 +626,39 @@ export function pageWidgets(doc: PDFDocument, pageIndex: number): Widget[] {
       draw(ctx, decodeStream(normal), res instanceof PDFDict ? res : undefined, drawn, 0);
     }
     out.push({ name: parts.join('.'), value, state, appearanceText: drawn.text });
+  }
+  return out;
+}
+
+export interface Annotation {
+  subtype: string | undefined;
+  /** /NM and /Contents, where present. */
+  ids: string[];
+  /** For a file attachment, the embedded file's data as Latin-1 text. */
+  file: string | undefined;
+}
+
+/** The annotations listed in a page's /Annots. */
+export function pageAnnotations(doc: PDFDocument, pageIndex: number): Annotation[] {
+  const ctx = doc.context;
+  const annots = ctx.lookup(doc.getPage(pageIndex).node.get(N('Annots')));
+  const out: Annotation[] = [];
+  for (const item of annots instanceof PDFArray ? annots.asArray() : []) {
+    const a = ctx.lookup(item);
+    if (!(a instanceof PDFDict)) continue;
+    const ids: string[] = [];
+    for (const key of ['NM', 'Contents']) {
+      const v = ctx.lookup(a.get(N(key)));
+      if (v instanceof PDFString || v instanceof PDFHexString) ids.push(v.decodeText());
+    }
+    const fs = ctx.lookup(a.get(N('FS')));
+    const ef = fs instanceof PDFDict ? ctx.lookup(fs.get(N('EF'))) : undefined;
+    const data = ef instanceof PDFDict ? ctx.lookup(ef.get(N('F')) ?? ef.get(N('UF'))) : undefined;
+    out.push({
+      subtype: nameOf(ctx.lookup(a.get(N('Subtype')))),
+      ids,
+      file: data instanceof PDFStream ? latin1(decodeStream(data)) : undefined,
+    });
   }
   return out;
 }

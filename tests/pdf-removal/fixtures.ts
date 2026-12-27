@@ -23,6 +23,14 @@ export function markedPixels(text: string, width: number, height: number): Uint8
 
 export type FieldValue = { text: string } | { checked: string };
 
+/** An annotation a kept page must still list in /Annots. */
+export interface KeptAnnotation {
+  /** Its /NM or /Contents. */
+  id: string;
+  /** For a file attachment, the start of the embedded file's data. */
+  file?: string;
+}
+
 /** What a page must still show after other pages are removed. */
 export interface KeptPage {
   /** Text drawn by the page's content streams and the forms they draw, in any order. */
@@ -33,6 +41,11 @@ export interface KeptPage {
   images: string[];
   /** Form fields with a widget on the page, by full name. */
   fields: Record<string, FieldValue>;
+  /**
+   * Annotations other than form fields. Links to other pages of the document are not listed:
+   * they may be dropped.
+   */
+  annotations: KeptAnnotation[];
 }
 
 export interface Fixture {
@@ -42,7 +55,11 @@ export interface Fixture {
   pages: KeptPage[];
 }
 
-function taggedPage(n: number, extraText: string[] = []): KeptPage {
+function taggedPage(
+  n: number,
+  extraText: string[] = [],
+  extraAnnots: KeptAnnotation[] = [],
+): KeptPage {
   return {
     text: [marker(n, 'TEXT'), 'Shared font text', marker(n, 'FORM'), ...extraText],
     fonts: [marker(n, 'FONT'), 'Helvetica'],
@@ -54,10 +71,29 @@ function taggedPage(n: number, extraText: string[] = []): KeptPage {
         ? { 'group.shared': { text: 'QTSHARED-VALUE-A' } }
         : { shared34: { text: 'QTSHARED-VALUE-B' } }),
     },
+    annotations: [
+      { id: marker(n, 'URILINK') },
+      { id: marker(n, 'NOTE') },
+      { id: marker(n, 'POPUP') },
+      { id: marker(n, 'REPLY') },
+      { id: marker(n, 'ATTACHNOTE'), file: marker(n, 'ATTACHMENT') },
+      ...(n === 1 ? [{ id: marker(1, 'FREETEXT') }] : []),
+      ...extraAnnots,
+    ],
   };
 }
 
 const taggedPages = [1, 2, 3, 4].map((n) => taggedPage(n));
+
+/** A two page fixture whose pages draw their text, a form and an image. */
+const twoPages = (fonts: (n: number) => string[], images: boolean, extraText: string[] = []) =>
+  [1, 2].map((n) => ({
+    text: [marker(n, 'TEXT'), marker(n, 'FORM'), ...extraText],
+    fonts: fonts(n),
+    images: images ? [marker(n, 'PIXELS')] : [],
+    fields: {},
+    annotations: [],
+  }));
 
 export const fixtures = {
   tagged: { file: 'tagged.pdf', title: 'tagged', pages: taggedPages },
@@ -65,16 +101,36 @@ export const fixtures = {
   incremental: {
     file: 'tagged-incremental.pdf',
     title: 'incremental update',
-    pages: [taggedPage(1, [marker(1, 'UPDATE')]), ...taggedPages.slice(1)],
+    pages: [
+      taggedPage(1, [marker(1, 'UPDATE')]),
+      ...taggedPages.slice(1, 3),
+      taggedPage(4, [], [{ id: marker(4, 'UPDATENOTE') }]),
+    ],
   },
   inheritedForms: {
     file: 'inherited-forms.pdf',
     title: 'forms without resources',
+    pages: twoPages((n) => [marker(n, 'FONT')], true),
+  },
+  nestedForms: {
+    file: 'nested-forms.pdf',
+    title: 'nested forms without resources',
+    pages: twoPages((n) => [marker(n, 'FONT')], true),
+  },
+  type3: {
+    file: 'type3-resources.pdf',
+    title: 'Type 3 font with page resources',
+    pages: twoPages((n) => [marker(n, 'FONT'), '(no /BaseFont)'], true, ['a']),
+  },
+  namedDestinations: {
+    file: 'named-destinations.pdf',
+    title: 'named destinations in actions',
     pages: [1, 2].map((n) => ({
-      text: [marker(n, 'TEXT'), marker(n, 'FORM')],
+      text: [marker(n, 'TEXT')],
       fonts: [marker(n, 'FONT')],
       images: [],
       fields: {},
+      annotations: [{ id: marker(n, 'BUTTON') }],
     })),
   },
 } satisfies Record<string, Fixture>;

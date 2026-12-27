@@ -22,8 +22,8 @@ export type Removal =
   | { kind: 'split-each' }
   /** Split into PDFs of `size` pages each. */
   | { kind: 'split-every'; size: number }
-  /** Split by page ranges, such as "1, 3-4". */
-  | { kind: 'split-ranges'; ranges: string };
+  /** Split by page ranges, each [first, last], one PDF per range. */
+  | { kind: 'split-ranges'; ranges: [number, number][] };
 
 export interface FixtureFile {
   path: string;
@@ -96,7 +96,10 @@ export const legacyAdapter: RemovalAdapter = {
         return savedPdfs(page, () => page.click('#splitBtn'));
       case 'split-ranges':
         await page.selectOption('#splitMode', 'ranges');
-        await page.fill('#ranges', removal.ranges);
+        await page.fill(
+          '#ranges',
+          removal.ranges.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(', '),
+        );
         return savedPdfs(page, () => page.click('#splitBtn'));
     }
   },

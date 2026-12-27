@@ -5,20 +5,28 @@
 // text, a font, an image, a form XObject with a nested form, a link to a web page, a link to
 // another page, a link to a named destination, a note with a popup and a reply to a note on
 // another page, a file attachment, a text field, a check box, a thumbnail, page metadata,
-// PieceInfo and a page open action. Pages 1 and 2 share one resource dictionary, as do their
-// forms; pages 3 and 4 inherit theirs from their page tree node. One text field has widgets on
-// pages 1 and 2, another on pages 3 and 4, both with the value on the parent field. Page 1 has a
-// free text note whose /P points to page 2. Pages 3 and 4 are linked by an article thread. The
-// document has bookmarks, named destinations (name tree and the older /Dests dictionary), a
-// structure tree, page labels, an AcroForm, an open action and two objects nothing refers to.
+// PieceInfo and a page open action. Page 3's image is compressed with a PNG predictor. Pages 1
+// and 2 share one resource dictionary, as do their forms; pages 3 and 4 inherit theirs from
+// their page tree node. One text field has widgets on pages 1 and 2, another on pages 3 and 4,
+// both with the value on the parent field. Page 1 has a free text note whose /P points to page
+// 2. Pages 3 and 4 are linked by an article thread. The document has bookmarks, named
+// destinations (name tree and the older /Dests dictionary), a structure tree, page labels, an
+// AcroForm, an open action and two objects nothing refers to.
 //
 // tagged-objstm.pdf is the same document saved with object streams and a cross-reference
 // stream. tagged-incremental.pdf is tagged.pdf with an incremental update appended: page 1 gets
 // a second content stream, page 2's content stream is replaced (the old one stays in the file
 // body), and page 4 gets one more note.
 //
-// inherited-forms.pdf has two pages that share one resource dictionary. Each page draws a form
-// XObject that has no /Resources of its own, so the form uses the page's resources.
+// The two page fixtures each test one way for a kept page to reach the other page's objects:
+//  - inherited-forms.pdf: the pages share one resource dictionary and each draws a form that
+//    has no /Resources, so the form uses the page's.
+//  - nested-forms.pdf: the pages' forms share one resource dictionary and each draws a nested
+//    form without /Resources.
+//  - type3-resources.pdf: a Type 3 font used by both pages has the shared page resource
+//    dictionary as its /Resources.
+//  - named-destinations.pdf: a push button's action and the page close action go to a named
+//    destination on the other page.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -68,9 +76,39 @@ function ownFont(ctx: PDFContext, fontName: string): PDFRef {
   );
 }
 
+/**
+ * Rows of 8-bit grey pixels with a PNG predictor byte in front of each: None, Sub, Up, Average
+ * and Paeth in turn.
+ */
+function pngPredicted(pixels: Uint8Array, width: number): Uint8Array {
+  const rows = pixels.length / width;
+  const out = new Uint8Array(rows * (width + 1));
+  for (let r = 0; r < rows; r++) {
+    const type = r % 5;
+    out[r * (width + 1)] = type;
+    for (let i = 0; i < width; i++) {
+      const x = pixels[r * width + i] ?? 0;
+      const a = i > 0 ? (pixels[r * width + i - 1] ?? 0) : 0;
+      const b = r > 0 ? (pixels[(r - 1) * width + i] ?? 0) : 0;
+      const c = i > 0 && r > 0 ? (pixels[(r - 1) * width + i - 1] ?? 0) : 0;
+      const p = a + b - c;
+      const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
+      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      const predicted = [0, a, b, (a + b) >> 1, paeth][type] ?? 0;
+      out[r * (width + 1) + 1 + i] = (x - predicted) & 0xff;
+    }
+  }
+  return out;
+}
+
 /** A 64 x 8 grey image whose pixel bytes spell `pixels`. */
-function image(ctx: PDFContext, pixels: string, tag: string, compress: boolean): PDFRef {
-  const dict = {
+function image(
+  ctx: PDFContext,
+  pixels: string,
+  tag: string,
+  encoding: 'raw' | 'flate' | 'png-predictor',
+): PDFRef {
+  const dict: Dict = {
     Type: 'XObject',
     Subtype: 'Image',
     Width: 64,
@@ -80,7 +118,10 @@ function image(ctx: PDFContext, pixels: string, tag: string, compress: boolean):
     QTTag: S(tag),
   };
   const data = markedPixels(pixels, 64, 8);
-  return ctx.register(compress ? ctx.flateStream(data, dict) : ctx.stream(data, dict));
+  if (encoding === 'raw') return ctx.register(ctx.stream(data, dict));
+  if (encoding === 'flate') return ctx.register(ctx.flateStream(data, dict));
+  dict.DecodeParms = { Predictor: 15, Colors: 1, BitsPerComponent: 8, Columns: 64 };
+  return ctx.register(ctx.flateStream(pngPredicted(data, 64), dict));
 }
 
 function form(ctx: PDFContext, content: string, resources: PDFObject | undefined): PDFRef {
@@ -123,9 +164,14 @@ async function tagged(): Promise<PDFDocument> {
   const img = {} as Record<PageNum, PDFRef>;
   for (const n of nums) {
     font[n] = ownFont(ctx, marker(n, 'FONT'));
-    img[n] = image(ctx, marker(n, 'PIXELS'), marker(n, 'IMAGE'), n !== 4);
+    img[n] = image(
+      ctx,
+      marker(n, 'PIXELS'),
+      marker(n, 'IMAGE'),
+      n === 4 ? 'raw' : n === 3 ? 'png-predictor' : 'flate',
+    );
   }
-  const shImg = image(ctx, 'QTSHARED-PIXELS', 'QTSHARED-IMAGE', true);
+  const shImg = image(ctx, 'QTSHARED-PIXELS', 'QTSHARED-IMAGE', 'flate');
 
   // Forms: each draws its page's text and a nested form. Pages 1 and 2 share one resource
   // dictionary for their forms; pages 3 and 4 have their own.
@@ -185,6 +231,7 @@ async function tagged(): Promise<PDFDocument> {
         P: pageRef[n],
         F: 4,
         NM: S(marker(n, 'WIDGET')),
+        MK: { CA: S(marker(n, 'CAPTION')) },
         AP: { N: appearance(n <= 2 ? 'QTSHARED-VALUE-A' : 'QTSHARED-VALUE-B', marker(n, 'AP')) },
       }),
     );
@@ -226,6 +273,7 @@ async function tagged(): Promise<PDFDocument> {
         Rect: rect(400, 600, 150, 80),
         Parent: note[n],
         Open: false,
+        Contents: S(marker(n, 'POPUP')),
         NM: S(marker(n, 'POPUP')),
       }),
     );
@@ -260,6 +308,7 @@ async function tagged(): Promise<PDFDocument> {
         Rect: rect(72, 150),
         Border: [0, 0, 0],
         A: { S: 'URI', URI: S(`https://example.com/${marker(n, 'URI')}`) },
+        NM: S(marker(n, 'URILINK')),
         P: p,
         ...(n === 2 ? { StructParent: 4 } : {}),
       }),
@@ -665,58 +714,200 @@ async function withUpdate(base: Uint8Array): Promise<Uint8Array> {
   return Buffer.concat(chunks);
 }
 
-/** Two pages sharing resources, each drawing a form that has no resources of its own. */
-async function inheritedForms(): Promise<PDFDocument> {
+/** A new document with these pages, each given as its page dictionary without /Parent. */
+async function twoPageDoc(
+  pages: (ctx: PDFContext, refs: PDFRef[]) => Dict[],
+  catalog?: (doc: PDFDocument, refs: PDFRef[]) => void,
+): Promise<PDFDocument> {
   const doc = await PDFDocument.create({ updateMetadata: false });
   doc.setProducer('quick-tools fixture script');
   const ctx = doc.context;
   const pagesRef = doc.catalog.get(name('Pages')) as PDFRef;
-  const font = [1, 2].map((n) => ownFont(ctx, marker(n, 'FONT')));
-  const fx = [1, 2].map((n) =>
-    form(
-      ctx,
-      `% ${marker(n, 'FORMCOMMENT')}\nBT /F${n} 12 Tf 0 20 Td (${marker(n, 'FORM')}) Tj ET\n`,
-      undefined,
-    ),
-  );
-  const res = ctx.register(
-    ctx.obj({ Font: { F1: font[0], F2: font[1] }, XObject: { Fx1: fx[0], Fx2: fx[1] } }),
-  );
-  const kids = [1, 2].map((n) =>
-    ctx.register(
-      ctx.obj({
-        Type: 'Page',
-        Parent: pagesRef,
-        MediaBox: [0, 0, 612, 792],
-        Resources: res,
-        QTTag: S(marker(n, 'PAGE')),
-        Contents: ctx.register(
-          ctx.flateStream(
-            `BT /F${n} 18 Tf 72 720 Td (${marker(n, 'TEXT')}) Tj ET\nq 1 0 0 1 72 500 cm /Fx${n} Do Q\n`,
-          ),
-        ),
-      }),
+  const refs = [ctx.nextRef(), ctx.nextRef()];
+  pages(ctx, refs).forEach((dict, i) =>
+    ctx.assign(
+      refs[i] as PDFRef,
+      ctx.obj({ Type: 'Page', Parent: pagesRef, MediaBox: [0, 0, 612, 792], ...dict }),
     ),
   );
   const root = ctx.lookup(pagesRef, PDFDict);
-  root.set(name('Kids'), ctx.obj(kids));
-  root.set(name('Count'), ctx.obj(2));
+  root.set(name('Kids'), ctx.obj(refs));
+  root.set(name('Count'), ctx.obj(refs.length));
+  catalog?.(doc, refs);
   return doc;
 }
 
+const pageText = (n: number) => `BT /F${n} 18 Tf 72 720 Td (${marker(n, 'TEXT')}) Tj ET`;
+/** Content that shows a page's form text and draws its image, for a form. */
+const formDrawing = (n: number) =>
+  `% ${marker(n, 'FORMCOMMENT')}\nBT /F${n} 12 Tf 0 20 Td (${marker(n, 'FORM')}) Tj ET\n` +
+  `q 128 0 0 16 0 30 cm /Im${n} Do Q\n`;
+const pageContent = (ctx: PDFContext, n: number, draw: string) =>
+  ctx.register(ctx.flateStream(`${pageText(n)}\n${draw}\n`));
+
+/**
+ * Variant A: the pages share one resource dictionary and each draws a form that has no
+ * resources of its own, so the form uses the page's.
+ */
+const inheritedForms = () =>
+  twoPageDoc((ctx) => {
+    const font = [1, 2].map((n) => ownFont(ctx, marker(n, 'FONT')));
+    const img = [1, 2].map((n) => image(ctx, marker(n, 'PIXELS'), marker(n, 'IMAGE'), 'flate'));
+    const fx = [1, 2].map((n) => form(ctx, formDrawing(n), undefined));
+    const res = ctx.register(
+      ctx.obj({
+        Font: { F1: font[0], F2: font[1] },
+        XObject: { Fx1: fx[0], Fx2: fx[1], Im1: img[0], Im2: img[1] },
+      }),
+    );
+    return [1, 2].map((n) => ({
+      Resources: res,
+      QTTag: S(marker(n, 'PAGE')),
+      Contents: pageContent(ctx, n, `q 1 0 0 1 72 500 cm /Fx${n} Do Q`),
+    }));
+  });
+
+/**
+ * Variant B: each page has its own resources and draws a form; the two forms share one resource
+ * dictionary, and each draws a nested form that has no resources of its own.
+ */
+const nestedForms = () =>
+  twoPageDoc((ctx) => {
+    const font = [1, 2].map((n) => ownFont(ctx, marker(n, 'FONT')));
+    const img = [1, 2].map((n) => image(ctx, marker(n, 'PIXELS'), marker(n, 'IMAGE'), 'flate'));
+    const inner = [1, 2].map((n) => form(ctx, formDrawing(n), undefined));
+    const formRes = ctx.register(
+      ctx.obj({
+        Font: { F1: font[0], F2: font[1] },
+        XObject: { In1: inner[0], In2: inner[1], Im1: img[0], Im2: img[1] },
+      }),
+    );
+    return [1, 2].map((n) => ({
+      Resources: ctx.obj({
+        Font: { [`F${n}`]: font[n - 1] as PDFRef },
+        XObject: { X: form(ctx, `% ${marker(n, 'OUTER')}\n/In${n} Do\n`, formRes) },
+      }),
+      QTTag: S(marker(n, 'PAGE')),
+      Contents: pageContent(ctx, n, 'q 1 0 0 1 72 500 cm /X Do Q'),
+    }));
+  });
+
+/**
+ * Variant C: the pages share one resource dictionary, and a Type 3 font that both pages use has
+ * that same dictionary as its /Resources.
+ */
+const type3Resources = () =>
+  twoPageDoc((ctx) => {
+    const shared = ctx.nextRef();
+    const t3 = ctx.register(
+      ctx.obj({
+        Type: 'Font',
+        Subtype: 'Type3',
+        FontBBox: [0, 0, 1000, 1000],
+        FontMatrix: [0.001, 0, 0, 0.001, 0, 0],
+        FirstChar: 97,
+        LastChar: 97,
+        Widths: [500],
+        Encoding: { Type: 'Encoding', Differences: [97, 'a'] },
+        CharProcs: { a: ctx.register(ctx.flateStream('500 0 d0\n0 0 m 400 700 l S\n')) },
+        Resources: shared,
+      }),
+    );
+    const font = [1, 2].map((n) => ownFont(ctx, marker(n, 'FONT')));
+    const img = [1, 2].map((n) => image(ctx, marker(n, 'PIXELS'), marker(n, 'IMAGE'), 'flate'));
+    const fx = [1, 2].map((n) =>
+      form(
+        ctx,
+        `BT /F${n} 12 Tf 0 20 Td (${marker(n, 'FORM')}) Tj ET\n`,
+        ctx.obj({ Font: { [`F${n}`]: font[n - 1] as PDFRef } }),
+      ),
+    );
+    ctx.assign(
+      shared,
+      ctx.obj({
+        Font: { T3: t3, F1: font[0], F2: font[1] },
+        XObject: { Im1: img[0], Im2: img[1], Fx1: fx[0], Fx2: fx[1] },
+      }),
+    );
+    return [1, 2].map((n) => ({
+      Resources: shared,
+      QTTag: S(marker(n, 'PAGE')),
+      Contents: pageContent(
+        ctx,
+        n,
+        `BT /T3 12 Tf 72 680 Td (a) Tj ET\nq 128 0 0 16 72 600 cm /Im${n} Do Q\n` +
+          `q 1 0 0 1 72 500 cm /Fx${n} Do Q`,
+      ),
+    }));
+  });
+
+/**
+ * Each page has a push button and a page close action that go to a named destination on the
+ * other page.
+ */
+const namedDestinations = () =>
+  twoPageDoc(
+    (ctx, refs) =>
+      [1, 2].map((n) => {
+        const goOther = { S: 'GoTo', D: S(marker(3 - n, 'DEST')) };
+        return {
+          Resources: ctx.obj({ Font: { [`F${n}`]: ownFont(ctx, marker(n, 'FONT')) } }),
+          QTTag: S(marker(n, 'PAGE')),
+          Contents: pageContent(ctx, n, ''),
+          AA: { C: goOther },
+          Annots: [
+            ctx.register(
+              ctx.obj({
+                Type: 'Annot',
+                Subtype: 'Widget',
+                FT: 'Btn',
+                Ff: 65536,
+                T: S(`go${n}`),
+                NM: S(marker(n, 'BUTTON')),
+                Rect: rect(72, 600),
+                P: refs[n - 1] as PDFRef,
+                A: goOther,
+              }),
+            ),
+          ],
+        };
+      }),
+    (doc, refs) => {
+      const ctx = doc.context;
+      const pages = refs.map((ref) => ctx.lookup(ref, PDFDict));
+      const buttons = pages.flatMap((p) => p.lookup(name('Annots'), PDFArray).asArray());
+      doc.catalog.set(name('AcroForm'), ctx.obj({ Fields: buttons }));
+      doc.catalog.set(
+        name('Names'),
+        ctx.obj({
+          Dests: {
+            Names: [1, 2].flatMap((n) => [
+              S(marker(n, 'DEST')),
+              ctx.obj([refs[n - 1] as PDFRef, 'Fit']),
+            ]),
+          },
+        }),
+      );
+    },
+  );
+
 mkdirSync(fixtureDir, { recursive: true });
-const write = (file: string, bytes: Uint8Array) => {
+const write = async (file: string, doc: Promise<PDFDocument> | Uint8Array) => {
+  const bytes =
+    doc instanceof Uint8Array
+      ? doc
+      : await (await doc).save({ useObjectStreams: false, addDefaultPage: false });
   writeFileSync(join(fixtureDir, file), bytes);
   console.log(`${file}: ${bytes.length} bytes`);
 };
 const plain = await (await tagged()).save({ useObjectStreams: false, addDefaultPage: false });
-write('tagged.pdf', plain);
-write(
+await write('tagged.pdf', plain);
+await write(
   'tagged-objstm.pdf',
   await (await tagged()).save({ useObjectStreams: true, addDefaultPage: false }),
 );
-write('tagged-incremental.pdf', await withUpdate(plain));
-write(
-  'inherited-forms.pdf',
-  await (await inheritedForms()).save({ useObjectStreams: false, addDefaultPage: false }),
-);
+await write('tagged-incremental.pdf', await withUpdate(plain));
+await write('inherited-forms.pdf', inheritedForms());
+await write('nested-forms.pdf', nestedForms());
+await write('type3-resources.pdf', type3Resources());
+await write('named-destinations.pdf', namedDestinations());

@@ -13,6 +13,7 @@ import {
   objectsByTag,
   objectsOnlyOn,
   pageDrawing,
+  pageAnnotations,
   pageObjects,
   pageWidgets,
 } from './inspect.ts';
@@ -50,10 +51,16 @@ const fourPageCases: Case[] = [
   },
   {
     id: 'split ranges 1, 3-4',
-    removal: { kind: 'split-ranges', ranges: '1, 3-4' },
+    removal: {
+      kind: 'split-ranges',
+      ranges: [
+        [1, 1],
+        [3, 4],
+      ],
+    },
     outputs: [[1], [3, 4]],
   },
-  { id: 'split range 2-3', removal: { kind: 'split-ranges', ranges: '2-3' }, outputs: [[2, 3]] },
+  { id: 'split range 2-3', removal: { kind: 'split-ranges', ranges: [[2, 3]] }, outputs: [[2, 3]] },
 ];
 
 const twoPageCases: Case[] = [
@@ -66,6 +73,9 @@ const runs: { fixture: Fixture; cases: Case[] }[] = [
   { fixture: fixtures.objectStreams, cases: fourPageCases },
   { fixture: fixtures.incremental, cases: fourPageCases },
   { fixture: fixtures.inheritedForms, cases: twoPageCases },
+  { fixture: fixtures.nestedForms, cases: twoPageCases },
+  { fixture: fixtures.type3, cases: twoPageCases },
+  { fixture: fixtures.namedDestinations, cases: twoPageCases },
 ];
 
 type Check = 'markers' | 'objects' | 'kept';
@@ -75,16 +85,30 @@ type Check = 'markers' | 'objects' | 'kept';
  * entry says what leaks. A listed check that starts to pass fails the run, so the entry has to
  * be removed then.
  */
-const knownFailures: Record<string, string> = Object.fromEntries(
-  (['delete 2', 'extract 2'] as const).flatMap((id) =>
-    (['markers', 'objects'] as const).map((check) => [
-      `legacy page | inherited-forms.pdf | ${id} | ${check}`,
-      // stripPageReferences keeps a page's whole resource dictionary when the page draws a form
-      // that has no /Resources, so the kept page brings the other page's font and form along.
-      'A form without its own resources makes the kept page keep the whole shared resource ' +
-        "dictionary, with the removed page's font and form.",
-    ]),
-  ),
+const knownFailures: Record<string, string> = {};
+function knownFailure(adapter: string, file: string, checks: Check[], reason: string) {
+  for (const c of twoPageCases)
+    for (const check of checks) knownFailures[`${adapter} | ${file} | ${c.id} | ${check}`] = reason;
+}
+// stripPageReferences keeps a whole resource dictionary when the content using it draws a form
+// that has no /Resources. With a shared dictionary, the kept page carries every image (all its
+// pixels), font and form XObject (all its content, including text drawn in forms) of the pages
+// that share it.
+const sharedFormResources =
+  "A form without its own resources makes the kept page keep the whole shared resource dictionary: the removed page's fonts, images and forms, with their full content.";
+knownFailure('legacy page', 'inherited-forms.pdf', ['markers', 'objects'], sharedFormResources);
+knownFailure('legacy page', 'nested-forms.pdf', ['markers', 'objects'], sharedFormResources);
+knownFailure(
+  'legacy page',
+  'type3-resources.pdf',
+  ['markers', 'objects'],
+  "A Type 3 font keeps its /Resources, here the shared page dictionary with the removed page's font, image and form. Left for #31.",
+);
+knownFailure(
+  'legacy page',
+  'named-destinations.pdf',
+  ['markers'],
+  "A push button's /A and a page's /AA keep a GoTo to a named destination on the removed page, so the destination name stays in the file.",
 );
 
 const fixturePath = (f: Fixture) => join(fixtureDir, f.file);
@@ -210,6 +234,15 @@ for (const adapter of adapters) {
                   images.some((data) => data.length === 512 && data.startsWith(pixels)),
                   `image ${pixels} on ${where}`,
                 ).toBe(true);
+              const annots = pageAnnotations(doc, j);
+              for (const want1 of want.annotations) {
+                const a = annots.find((x) => x.ids.includes(want1.id));
+                expect(a, `annotation ${want1.id} on ${where}`).toBeDefined();
+                if (want1.file !== undefined)
+                  expect(a?.file?.startsWith(want1.file), `file of ${want1.id} on ${where}`).toBe(
+                    true,
+                  );
+              }
               const widgets = pageWidgets(doc, j);
               for (const [name, value] of Object.entries(want.fields)) {
                 const w = widgets.find((x) => x.name === name);
