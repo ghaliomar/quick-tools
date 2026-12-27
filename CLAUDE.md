@@ -64,9 +64,11 @@ Playwright needs Chromium: `npx playwright install chromium`.
   lives outside `src/tools/`, where every folder is a tool id with a
   `meta.ts`. `filter.ts` holds the filter rules and `keys.ts` the `/`
   shortcut check, both with unit tests. The build renders the page to HTML
-  with `prerender.tsx` and puts it in `#app`, so the tool list works without
-  JavaScript; `main.tsx` hydrates it. The filter stays hidden until hydration
-  is done, and then `data-ready` is set on the page's outer element. A row
+  with `prerender.tsx` and puts it in `#app` (`fillApp` in `shell.ts`), so
+  the tool list works without JavaScript; `main.tsx` hydrates it. A
+  `<noscript>` style in `pages/index.html` hides the filter when JavaScript is
+  off. Text typed into the box before hydration is kept. Once hydrated, the
+  page's outer element gets `data-ready`. A row
   shows "needs internet" when the tool's `network` lists a host, and the
   filter matches "internet" for those tools and "offline" for the others.
 - `tests/`: Playwright page tests.
@@ -188,7 +190,8 @@ and is not in the registry.
   `latex.html#tex=x` and expects exactly the hosts in LaTeX's `network`.
 - `tests/index.spec.ts` checks that the index lists the registry's tools in
   their groups, in the built HTML and with JavaScript off too, that hydration
-  keeps the rendered rows, the filter (`/`, Enter, Escape, the no-match line,
+  keeps the rendered rows and the typed text and the page does not shift
+  while it loads, the filter (`/`, Enter, Escape, the no-match line,
   hidden groups, the live region), the "needs internet" note, the layout at
   390 px, focus rings and an axe check in light and dark mode. It waits for
   `data-ready` before using the filter.

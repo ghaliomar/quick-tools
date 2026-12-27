@@ -46,10 +46,6 @@
   gap: 6px;
 }
 
-.ix-filter[hidden] {
-  display: none;
-}
-
 .ix-search {
   display: flex;
   align-items: center;
@@ -235,11 +231,16 @@
 }
 
 .ix-footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: -12px;
+  display: inline-block;
+  position: relative;
   color: var(--muted);
+}
+
+/* A 44 px tall target that leaves the layout and the focus ring as they are. */
+.ix-footer a::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
 }
 
 .ix-footer a:hover {

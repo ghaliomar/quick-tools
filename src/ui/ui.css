@@ -119,13 +119,17 @@ hr {
   margin-right: 6px;
 }
 
-/* A 44 px tall target that does not push the heading down. */
 .ui-breadcrumb a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin: -12px 0;
+  display: inline-block;
+  position: relative;
   color: var(--muted);
+}
+
+/* A 44 px tall target that leaves the layout and the focus ring as they are. */
+.ui-breadcrumb a::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
 }
 
 .ui-breadcrumb a:hover {

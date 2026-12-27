@@ -185,7 +185,43 @@ test('the built page already lists every tool', async ({ request }) => {
     expect(html).toContain(`href="${tool.path}"`);
     expect(html).toContain(`>${tool.name}<`);
   }
-  expect(html).toMatch(/class="ix-filter"[^>]*\shidden/);
+  expect(html).toMatch(/class="ix-filter"[^>]*>/);
+  expect(html).not.toMatch(/class="ix-filter"[^>]*\shidden/);
+  expect(html).toMatch(
+    /<noscript[\s\S]*?\.ix-filter\s*\{\s*display:\s*none;?\s*\}[\s\S]*?<\/noscript/,
+  );
+});
+
+test('the page does not shift while it loads', async ({ page }) => {
+  await page.addInitScript(() => {
+    const record = window as unknown as { shift: number };
+    record.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        record.shift += (entry as unknown as { value: number }).value;
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await openIndex(page);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0);
+});
+
+test('text typed before hydration is kept and filters the list', async ({ page }) => {
+  // Hold the page's script back, type into the prerendered box, then let it run.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/assets\/index-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('', { waitUntil: 'commit' });
+  await filter(page).waitFor();
+  await filter(page).fill('diff');
+  release();
+  await page.locator('[data-ready]').waitFor();
+  await expect(filter(page)).toHaveValue('diff');
+  expect((await listed(page)).flatMap((group) => group.tools)).toEqual(['Diff Checker']);
 });
 
 test('hydration keeps the prerendered rows', async ({ page }) => {
@@ -235,11 +271,19 @@ test('works at 390 px wide', async ({ page }) => {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+  // The height that responds to a tap at the element's horizontal center,
+  // which includes the breadcrumb and footer links' ::after areas.
   const targets = await page.locator('a, input').evaluateAll((elements) =>
-    elements.map((element) => ({
-      what: element.textContent?.trim() || element.id,
-      height: element.getBoundingClientRect().height,
-    })),
+    elements.map((element) => {
+      element.scrollIntoView({ block: 'center' });
+      const box = element.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      let height = 0;
+      for (let y = Math.floor(box.top) - 40; y <= box.bottom + 40; y++) {
+        if (element.contains(document.elementFromPoint(x, y))) height++;
+      }
+      return { what: element.textContent?.trim() || element.id, height };
+    }),
   );
   for (const { what, height } of targets) expect(height, what).toBeGreaterThanOrEqual(44);
   expect(problems).toEqual([]);

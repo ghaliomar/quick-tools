@@ -12,8 +12,7 @@ export interface IndexPageProps {
 export function IndexPage({ groups }: IndexPageProps) {
   const [query, setQuery] = useState('');
   // False in the prerendered HTML and on the first render, which hydrates it.
-  // The filter stays hidden until then, so a page without JavaScript shows no
-  // box that does nothing.
+  // Page tests wait for the data-ready attribute it sets.
   const [ready, setReady] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const shown = filterGroups(groups, query);
@@ -28,6 +27,9 @@ export function IndexPage({ groups }: IndexPageProps) {
       input.current?.focus();
     };
     document.addEventListener('keydown', onKeyDown);
+    // Text typed into the prerendered box before hydration.
+    const typed = input.current?.value ?? '';
+    if (typed !== '') setQuery(typed);
     setReady(true);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
@@ -60,7 +62,7 @@ export function IndexPage({ groups }: IndexPageProps) {
       </header>
 
       <main class="ix-main">
-        <div class="ix-filter" role="search" hidden={!ready}>
+        <div class="ix-filter" role="search">
           <label class="ui-label" for="ix-filter">
             Find a tool
           </label>
