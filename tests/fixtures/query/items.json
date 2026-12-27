@@ -1,0 +1,20 @@
+[
+  {
+    "sku": "A-1",
+    "title": "Pencil",
+    "price": 0.5,
+    "tags": ["office", "wood"]
+  },
+  {
+    "sku": "B-2",
+    "title": "Notebook",
+    "price": 3.25,
+    "tags": ["office"]
+  },
+  {
+    "sku": "C-3",
+    "title": "Lamp",
+    "price": 19.99,
+    "tags": []
+  }
+]

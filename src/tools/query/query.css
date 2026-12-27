@@ -1,0 +1,233 @@
+/* Data Query. */
+
+/* Messages from DuckDB keep their line breaks, such as the caret under a syntax error. */
+.query-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.query-foot {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.query-empty,
+.query-foot,
+.query-status,
+.query-busy {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.query-status {
+  min-height: 1.5em;
+}
+
+.query-busy {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.query-notes,
+.query-tables,
+.query-convert-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.query-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.query-tables {
+  display: flex;
+  flex-direction: column;
+}
+
+.query-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.query-table:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.query-table .ui-actions {
+  margin-left: -10px;
+}
+
+.query-columns,
+.query-csv {
+  font-size: 0.875rem;
+}
+
+.query-columns summary,
+.query-csv summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+  list-style-position: inside;
+}
+
+.query-columns summary::before,
+.query-csv summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 10px 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.query-columns[open] summary::before,
+.query-csv[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.query-columns summary::-webkit-details-marker,
+.query-csv summary::-webkit-details-marker {
+  display: none;
+}
+
+.query-columns ul {
+  margin: 0 0 4px;
+  padding: 0 0 0 18px;
+  list-style: none;
+  max-height: 16rem;
+  overflow: auto;
+}
+
+.query-columns li {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.query-column-name {
+  font-family: var(--font-mono);
+}
+
+.query-column-type {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.query-csv-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 8px 18px;
+}
+
+/* Result table */
+
+.query-result-scroll {
+  max-height: 28rem;
+  overflow: auto;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.query-result {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.query-result th,
+.query-result td {
+  overflow: hidden;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.query-result td {
+  height: 2rem;
+  line-height: 2rem;
+}
+
+.query-result th + th,
+.query-result td + td {
+  border-left: 1px solid var(--rule);
+}
+
+.query-result thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  background: var(--bg);
+  border-bottom-color: var(--muted);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.query-col-name,
+.query-col-type {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.query-col-type {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.75rem;
+}
+
+.query-result .query-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.query-result .query-null {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.query-result .query-spacer td {
+  padding: 0;
+  border: 0;
+  line-height: 0;
+}
+
+.query-convert-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.query-convert-notes li {
+  padding-left: 14px;
+  text-indent: -14px;
+}
+
+.query-convert-notes li::before {
+  content: '·';
+  display: inline-block;
+  width: 14px;
+  text-indent: 0;
+  color: var(--muted);
+}

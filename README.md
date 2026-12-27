@@ -21,6 +21,7 @@ unchanged.
 | [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
 | [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
+| [Data Query](https://ghaliomar.com/quick-tools/query/) | Query CSV, JSON, Parquet and Excel files with SQL. Converts between JSON, YAML and TOML. | Works fully offline |
 
 ### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
 
@@ -431,6 +432,61 @@ Compares two versions of a text, such as code, a config file or a draft.
 Diffs are computed with [jsdiff](https://github.com/kpdecker/jsdiff)
 (BSD-3-Clause), the `diff` package on npm.
 
+### Data Query ([`query/`](https://ghaliomar.com/quick-tools/query/))
+
+For looking into data files with SQL, without a database server.
+
+- **Files.** Open or drop CSV, TSV, JSON (an array of objects, or one object
+  per line), NDJSON, Parquet and Excel `.xlsx` files, several at once. Each
+  becomes a table named after the file (`sales 2024.csv` becomes
+  `sales_2024`), and a workbook gives one table per sheet. Names can be
+  edited. `.xls` and `.ods` files are refused with a message.
+- **Tables.** The list shows each table's row and column counts and its
+  columns with their types. CSV files also have delimiter, header and "read
+  every column as text" settings, which override what DuckDB detects. CSV,
+  JSON and Parquet files stay where they are and DuckDB reads the parts a
+  query needs, so they are not copied into memory. Excel sheets are read with
+  read-excel-file and inserted as tables.
+- **Queries.** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd>
+  on a Mac) runs the SQL. A new file fills in `SELECT * FROM <table> LIMIT
+  100` when the editor is empty or still holds the previous such query.
+  Statements separated by `;` run in turn, and the last one's result is
+  shown: the first 1,000 rows, the total row count and the time taken.
+  Numbers are right-aligned and NULL is in italics. A query that takes longer
+  than a moment gets a busy line with *Cancel*.
+- **Export.** *Download* CSV, JSON (an array of objects), NDJSON or Parquet,
+  or *Copy as TSV* for pasting into a spreadsheet. Exports hold the whole
+  result: DuckDB runs the last statement again and writes it with
+  `COPY ... TO`. Files are named after the first table in the query, as in
+  `people-result.csv`.
+- **Convert.** The second tab converts between JSON, YAML and TOML, pasted or
+  opened from a file, with *Copy* and *Download*. Notes say what cannot carry
+  over. TOML has no null (keys holding null are left out, and a null in a list
+  is an error) and needs a table at the top. YAML comments and anchors are not
+  kept. Dates stay dates between YAML and TOML and become text in JSON.
+- **Saved state.** The SQL and the Convert settings are kept in
+  `localStorage` under `quick-tools:query`. Files, results and converted text
+  are not saved, and there is no share link.
+
+Nothing is sent anywhere. The page sets the content security policy
+`connect-src 'self'`, and DuckDB's worker starts from a `blob:` URL so the
+policy covers it too: a query naming an `https://` path fails with a
+message. DuckDB's own extension loading is turned off, its settings are
+locked, and `INSTALL` and `LOAD` are refused. The json and parquet readers
+are DuckDB extensions, so signed copies of both (built for DuckDB 1.4.3,
+`wasm_eh`) are kept in
+[`src/tools/query/extensions/`](src/tools/query/extensions/), served from the
+site and loaded when DuckDB starts. To update them, download the files for
+the new DuckDB version from
+`https://extensions.duckdb.org/<version>/wasm_eh/<name>.duckdb_extension.wasm`.
+DuckDB's memory is limited to 2 GB.
+
+DuckDB-Wasm 1.32.0 (DuckDB 1.4.3, the `eh` build only) loads the first time a
+file is opened: about 8.8 MB compressed with the two extensions, cached by the
+browser afterwards. It runs in a Web Worker, so the page stays responsive
+during long queries. `npm run fixtures:query` writes the test files in
+`tests/fixtures/query/`.
+
 ## Running locally
 
 Needs Node 26 (see [`.nvmrc`](.nvmrc)).
@@ -504,6 +560,12 @@ keeps its own license:
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
+| `assets/duckdb-*.wasm`, `assets/duckdb-browser-eh.worker-*.js` and `assets/engine-*.js` in the build, from npm | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) 1.32.0 (`@duckdb/duckdb-wasm`, DuckDB 1.4.3), used by the Data Query | MIT (DuckDB's third-party code keeps its own notices) | [`src/tools/query/LICENSE-duckdb.txt`](src/tools/query/LICENSE-duckdb.txt) |
+| [`src/tools/query/extensions/`](src/tools/query/extensions/) | DuckDB 1.4.3 json and parquet extensions (`wasm_eh`), as signed by DuckDB | MIT | [`src/tools/query/LICENSE-duckdb.txt`](src/tools/query/LICENSE-duckdb.txt) |
+| `assets/recordbatch-*.js` and `assets/engine-*.js` in the build, from npm | [Apache Arrow](https://arrow.apache.org/docs/js/) 17.0.0 (`apache-arrow`) with FlatBuffers and tslib, used by the Data Query | Apache-2.0 (tslib: 0BSD) | [`src/tools/query/LICENSE-arrow.txt`](src/tools/query/LICENSE-arrow.txt) |
+| `assets/workbook-*.js` in the build, from npm | [read-excel-file](https://gitlab.com/catamphetamine/read-excel-file) 9.3.32 with fflate and worker-f, used by the Data Query | MIT | [`src/tools/query/LICENSE-read-excel-file.txt`](src/tools/query/LICENSE-read-excel-file.txt) |
+| `assets/convert-*.js` in the build, from npm | [yaml](https://eemeli.org/yaml/) 2.9.1, used by the Data Query | ISC | [`src/tools/query/LICENSE-yaml.txt`](src/tools/query/LICENSE-yaml.txt) |
+| `assets/convert-*.js` in the build, from npm | [smol-toml](https://github.com/squirrelchat/smol-toml) 1.9.1, used by the Data Query | BSD-3-Clause | [`src/tools/query/LICENSE-smol-toml.txt`](src/tools/query/LICENSE-smol-toml.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
 

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Requests go only to this site. DuckDB's worker inherits this policy (it starts from a
+         blob: URL), so a query naming an https:// path or an extension to install fails. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data Query</title>
+    <meta
+      name="description"
+      content="Query CSV, JSON, Parquet and Excel files with SQL. Converts between JSON, YAML and TOML."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233a5fcd'/%3E%3Cpath d='M5 7h14v14H5z M5 12h14 M10 7v14 M22 21a3.5 3.5 0 1 0 0.01 0 M24.6 23.6L28 27' stroke='%23fff' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/tools/query/main.tsx"></script>
+  </body>
+</html>
