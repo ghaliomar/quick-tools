@@ -146,7 +146,10 @@ and is not in the registry.
   `aria-invalid` and gives the control a `--danger` border. `warning` is for a
   value that is allowed but may cause trouble, such as low contrast or a narrow
   margin: the message shows under the control with a small icon, linked through
-  `aria-describedby`, without `aria-invalid` or the danger border. `TextField` and
+  `aria-describedby`, without `aria-invalid` or the danger border. Both lines are
+  live regions; `TextAreaField` and `FieldFrame` take `announce={false}` to keep
+  them linked but not live, for pages that announce a summary of their own.
+  `TextField` and
   `TextAreaField` pass through common input attributes and events and take
   `inputRef`. `NumberField` with `nullable` allows an empty field, reported
   as null, for settings such as "auto". Constraints on a value belong in
