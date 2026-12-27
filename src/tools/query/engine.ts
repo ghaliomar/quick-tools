@@ -472,14 +472,16 @@ export class Engine {
         if (this.#whole?.result !== result)
           throw new Error('Run the statement again to export its result.');
         // A helper table with a name no table has, so no table of the reader's is touched.
-        let name = '';
-        for (;;) {
-          name = `${EXPORT_TABLE}${++this.#exportCount}`;
-          const taken = await meta.query(
-            `SELECT count(*) AS n FROM duckdb_tables() WHERE table_name = ${quoteString(name)}`,
-          );
-          if (Number(taken.getChildAt(0)?.get(0) ?? 0) === 0) break;
-        }
+        const exportName = async (): Promise<string> => {
+          for (;;) {
+            const candidate = `${EXPORT_TABLE}${++this.#exportCount}`;
+            const taken = await meta.query(
+              `SELECT count(*) AS n FROM duckdb_tables() WHERE table_name = ${quoteString(candidate)}`,
+            );
+            if (Number(taken.getChildAt(0)?.get(0) ?? 0) === 0) return candidate;
+          }
+        };
+        const name = await exportName();
         const table = `main.${quoteIdent(name)}`;
         let created = false;
         try {
