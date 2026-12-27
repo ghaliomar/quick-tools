@@ -1,0 +1,179 @@
+/* Table Converter. */
+
+.table-section + .table-section {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--rule);
+}
+
+.table-section > h2 {
+  margin-bottom: 16px;
+}
+
+/* Tables in the text boxes: smaller text, no wrapping, tab stops every 8 characters. */
+.table-section .ui-textarea.ui-mono {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow-x: auto;
+  tab-size: 8;
+}
+
+/* Input in the wide column, its settings in a narrow one beside it; stacked on narrow screens. */
+.table-input-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px 48px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .table-input-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  }
+}
+
+.table-input-main,
+.table-input-settings {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.table-input-main {
+  gap: 12px;
+}
+
+.table-input-settings {
+  gap: 20px;
+}
+
+.table-input {
+  border-radius: var(--radius);
+}
+
+.table-input-drag .ui-textarea {
+  border-style: dashed;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.table-info {
+  min-height: 1.5em;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.table-warn {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* Preview */
+
+.table-preview-empty,
+.table-preview-more,
+.table-foot {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.table-preview-more {
+  margin-top: 8px;
+}
+
+.table-preview-scroll {
+  max-height: 32rem;
+  overflow: auto;
+}
+
+.table-preview {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table-preview th,
+.table-preview td {
+  max-width: 20rem;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+  white-space: pre-wrap;
+  text-align: left;
+}
+
+.table-preview th + th,
+.table-preview th + td,
+.table-preview td + th,
+.table-preview td + td {
+  border-left: 1px solid var(--rule);
+}
+
+.table-preview .table-head-row th {
+  font-weight: 600;
+  border-bottom-color: var(--muted);
+}
+
+.table-preview .table-merged {
+  vertical-align: middle;
+  background: var(--accent-soft);
+}
+
+/* The alignment buttons stay in view while the preview scrolls. */
+.table-align-row td {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0 4px 6px;
+  background: var(--bg);
+}
+
+.table-preview .table-align-row td + td {
+  border-left: 0;
+}
+
+.table-align {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.table-align:hover {
+  border-color: var(--muted);
+  color: var(--fg);
+}
+
+.table-align svg {
+  width: 16px;
+  height: 16px;
+}
+
+.table-align-si {
+  color: var(--accent);
+}
+
+/* Output */
+
+.table-latex-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 12px 32px;
+  align-items: start;
+}
+
+.table-foot {
+  margin-top: 40px;
+}
