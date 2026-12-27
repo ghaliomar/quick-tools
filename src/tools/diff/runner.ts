@@ -6,7 +6,7 @@ import { errorText, type Job, type JobResult, type Reply } from './jobs';
 export const CANCELLED = Symbol('cancelled');
 
 async function onPage<J extends Job>(job: J): Promise<JobResult<J>> {
-  const { runJob } = await import('./run-job');
+  const { runJob } = await import('./jsdiff-jobs');
   return runJob(job, true) as JobResult<J>;
 }
 
@@ -24,7 +24,7 @@ export class Runner {
     if (!this.#workersWork) return onPage(job);
     let worker: Worker;
     try {
-      worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      worker = new Worker(new URL('./jsdiff-worker.ts', import.meta.url), { type: 'module' });
     } catch {
       this.#workersWork = false;
       return onPage(job);

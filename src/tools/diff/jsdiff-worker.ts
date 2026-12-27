@@ -1,6 +1,6 @@
 // Compares texts and makes patches off the main thread, so long comparisons do not freeze the page.
 import { errorText, type Job, type Reply } from './jobs';
-import { runJob } from './run-job';
+import { runJob } from './jsdiff-jobs';
 
 interface WorkerScope {
   addEventListener(type: 'message', listener: (event: MessageEvent<Job>) => void): void;

@@ -1,5 +1,5 @@
 // Line by line comparison of two texts, with the changed words or characters in each changed
-// line, and the unified diff (.patch) of the exact texts. Runs in a worker (worker.ts) and,
+// line, and the unified diff (.patch) of the exact texts. Runs in a worker (jsdiff-worker.ts) and,
 // where workers are not available, on the page.
 import {
   createTwoFilesPatch,

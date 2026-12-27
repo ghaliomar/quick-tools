@@ -444,7 +444,10 @@ Compares two versions of a text, such as code, a config file or a draft.
   25 lines of context, or every line is shown. Clicking a fold opens it.
 - **Navigation.** *Previous* and *Next*, or <kbd>p</kbd> and <kbd>n</kbd>. The
   summary counts the changes and the lines removed and added.
-- **Ignore options.** Whitespace, case, and added or removed blank lines.
+- **Ignore options.** *Ignore whitespace* leaves spaces, tabs and indentation
+  out of the comparison. *Ignore case* compares letters without regard to
+  case. *Ignore blank lines* does not count added or removed empty lines as
+  changes.
 - **Line endings.** Lines are compared regardless of line endings. The page
   says when the texts also differ in line endings (CRLF, LF, CR), a byte order
   mark or the final line break, or differ only in those. After an opened
@@ -539,9 +542,7 @@ keeps its own license:
 | [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
+| `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
 
-Libraries installed from npm, such as jsdiff (`diff`, BSD-3-Clause) in the
-Diff Checker, keep their own licenses, which come with each package and are
-listed in `package-lock.json`.

@@ -1,3 +1,4 @@
+import { memo } from 'preact/compat';
 import type { Pieces } from './compare';
 import { plural } from './summary';
 import type { LineCell, SideBySideRow, UnifiedRow, View } from './rows';
@@ -5,7 +6,8 @@ import type { LineCell, SideBySideRow, UnifiedRow, View } from './rows';
 export type TableData =
   { view: 'sbs'; rows: SideBySideRow[] } | { view: 'uni'; rows: UnifiedRow[] };
 
-export type DiffTableProps = TableData & { onExpand: (id: string) => void };
+/** `onExpand` gets the fold's id and its row index, where the first revealed row will be. */
+export type DiffTableProps = TableData & { onExpand: (id: string, index: number) => void };
 
 type Mark = 'del' | 'add';
 
@@ -36,18 +38,20 @@ function Txt({ cell, mark }: { cell: { text: string; pieces?: Pieces } | null; m
 function FoldRow({
   hidden,
   id,
+  index,
   span,
   onExpand,
 }: {
   hidden: number;
   id: string;
+  index: number;
   span: number;
-  onExpand: (id: string) => void;
+  onExpand: DiffTableProps['onExpand'];
 }) {
   return (
     <tr class="diff-fold">
       <td colSpan={span}>
-        <button type="button" onClick={() => onExpand(id)}>
+        <button type="button" onClick={() => onExpand(id, index)}>
           ⋯ Show {plural(hidden, 'unchanged line', 'unchanged lines')}
         </button>
       </td>
@@ -78,7 +82,7 @@ const headers: Record<View, string[]> = {
 };
 
 /** The result: a table of lines, with changed lines marked and long unchanged stretches folded. */
-export function DiffTable(props: DiffTableProps) {
+function Table(props: DiffTableProps) {
   const { view, onExpand } = props;
   const span = headers[view].length;
   return (
@@ -112,7 +116,7 @@ export function DiffTable(props: DiffTableProps) {
         {props.view === 'sbs'
           ? props.rows.map((r, i) => {
               if (r.kind === 'fold')
-                return <FoldRow key={r.id} {...r} span={span} onExpand={onExpand} />;
+                return <FoldRow key={r.id} {...r} index={i} span={span} onExpand={onExpand} />;
               const changed = r.kind === 'chg';
               return (
                 <tr key={i} data-change={r.change}>
@@ -123,7 +127,7 @@ export function DiffTable(props: DiffTableProps) {
             })
           : props.rows.map((r, i) => {
               if (r.kind === 'fold')
-                return <FoldRow key={r.id} {...r} span={span} onExpand={onExpand} />;
+                return <FoldRow key={r.id} {...r} index={i} span={span} onExpand={onExpand} />;
               const mark = r.kind === 'del' || r.kind === 'add' ? r.kind : undefined;
               return (
                 <tr key={i} data-change={r.change}>
@@ -137,3 +141,6 @@ export function DiffTable(props: DiffTableProps) {
     </table>
   );
 }
+
+/** Memoized, so the table is not redrawn while typing until a new comparison arrives. */
+export const DiffTable = memo(Table);

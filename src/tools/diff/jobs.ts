@@ -1,5 +1,5 @@
 // Work sent to the comparison worker. Only types and small helpers live here, so the page's
-// bundle does not include jsdiff; run-job.ts does the work.
+// bundle does not include jsdiff; jsdiff-jobs.ts does the work.
 import type { CompareOptions, CompareResult } from './compare';
 
 export type Job =

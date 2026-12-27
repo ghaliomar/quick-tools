@@ -43,7 +43,6 @@
 
 .diff-pane .ui-textarea {
   min-height: 200px;
-  font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.5;
   tab-size: 4;
@@ -52,11 +51,9 @@
   overflow: auto;
 }
 
-/* The file name, with what the text box does not show (CRLF, BOM). */
+/* The file name, with what the text box does not show (CRLF, BOM). Long names wrap. */
 .diff-pane .ui-hint {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .diff-options {
@@ -248,7 +245,7 @@ kbd {
 .diff-fold button {
   display: block;
   width: 100%;
-  min-height: 32px;
+  min-height: var(--control-height);
   padding: 4px 12px;
   border: 0;
   background: none;

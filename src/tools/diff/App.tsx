@@ -1,5 +1,5 @@
 import type { TargetedDragEvent } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { copyText } from '../../shared/clipboard';
 import { downloadText } from '../../shared/download';
 import { decodeText, looksBinary, readBytes } from '../../shared/files';
@@ -36,6 +36,9 @@ import { SummaryLine, type SummaryStatus as Status } from './SummaryLine';
 import { DiffTable, type TableData } from './DiffTable';
 import { fileTags, openedFile, sideText, splitLines, type OpenedFile } from './text';
 import './diff.css';
+// jsdiff is BSD-3-Clause. LICENSE-jsdiff.txt is a copy of its LICENSE file, served with the
+// page as a file (no-inline: small assets would otherwise become data: URLs).
+import jsdiffLicense from './LICENSE-jsdiff.txt?url&no-inline';
 
 type Side = 'a' | 'b';
 
@@ -127,6 +130,9 @@ export function App() {
   const dragDepth = useRef(0);
   const boxes = { a: useRef<HTMLTextAreaElement>(null), b: useRef<HTMLTextAreaElement>(null) };
   const table = useRef<HTMLDivElement>(null);
+  const summaryLine = useRef<HTMLParagraphElement>(null);
+  /** Where focus goes after the next render: the summary, or a row of the table by index. */
+  const pendingFocus = useRef<'summary' | number | null>(null);
 
   const stopBusy = () => {
     for (const t of busyTimers.current) clearTimeout(t);
@@ -180,13 +186,13 @@ export function App() {
     );
   };
 
-  /** Compares after `ms`, or after a pause in typing that grows with the input. */
-  const schedule = (ms?: number) => {
+  /** Compares after `ms`. */
+  const schedule = (ms: number) => {
     clearTimeout(timer.current);
-    const { panes } = latest.current;
-    const delay = ms ?? (panes.a.text.length + panes.b.text.length > LARGE_INPUT ? 600 : 250);
-    timer.current = setTimeout(compareNow, delay);
+    timer.current = setTimeout(compareNow, ms);
   };
+  /** Compares after a pause in typing, longer when both texts together have `size` characters or more. */
+  const scheduleTyping = (size: number) => schedule(size > LARGE_INPUT ? 600 : 250);
 
   useEffect(
     () => () => {
@@ -275,6 +281,7 @@ export function App() {
     stopBusy();
     setResult(null);
     setStatus({ kind: 'cancelled' });
+    pendingFocus.current = 'summary';
   };
 
   const makePatch = () => {
@@ -312,6 +319,25 @@ export function App() {
       : { view, rows: unifiedRows(input) };
   }, [result, view, settings.context, expanded]);
   const changeCount = result?.model.stats.changes ?? 0;
+
+  // Stable, so typing does not redraw the table (DiffTable is memoized).
+  const expand = useCallback((id: string, index: number) => {
+    pendingFocus.current = index;
+    setExpanded((e) => new Set(e).add(id));
+  }, []);
+
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (target === null) return;
+    pendingFocus.current = null;
+    const element =
+      target === 'summary'
+        ? summaryLine.current
+        : table.current?.querySelectorAll<HTMLElement>('tbody tr')[target];
+    if (!element) return;
+    element.tabIndex = -1;
+    element.focus();
+  }, [shown, busySeconds, status]);
 
   const go = (delta: number) => {
     if (changeCount === 0) return;
@@ -372,13 +398,14 @@ export function App() {
                   value={pane.text}
                   onInput={(text) => {
                     updatePane(side, { ...pane, text });
-                    schedule();
+                    scheduleTyping(text.length + panes[side === 'a' ? 'b' : 'a'].text.length);
                   }}
                   rows={12}
                   wrap="off"
                   mono
                   spellcheck={false}
                   autoComplete="off"
+                  autoCapitalize="off"
                   placeholder={sides[side].placeholder}
                   inputRef={boxes[side]}
                   hint={fileLabel}
@@ -435,6 +462,7 @@ export function App() {
           <div class="diff-checks">
             <CheckboxField
               label="Ignore whitespace"
+              hint="Spaces, tabs and indentation are not compared"
               id="diff-ignore-whitespace"
               checked={settings.ignWs}
               onChange={(ignWs) => changeSettings({ ignWs }, true)}
@@ -447,6 +475,7 @@ export function App() {
             />
             <CheckboxField
               label="Ignore blank lines"
+              hint="Added or removed empty lines do not count"
               id="diff-ignore-blank"
               checked={settings.ignBlank}
               onChange={(ignBlank) => changeSettings({ ignBlank }, true)}
@@ -470,7 +499,13 @@ export function App() {
         />
         <TabPanel id={RESULT_PANEL} value={view}>
           <div class="diff-bar">
-            <p class="diff-summary" aria-live="polite" hidden={busySeconds !== null}>
+            <p
+              class="diff-summary"
+              aria-live="polite"
+              hidden={busySeconds !== null}
+              ref={summaryLine}
+              tabIndex={-1}
+            >
               <SummaryLine status={status} summary={described?.summary ?? null} hasText={hasText} />
             </p>
             {busySeconds !== null && (
@@ -516,9 +551,7 @@ export function App() {
                 </p>
               ) : null
             ) : (
-              shown.rows.length > 0 && (
-                <DiffTable {...shown} onExpand={(id) => setExpanded((e) => new Set(e).add(id))} />
-              )
+              shown.rows.length > 0 && <DiffTable {...shown} onExpand={expand} />
             )}
           </div>
           {described?.note && <p class="diff-note">{described.note}</p>}
@@ -527,7 +560,8 @@ export function App() {
         <p class="diff-foot">
           <kbd>n</kbd> and <kbd>p</kbd> move to the next and previous change. The view and options
           are saved in this browser; the texts are not. Diffs are computed with{' '}
-          <a href="https://github.com/kpdecker/jsdiff">jsdiff</a> (BSD-3-Clause).
+          <a href="https://github.com/kpdecker/jsdiff">jsdiff</a> (
+          <a href={jsdiffLicense}>BSD-3-Clause</a>).
         </p>
       </PageShell>
       <Toast state={toast} />
