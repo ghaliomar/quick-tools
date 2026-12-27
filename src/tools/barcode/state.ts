@@ -88,7 +88,7 @@ export function defaultState(language = ''): BarcodeState {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** A number as the old page read a text field: parseFloat, so "12mm" is 12. */
+/** A saved number read with parseFloat, so "12mm" is 12. The old page's number inputs dropped such values. */
 function fieldNumber(v: unknown): number | null {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? parseFloat(v) : NaN;
   return Number.isFinite(n) ? n : null;
