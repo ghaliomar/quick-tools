@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   EXPORT_INK,
   fitsCanvas,
+  MAX_PNG_AREA,
   MAX_PNG_SIDE,
+  pngDownloadSize,
   pngSize,
   pointSize,
   svgDownload,
@@ -37,22 +39,28 @@ describe('sizes', () => {
     expect(viewBoxSize(mathjaxSvg('<svg></svg>'))).toBeNull();
   });
 
-  it('sizes files for 10 pt text', () => {
+  it('sizes files for 10 pt text times the size factor', () => {
     // 1000 units are one em, which is 10 pt.
     expect(pointSize({ width: 2000, height: 1000 })).toEqual({ width: 20, height: 10 });
-    expect(pointSize({ width: 2000, height: 1000 }, 12)).toEqual({ width: 24, height: 12 });
+    expect(pointSize({ width: 2000, height: 1000 }, 1.2)).toEqual({ width: 24, height: 12 });
+    // \Large is 14.4 pt.
+    expect(pointSize({ width: 1000, height: 1000 }, 1.44).width).toBeCloseTo(14.4, 9);
   });
 
   it('gives whole pixels at 300 dpi, rounded up', () => {
     // 7.2 pt is 0.1 in, which is 30 px at 300 dpi.
     expect(pngSize({ width: 720, height: 1440 })).toEqual({ width: 30, height: 60 });
     expect(pngSize({ width: 721, height: 1 })).toEqual({ width: 31, height: 1 });
-    expect(pngSize({ width: 720, height: 720 }, 600)).toEqual({ width: 60, height: 60 });
+    expect(pngSize({ width: 720, height: 720 }, 1, 600)).toEqual({ width: 60, height: 60 });
+    expect(pngSize({ width: 720, height: 720 }, 2)).toEqual({ width: 60, height: 60 });
   });
 
   it('refuses sizes larger than a canvas', () => {
     expect(fitsCanvas({ width: MAX_PNG_SIDE, height: 10 })).toBe(true);
     expect(fitsCanvas({ width: MAX_PNG_SIDE + 1, height: 10 })).toBe(false);
+    expect(fitsCanvas({ width: 4096, height: 4096 })).toBe(true);
+    expect(fitsCanvas({ width: 4097, height: 4096 })).toBe(false);
+    expect(MAX_PNG_AREA).toBe(16_777_216);
   });
 });
 
@@ -89,9 +97,13 @@ describe('svgFile', () => {
     expect(svg.getAttribute('height')).toBe('2px');
   });
 
-  it('sizes downloads from the viewBox', () => {
+  it('sizes downloads from the viewBox and the size factor', () => {
     const svg = parse(svgDownload(mathjaxSvg()));
     expect(svg.getAttribute('width')).toBe('10.086pt');
     expect(svg.getAttribute('height')).toBe('8.449pt');
+    const large = parse(svgDownload(mathjaxSvg(), 1.44));
+    expect(large.getAttribute('width')).toBe('14.524pt');
+    expect(pngDownloadSize(mathjaxSvg(), 1.44)).toEqual({ width: 61, height: 51 });
+    expect(pngDownloadSize(mathjaxSvg('<svg></svg>'))).toBeNull();
   });
 });

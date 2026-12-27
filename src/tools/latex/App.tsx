@@ -15,7 +15,15 @@ import {
   ToolColumns,
   useToast,
 } from '../../ui';
-import { PNG_DPI, pngDownload, pngSize, pointSize, svgDownload, viewBoxSize } from './export';
+import {
+  fitsCanvas,
+  PNG_DPI,
+  pngDownload,
+  pngDownloadSize,
+  pointSize,
+  svgDownload,
+  viewBoxSize,
+} from './export';
 import meta from './meta';
 import {
   DEFAULT_STATE,
@@ -25,6 +33,7 @@ import {
   RENDER_DELAY_MS,
   shareLink,
   SIZES,
+  sizeScale,
   STORAGE_TOOL,
   texFromHash,
   type LatexState,
@@ -145,6 +154,8 @@ export function App() {
     }
   }, [requested, renderer, rendered]);
 
+  const scale = sizeScale(state.size);
+
   // The rendered SVG goes into the page as is; it follows the text color.
   useLayoutEffect(() => {
     const holder = mathRef.current;
@@ -160,14 +171,15 @@ export function App() {
     svg.setAttribute('aria-hidden', 'true');
     svg.removeAttribute('style');
     if (box) {
-      // Sized in em of the preview's font, not in ex of whatever font is around it.
-      svg.setAttribute('width', `${box.width / 1000}em`);
-      svg.setAttribute('height', `${box.height / 1000}em`);
+      // Sized in em of the preview's font times the size factor, not in ex of
+      // whatever font is around it.
+      svg.setAttribute('width', `${(box.width / 1000) * scale}em`);
+      svg.setAttribute('height', `${(box.height / 1000) * scale}em`);
     }
     holder.replaceChildren(svg);
     const scroller = holder.parentElement;
     setScrolls(!!scroller && scroller.scrollWidth > scroller.clientWidth);
-  }, [rendered]);
+  }, [rendered, scale]);
 
   useEffect(() => {
     const onResize = () => {
@@ -217,13 +229,20 @@ export function App() {
   const downloadSvg = () => {
     const svg = currentSvg();
     if (!svg) return;
-    downloadText(svgDownload(svg), 'equation.svg', 'image/svg+xml');
+    downloadText(svgDownload(svg, scale), 'equation.svg', 'image/svg+xml');
   };
 
   const downloadPng = () => {
     const svg = currentSvg();
     if (!svg) return;
-    pngDownload(svg).then(
+    const size = pngDownloadSize(svg, scale);
+    if (size && !fitsCanvas(size)) {
+      toast.show(
+        `Too large for a PNG (${size.width} × ${size.height} px). Download the SVG instead.`,
+      );
+      return;
+    }
+    pngDownload(svg, scale).then(
       (png) => downloadBlob(png, 'equation.png'),
       (failure: unknown) => toast.show(`PNG download failed: ${message(failure)}`),
     );
@@ -240,12 +259,17 @@ export function App() {
   const tex = state.tex.trim();
   const current = mathInput(state);
   const stale = !!rendered && (!sameInput(rendered.input, current) || error !== null);
-  const box = rendered ? viewBoxSize(rendered.svg) : null;
-  let caption: string | undefined;
-  if (box) {
-    const pt = pointSize(box);
-    const px = pngSize(box);
-    caption = `${pt.width.toFixed(1)} × ${pt.height.toFixed(1)} pt · PNG ${px.width} × ${px.height} px at ${PNG_DPI} dpi`;
+  const shown = rendered && !error ? rendered.svg : null;
+  const box = shown ? viewBoxSize(shown) : null;
+  // A no-break space keeps the caption's line, so the buttons below do not
+  // move when it fills in. It stays empty while there is an error, since
+  // nothing can be downloaded then.
+  let caption = '\u00a0';
+  if (shown && box) {
+    const pt = pointSize(box, scale);
+    const px = pngDownloadSize(shown, scale);
+    caption = `${pt.width.toFixed(1)} × ${pt.height.toFixed(1)} pt`;
+    if (px) caption += ` · PNG ${px.width} × ${px.height} px at ${PNG_DPI} dpi`;
   }
   let placeholder: string | null = null;
   if (!rendered) {
@@ -284,13 +308,13 @@ export function App() {
   );
 
   return (
-    <PageShell title={meta.name} description="Type LaTeX and see it rendered as you go.">
+    <PageShell title={meta.name} description="Type LaTeX and see it rendered.">
       <ToolColumns settings={settings}>
         <PreviewPanel caption={caption} label="Preview">
           <div
             class={stale ? 'latex-output latex-stale' : 'latex-output'}
             role={rendered ? 'img' : undefined}
-            aria-label={rendered ? tex : undefined}
+            aria-label={rendered?.input.tex}
             tabIndex={scrolls ? 0 : undefined}
           >
             <div class="latex-math" ref={mathRef} />

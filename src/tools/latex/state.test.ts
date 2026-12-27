@@ -8,6 +8,7 @@ import {
   parseSaved,
   shareLink,
   SIZES,
+  sizeScale,
   texFromHash,
 } from './state.ts';
 
@@ -57,6 +58,10 @@ describe('share links', () => {
     expect(texFromHash('#tex=100%')).toBe('100%');
     expect(texFromHash('')).toBeUndefined();
     expect(texFromHash('#other=1')).toBeUndefined();
+    expect(texFromHash('#tex')).toBeUndefined();
+    expect(texFromHash('#textual=1')).toBeUndefined();
+    expect(texFromHash('#tex=')).toBe('');
+    expect(texFromHash('#a=1&tex=x&y')).toBe('x&y');
   });
 
   it('writes links that read back to the same text', () => {
@@ -75,9 +80,9 @@ describe('share links', () => {
 });
 
 describe('mathInput', () => {
-  it('puts the size command in front and maps inline to text style', () => {
+  it('leaves the size out of the TeX and maps inline to text style', () => {
     expect(mathInput({ tex: ' x^2 \n', size: '\\Large', inline: false })).toEqual({
-      tex: '\\Large x^2',
+      tex: 'x^2',
       display: true,
     });
     expect(mathInput({ tex: 'x^2', size: '', inline: true })).toEqual({
@@ -88,5 +93,11 @@ describe('mathInput', () => {
 
   it('is null for a blank equation', () => {
     expect(mathInput({ tex: ' \n\t', size: '\\Large', inline: false })).toBeNull();
+  });
+});
+
+describe('sizeScale', () => {
+  it('uses the LaTeX factors', () => {
+    expect(SIZES.map(({ value }) => sizeScale(value))).toEqual([1, 1.2, 1.44, 1.728, 2.074, 2.488]);
   });
 });

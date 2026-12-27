@@ -11,14 +11,18 @@ export const HASH_OPTIONS: HashOptions = { rest: 'tex' };
 /** Pause in typing before the preview updates, in milliseconds. */
 export const RENDER_DELAY_MS = 700;
 
-/** TeX size commands, from smallest to largest. The empty string is normal size. */
+/**
+ * TeX size commands, from smallest to largest, with their size relative to
+ * normal text in LaTeX (14.4 pt for \\Large in a 10 pt document). The empty
+ * string is normal size.
+ */
 export const SIZES = [
-  { value: '', label: 'normal' },
-  { value: '\\large', label: 'large' },
-  { value: '\\Large', label: 'Large' },
-  { value: '\\LARGE', label: 'LARGE' },
-  { value: '\\huge', label: 'huge' },
-  { value: '\\Huge', label: 'Huge' },
+  { value: '', label: 'normal', scale: 1 },
+  { value: '\\large', label: 'large', scale: 1.2 },
+  { value: '\\Large', label: 'Large', scale: 1.44 },
+  { value: '\\LARGE', label: 'LARGE', scale: 1.728 },
+  { value: '\\huge', label: 'huge', scale: 2.074 },
+  { value: '\\Huge', label: 'Huge', scale: 2.488 },
 ] as const;
 
 export type Size = (typeof SIZES)[number]['value'];
@@ -51,8 +55,18 @@ export function parseSaved(value: unknown): LatexState | undefined {
   };
 }
 
-/** The equation in a `#tex=` link, or undefined when the hash has none. */
+/** How much larger than normal text a size is. */
+export function sizeScale(size: Size): number {
+  return SIZES.find((option) => option.value === size)?.scale ?? 1;
+}
+
+/**
+ * The equation in a `#tex=` link, or undefined when the hash has none. A bare
+ * `#tex` without `=` is not a link, as before the port.
+ */
 export function texFromHash(hash: string): string | undefined {
+  const body = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (!/(^|&)tex=/.test(body)) return undefined;
   return parseHash(hash, HASH_OPTIONS).tex;
 }
 
@@ -68,7 +82,7 @@ export function shareLink(tex: string, loc: Pick<Location, 'origin' | 'pathname'
 }
 
 export interface MathInput {
-  /** TeX for MathJax: the size command, if any, then the equation. */
+  /** The equation, trimmed. */
   tex: string;
   /** Display style; false renders in text style. */
   display: boolean;
@@ -76,11 +90,12 @@ export interface MathInput {
 
 /**
  * What to hand MathJax for the current state, or null when the equation is
- * blank. The size command goes in front of the equation, as the page did with
- * its renderer before the port.
+ * blank. The size is not part of the TeX: a size command in front of the
+ * equation would break top-level environments such as align, so the drawing
+ * is scaled with `sizeScale` instead.
  */
 export function mathInput(state: LatexState): MathInput | null {
   const tex = state.tex.trim();
   if (!tex) return null;
-  return { tex: state.size ? `${state.size} ${tex}` : tex, display: !state.inline };
+  return { tex, display: !state.inline };
 }
