@@ -18,6 +18,7 @@ import {
   useToast,
   type ToastState,
 } from '../index';
+import { contrastRatio } from '../../shared/color';
 import './demo.css';
 
 type Content = 'link' | 'text' | 'wifi';
@@ -216,8 +217,10 @@ function States({ toast }: { toast: ToastState }) {
   const [margin, setMargin] = useState<number | null>(null);
   const [copies, setCopies] = useState(1);
   const [link, setLink] = useState('ftp://example');
+  const [label, setLabel] = useState('A label that runs long');
   const [agree, setAgree] = useState(false);
   const [color, setColor] = useState('#0a7655');
+  const [paleColor, setPaleColor] = useState('#9ad1b8');
   const [checked, setChecked] = useState(true);
   const [unchecked, setUnchecked] = useState(false);
   const [tab, setTab] = useState<'one' | 'two' | 'three'>('one');
@@ -249,6 +252,13 @@ function States({ toast }: { toast: ToastState }) {
           onInput={setLink}
           hint="Starts with https://"
           error={link.startsWith('https://') ? undefined : 'Not an https link.'}
+        />
+        <TextField
+          label="With warning"
+          value={label}
+          onInput={setLabel}
+          hint="Up to 20 characters fit on a label."
+          warning={label.length > 20 ? 'Longer than 20 characters.' : undefined}
         />
         <TextAreaField label="Text area" value={notes} onInput={setNotes} rows={3} />
       </Section>
@@ -307,6 +317,12 @@ function States({ toast }: { toast: ToastState }) {
       <Section title="Color and checkbox">
         <ColorField label="Color" value={color} onChange={setColor} />
         <ColorField label="Disabled color" value="#5b6561" onChange={() => undefined} disabled />
+        <ColorField
+          label="Color with warning"
+          value={paleColor}
+          onChange={setPaleColor}
+          warning={contrastRatio(paleColor, '#ffffff') < 3 ? 'Low contrast on white.' : undefined}
+        />
         <div>
           <CheckboxField label="Checked" checked={checked} onChange={setChecked} />
           <CheckboxField label="Not checked" checked={unchecked} onChange={setUnchecked} />

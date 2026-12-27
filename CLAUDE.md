@@ -49,12 +49,15 @@ Playwright needs Chromium: `npx playwright install chromium`.
   UI components demo page.
 - `public/`: pages that are not ported yet, with their vendored libraries.
   Vite copies this folder to `dist/` byte for byte, so each file keeps its URL
-  (`public/qr/index.html` is served at `/quick-tools/qr/`). These pages are
+  (`public/pdf/index.html` is served at `/quick-tools/pdf/`). These pages are
   plain HTML with inline scripts and are not linted, formatted or type-checked.
   Change them only to fix a bug before their port.
 - `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
   its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
   is the tool's id.
+- `src/vendor/`: third-party source that is not on npm, copied from upstream
+  with as few changes as possible, each listed in a comment at the top of the
+  file. ESLint and Prettier skip it.
 - `src/ui/`: design tokens, base styles and shared Preact components. See
   "UI components and tokens" below.
 - `src/tools/registry.ts`: collects every `meta.ts` with `import.meta.glob`
@@ -138,9 +141,12 @@ and is not in the registry.
   `TabRow` with `TabPanel`, `PreviewPanel`, `FileDrop`, and `Toast` with
   `useToast`.
 - Fields are controlled: pass `value` and a callback. Every field takes
-  `label`, `hint`, `error`, `disabled`, `name` and `id`, and sets up its own
-  label, hint and ids. `error` shows a message under the control, sets
-  `aria-invalid` and gives the control a `--danger` border. `TextField` and
+  `label`, `hint`, `error`, `warning`, `disabled`, `name` and `id`, and sets up
+  its own label, hint and ids. `error` shows a message under the control, sets
+  `aria-invalid` and gives the control a `--danger` border. `warning` is for a
+  value that is allowed but may cause trouble, such as low contrast or a narrow
+  margin: the message shows under the control with a small icon, linked through
+  `aria-describedby`, without `aria-invalid` or the danger border. `TextField` and
   `TextAreaField` pass through common input attributes and events and take
   `inputRef`. `NumberField` with `nullable` allows an empty field, reported
   as null, for settings such as "auto". Constraints on a value belong in
