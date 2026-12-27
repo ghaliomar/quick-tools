@@ -19,6 +19,7 @@ unchanged.
 | [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Turn spreadsheet cells, CSV, Markdown or LaTeX into any of the others. | Works fully offline |
 | [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation, see it rendered, save it as SVG or PNG. | Works fully offline |
 | [OCR](https://ghaliomar.com/quick-tools/ocr/) | Copy the text out of photos, screenshots and scanned PDFs, or save a searchable PDF. | Works fully offline |
+| [Graph Paper](https://ghaliomar.com/quick-tools/graphpaper.html) | Printable grid, dot, hex, isometric, polar, log and music paper as PDF, SVG or PNG. | Works fully offline |
 | [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
 | [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
@@ -379,6 +380,46 @@ or bundled with tesseract.js) and
 [`src/tools/ocr/LICENSE-tessdata.txt`](src/tools/ocr/LICENSE-tessdata.txt),
 both linked from the page; pdf.js and @cantoo/pdf-lib use the PDF Toolkit's
 files. The code is in [`src/tools/ocr/`](src/tools/ocr/).
+
+### Graph Paper ([`graphpaper.html`](https://ghaliomar.com/quick-tools/graphpaper.html))
+
+Printable paper drawn at its exact size, at the address of the old Graph Paper
+page so that old links work. The drawing code is written for this page and
+uses no library.
+
+- **Paper types.** Square grid with a heavier line every N cells; dot grid;
+  hexagons (flat or pointed top) by side length; isometric triangles at 30, 90
+  and 150 degrees, as lines or dots; a grid with axes, tick marks and optional
+  numbers, with the origin centered or placed by cell; lined paper (wide
+  8.7 mm, college 7.1 mm, narrow 6.4 mm or custom) with an optional margin
+  line; Cornell notes with a cue column and a summary area; engineering paper
+  at 5 or 10 cells per inch with a header strip; music staves; polar paper
+  with rings and spokes; and log or semi-log paper with 0 to 5 decades per
+  axis, where 0 makes that axis linear.
+- **Page.** Letter, A4, A3, Tabloid or a custom size from 50 to 1,200 mm per
+  side, portrait or landscape, in mm or inches. The first visit uses Letter
+  and inches in the US and Canada, A4 and mm elsewhere. Margins are the same
+  on all sides or set per side. *Whole cells only* fits whole cells and
+  centers them inside the margins; without it the grid starts at the top left
+  and is cut at the margins.
+- **Lines.** Weights in points for minor and major lines, dot size, colors,
+  and an optional background color. Lines default to light grey (`#c8c8c8`
+  minor, `#969696` major) at 0.4 and 0.8 pt. Lines are cut at the margins by
+  geometry rather than with clipping paths, so the files hold only what is
+  drawn. One page holds at most 50,000 dots or lines.
+- **Exports.** PDF at the exact page size with 1 to 100 identical pages, which
+  share one content stream: 100 pages of a 5 mm dot grid on A4 come to about
+  470 KB, and most other papers to under 100 KB. SVG with its width and
+  height in mm or inches. PNG at 150, 300 or 600 dpi with the resolution
+  recorded in the file; 300 dpi on A4 is 2480 by 3508 pixels. PNG is turned
+  off when the image would be too large for the browser to draw. Print at
+  100% ("Actual size"), not "Fit to page".
+- **Share link and saved state.** Every setting is kept in the address
+  (`graphpaper.html#t=grid&p=a4&s=5mm&...`) and in `localStorage` under
+  `quick-tools:graphpaper`. Unknown keys in a link are ignored.
+
+Numbers on the axes are set in Helvetica, one of the standard PDF fonts, so no
+font is embedded.
 
 ### Barcode Generator ([`barcode/`](https://ghaliomar.com/quick-tools/barcode/))
 
