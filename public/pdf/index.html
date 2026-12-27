@@ -664,7 +664,8 @@ var PdfCore = (function () {
   // one page to another: links, form buttons and page actions, annotations' /P, reply comments
   // (/IRT), popups, form-field trees (/Parent, /Kids), article beads, inherited attributes, and
   // resource dictionaries shared by all pages (which list every page's images and forms). So:
-  //  - each page's resources (and each form's) are cut down to the names its content uses;
+  //  - each page's resources (and each form's) are cut down to the names its content uses,
+  //    with those used by forms it draws that have no resources of their own;
   //  - everything a page can reach is walked, and references to any page, page-tree node or the
   //    catalog, and to annotations other than through a page's own /Annots, are cut, as are
   //    /Parent, /IRT and /Fields links between annotations and form fields;
@@ -728,21 +729,22 @@ var PdfCore = (function () {
       return act instanceof PDFLib.PDFDict && lookup(act.get(N.of('S'))) === N.of('GoTo');
     }
 
-    // A copy of a resource dictionary keeping only the entries `names` mentions, or null if the
-    // content draws a form that has no resources of its own (it would use these, so keep all).
-    // Loops over the (few) names a stream uses, not over the dictionary, which may list every
-    // page's resources.
+    // A copy of a resource dictionary keeping only the entries `names` mentions. A form drawn
+    // from it that has no resources of its own draws with these too, so the names that form's
+    // content uses are kept as well, and so on for the forms it draws. Returns null (keep all)
+    // if such a form's content can't be read. Loops over the (few) names the streams use, not
+    // over the dictionary, which may list every page's resources.
     function pruned(res, names) {
-      var keys = [];
-      names.forEach(function (nm) { keys.push(N.of(nm)); });
-      var xo = lookup(res.get(XOBJECT));
-      if (xo instanceof PDFLib.PDFDict) {
-        var inherits = keys.some(function (k) {
-          var s = lookup(xo.get(k));
-          return s instanceof PDFLib.PDFStream && lookup(s.dict.get(SUBTYPE)) === FORM && !s.dict.get(RESOURCES);
-        });
-        if (inherits) return null;
+      var xo = lookup(res.get(XOBJECT)), all = new Set(names), todo = Array.from(names);
+      while (todo.length && xo instanceof PDFLib.PDFDict) {
+        var s = lookup(xo.get(N.of(todo.pop())));
+        if (!(s instanceof PDFLib.PDFStream) || lookup(s.dict.get(SUBTYPE)) !== FORM || s.dict.get(RESOURCES)) continue;
+        var more = contentNames(PDFLib, ctx, s);
+        if (!more) return null;
+        more.forEach(function (nm) { if (!all.has(nm)) { all.add(nm); todo.push(nm); } });
       }
+      var keys = [];
+      all.forEach(function (nm) { keys.push(N.of(nm)); });
       var out = ctx.obj({});
       res.entries().forEach(function (kv) {
         var sub = lookup(kv[1]);
