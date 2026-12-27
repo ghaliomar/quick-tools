@@ -1,0 +1,98 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { DiagramError } from './errors.ts';
+import { JSON5_ONLY, parseWaveJson, renderWave, resolveSkin } from './wavedrom.ts';
+
+const globals = globalThis as { pwned?: unknown };
+
+describe('parseWaveJson', () => {
+  afterEach(() => {
+    delete globals.pwned;
+  });
+
+  it('reads JSON5', () => {
+    const source = parseWaveJson(`{
+      // comment
+      signal: [{ name: 'clk', wave: 'p...', }, ],
+      config: { hscale: 2 },
+    }`);
+    expect(source.kind).toBe('signal');
+    expect(source.value.config).toEqual({ hscale: 2 });
+    expect(parseWaveJson('{ reg: [{ bits: 8 }] }').kind).toBe('reg');
+    expect(parseWaveJson('{ "assign": [["out", "a"]] }').kind).toBe('assign');
+  });
+
+  it('refuses JavaScript and never runs it', () => {
+    const programs = [
+      '(function () { globalThis.pwned = 1; return { signal: [] }; })()',
+      '{ signal: [], x: (globalThis.pwned = 1) }',
+      '{ signal: [], x: (() => { globalThis.pwned = 1 })() }',
+      'globalThis.pwned = 1, { signal: [] }',
+    ];
+    for (const program of programs) {
+      expect(() => parseWaveJson(program)).toThrow(DiagramError);
+    }
+    expect(globals.pwned).toBeUndefined();
+    expect(() => parseWaveJson(programs[0] ?? '')).toThrow(JSON5_ONLY);
+  });
+
+  it('gives the line of a syntax error', () => {
+    try {
+      parseWaveJson('{ signal: [\n  { name: "a" wave: "01" }\n] }');
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(DiagramError);
+      expect((error as DiagramError).line).toBe(2);
+      expect((error as DiagramError).message).not.toContain(JSON5_ONLY);
+    }
+  });
+
+  it('checks the shape', () => {
+    expect(() => parseWaveJson('[1, 2]')).toThrow(/must be an object/);
+    expect(() => parseWaveJson('{ signal: 3 }')).toThrow(/"signal" must be an array/);
+    expect(() => parseWaveJson('{ foo: [] }')).toThrow(/needs a "signal", "reg" or "assign"/);
+  });
+});
+
+describe('renderWave', () => {
+  const timing = parseWaveJson("{ signal: [{ name: 'clk', wave: 'p...' }] }");
+
+  it('draws without WaveDrom background', () => {
+    const { svg, invert } = renderWave(timing, { skin: 'default', dark: false });
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg).toContain('stroke:none;fill:none');
+    expect(svg).not.toMatch(/fill:white|fill:#1f1f1f/);
+    expect(invert).toBe(false);
+  });
+
+  it('uses the dark skin for the default skin in dark mode, and inverts the others', () => {
+    expect(renderWave(timing, { skin: 'default', dark: true })).toMatchObject({ invert: false });
+    expect(renderWave(timing, { skin: 'default', dark: true }).svg).toContain('text{fill:#ffffff}');
+    expect(renderWave(timing, { skin: 'narrow', dark: true }).invert).toBe(true);
+    expect(renderWave(timing, { skin: 'lowkey', dark: true }).invert).toBe(true);
+  });
+
+  it('lets the source pick the skin, except dark for downloads', () => {
+    const narrow = parseWaveJson("{ signal: [{ wave: '01' }], config: { skin: 'narrow' } }");
+    expect(resolveSkin(narrow, { skin: 'default', dark: false })).toBe('narrow');
+    const unknown = parseWaveJson("{ signal: [{ wave: '01' }], config: { skin: 'nope' } }");
+    expect(resolveSkin(unknown, { skin: 'lowkey', dark: false })).toBe('lowkey');
+    const dark = parseWaveJson("{ signal: [{ wave: '01' }], config: { skin: 'dark' } }");
+    expect(renderWave(dark, { skin: 'default', dark: false }).svg).not.toContain(
+      'text{fill:#ffffff}',
+    );
+  });
+
+  it('draws registers and logic dark in dark mode only', () => {
+    const reg = parseWaveJson("{ reg: [{ bits: 8, name: 'A' }], config: { skin: 'dark' } }");
+    expect(renderWave(reg, { skin: 'default', dark: false }).svg).not.toContain('#ebe8df');
+    expect(renderWave(reg, { skin: 'default', dark: true }).svg).toContain('#ebe8df');
+  });
+
+  it('does not change the parsed source', () => {
+    const source = parseWaveJson("{ signal: [{ wave: '01' }], head: { tick: 0 } }");
+    const before = JSON.stringify(source.value);
+    renderWave(source, { skin: 'default', dark: true });
+    renderWave(source, { skin: 'default', dark: false });
+    expect(JSON.stringify(source.value)).toBe(before);
+  });
+});

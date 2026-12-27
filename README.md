@@ -21,6 +21,7 @@ unchanged.
 | [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
 | [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
+| [Diagram Scratchpad](https://ghaliomar.com/quick-tools/diagram/) | Type WaveDrom, Graphviz or Mermaid source, see the diagram, save it as SVG, PNG or PDF. | Works fully offline |
 
 ### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
 
@@ -431,6 +432,80 @@ Compares two versions of a text, such as code, a config file or a draft.
 Diffs are computed with [jsdiff](https://github.com/kpdecker/jsdiff)
 (BSD-3-Clause), the `diff` package on npm.
 
+### Diagram Scratchpad ([`diagram/`](https://ghaliomar.com/quick-tools/diagram/))
+
+For timing diagrams, register layouts, state machines and flowcharts that end
+up in a document or on a slide.
+
+- **Languages.** WaveDrom (timing diagrams with `signal`, register and
+  bit-field diagrams with `reg`, logic diagrams with `assign`), Graphviz DOT,
+  and Mermaid 12 (flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
+  timeline, packet, block and the other types in 12.4.1). Each language keeps
+  its own source. The examples menu has a bus transfer, a 32-bit control
+  register, a full adder, a UART receiver state machine, a sequence diagram
+  and a flowchart.
+- **Live preview.** Draws about 0.5 s after typing stops.
+  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac)
+  draws at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
+  <kbd>Tab</kbd> moves to the next control. The preview fits the panel or
+  shows the diagram at 100%.
+- **Settings.** WaveDrom skin (default, narrow or low key; a `config.skin` in
+  the source wins), Graphviz layout engine (dot, neato, fdp, sfdp, circo,
+  twopi, osage, patchwork) and Mermaid theme (default, neutral, forest, base).
+- **Errors** show under the preview, with the line number when the library
+  gives one, and the last good drawing stays on screen, dimmed. A Graphviz
+  layout that takes longer than 10 s is stopped.
+- **Export.** SVG keeps the library's size (px for WaveDrom and Mermaid, pt for
+  Graphviz) and is always transparent. PNG comes at 1x, 2x or 4x and records
+  96, 192 or 384 dpi. PDF is vector, one page the size of the diagram, at
+  1 px = 0.75 pt. Its labels use the standard PDF fonts, so they can come out
+  slightly wider or narrower than on screen. PNG and PDF take a transparent or
+  white background. *Copy SVG* copies the SVG source and *Copy PNG* the image.
+  Files are named `diagram.svg` and so on, or after the opened file.
+- **Files.** Open or drop a `.json` or `.json5` (WaveDrom), `.dot` or `.gv`
+  (Graphviz), or `.mmd` or `.mermaid` (Mermaid) file of up to 200 KB.
+- **Share link**: `diagram/#lang=dot&z=…`, with the source compressed with
+  deflate-raw and written in base64url. A link replaces the saved source of
+  its language only.
+- **Saved state.** The language, each language's source and the settings are
+  kept in `localStorage` under `quick-tools:diagram`.
+- **Dark mode.** The preview uses WaveDrom's dark skin (the narrow and low key
+  skins are shown with inverted colors), light lines and text for Graphviz
+  unless the source sets colors, and Mermaid's dark theme. Downloads always
+  use the light versions.
+
+A share link can carry any source, so the page treats what the libraries draw
+as untrusted:
+
+- WaveDrom sources are parsed as JSON5 and never run. WaveDrom's own loader
+  evaluates the text as JavaScript; the page does not use it, and a source
+  written as a program gets an error.
+- Mermaid runs with `securityLevel: 'strict'` and SVG text labels
+  (`htmlLabels: false`). A diagram's own settings cannot turn HTML labels back
+  on or add CSS or fonts. Layout uses dagre unless a diagram asks for
+  `layout: elk`.
+- Every SVG goes through DOMPurify and a second check before it is shown or
+  saved: no scripts, event attributes, `foreignObject` or images, and links and
+  CSS `url()` only to `#ids` inside the drawing. The preview shows that SVG as
+  an image.
+- The page's Content Security Policy refuses requests to other hosts, so
+  nothing in a diagram can load from elsewhere, even while Mermaid draws it in
+  the page to measure text.
+
+Drawing uses [WaveDrom](https://wavedrom.com/) 3.11.1 with bit-field,
+logidrom, onml, tspan and json5 (all MIT);
+[viz.js](https://github.com/mdaines/viz-js) 3.32.0 (MIT), which holds Graphviz
+16.1.3 (EPL-2.0) and Expat 2.11.0 (MIT) compiled to WebAssembly and runs in a
+web worker; and [Mermaid](https://mermaid.js.org/) 12.4.1 (MIT, with its
+dependencies under their own licenses, among them elkjs under EPL-2.0).
+[DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 cleans the SVG, and
+[jsPDF](https://github.com/parallax/jsPDF) 4.2.1 with
+[svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 writes the PDF.
+Everything is bundled; nothing loads from a CDN. The page and WaveDrom load
+about 79 KB compressed. Graphviz adds 473 KB on the first graph, Mermaid 176 KB
+on the first diagram plus 13 to 50 KB for each further diagram type, and the
+PDF writer 148 KB on the first PDF.
+
 ## Running locally
 
 Needs Node 26 (see [`.nvmrc`](.nvmrc)).
@@ -504,6 +579,11 @@ keeps its own license:
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
+| `assets/index-*.js` of the Diagram Scratchpad in the build, from npm | [WaveDrom](https://github.com/wavedrom/wavedrom) 3.11.1 with bit-field, logidrom, onml, tspan and json5 | MIT | [`src/tools/diagram/LICENSE-wavedrom.txt`](src/tools/diagram/LICENSE-wavedrom.txt) |
+| `assets/graphviz-worker-*.js` in the build, from npm | [viz.js](https://github.com/mdaines/viz-js) 3.32.0 (`@viz-js/viz`) with Graphviz 16.1.3 and Expat 2.11.0, used by the Diagram Scratchpad | MIT; Graphviz EPL-2.0 | [`src/tools/diagram/LICENSE-graphviz.txt`](src/tools/diagram/LICENSE-graphviz.txt) |
+| `assets/mermaid-render-*.js`, `assets/mermaid-parser.core-*.js` and the diagram chunks they load, in the build, from npm | [Mermaid](https://github.com/mermaid-js/mermaid) 12.4.1 and its dependencies, among them elkjs (`assets/elk-*.js`), used by the Diagram Scratchpad | MIT; dependencies under MIT, ISC, BSD-3-Clause, Apache-2.0 and EPL-2.0 (elkjs) | [`src/tools/diagram/LICENSE-mermaid.txt`](src/tools/diagram/LICENSE-mermaid.txt) |
+| `assets/jspdf.es.min-*.js`, `assets/svg2pdf.es.min-*.js` and the optional jsPDF chunks (`assets/html2canvas-*.js`, `assets/index.es-*.js`) in the build, from npm | [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 with their dependencies, used by the Diagram Scratchpad | MIT | [`src/tools/diagram/LICENSE-jspdf.txt`](src/tools/diagram/LICENSE-jspdf.txt) |
+| DOMPurify in the Diagram Scratchpad's page script, from npm | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 | MPL-2.0 or Apache-2.0 | [`src/tools/diagram/LICENSE-dompurify.txt`](src/tools/diagram/LICENSE-dompurify.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
 

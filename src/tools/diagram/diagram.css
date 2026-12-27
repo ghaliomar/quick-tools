@@ -1,0 +1,62 @@
+/* Diagram Scratchpad. */
+
+/* The preview scrolls in both directions at 100%. A centered flex item that
+   overflows would be cut off on the left and top, so the item centers itself
+   with auto margins instead. */
+.diagram-output {
+  display: flex;
+  width: 100%;
+  max-height: 75vh;
+  overflow: auto;
+}
+
+.diagram-output img {
+  display: block;
+  flex: none;
+  margin: auto;
+}
+
+.diagram-fit img {
+  max-width: 100%;
+  max-height: calc(75vh - 8px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.diagram-stale img {
+  opacity: 0.45;
+}
+
+/* WaveDrom skins without a dark version, in dark mode. */
+.diagram-invert img {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.diagram-placeholder {
+  margin: auto;
+  text-align: center;
+}
+
+.diagram-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.diagram-zoom [aria-pressed='true'] {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.diagram-busy {
+  margin-left: auto;
+  font-size: 0.875rem;
+}
+
+.diagram-credit {
+  margin-top: 48px;
+  font-size: 0.875rem;
+}

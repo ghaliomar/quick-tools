@@ -1,0 +1,125 @@
+<?xml version="N" encoding="UTFN"?>
+<svg xmlns="http://www.wN.org/N/svg" id="diagram-mermaid" width="Npx" viewBox="N N N N" aria-roledescription="sequence" height="Npx">
+<g>
+<rect x="N" y="N" fill="#eaeaea" stroke="#N" width="N" height="N" name="S" rx="N" ry="N" class="actor actor-bottom" filter="url(#diagram-mermaid-drop-shadow)"/>
+<text x="N" y="N" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: Npx; font-weight: N;">
+<tspan x="N" dy="N">Server</tspan>
+</text>
+</g>
+<g>
+<rect x="N" y="N" fill="#eaeaea" stroke="#N" width="N" height="N" name="B" rx="N" ry="N" class="actor actor-bottom" filter="url(#diagram-mermaid-drop-shadow)"/>
+<text x="N" y="N" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: Npx; font-weight: N;">
+<tspan x="N" dy="N">Browser</tspan>
+</text>
+</g>
+<g>
+<line id="actorN" xN="N" yN="N" xN="N" yN="N" class="actor-line N" stroke-width="Npx" stroke="#N" name="S"/>
+<g id="rootN">
+<rect x="N" y="N" fill="#eaeaea" stroke="#N" width="N" height="N" name="S" rx="N" ry="N" class="actor actor-top" filter="url(#diagram-mermaid-drop-shadow)"/>
+<text x="N" y="N" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: Npx; font-weight: N;">
+<tspan x="N" dy="N">Server</tspan>
+</text>
+</g>
+</g>
+<g>
+<line id="actorN" xN="N" yN="N" xN="N" yN="N" class="actor-line N" stroke-width="Npx" stroke="#N" name="B"/>
+<g id="rootN">
+<rect x="N" y="N" fill="#eaeaea" stroke="#N" width="N" height="N" name="B" rx="N" ry="N" class="actor actor-top" filter="url(#diagram-mermaid-drop-shadow)"/>
+<text x="N" y="N" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: Npx; font-weight: N;">
+<tspan x="N" dy="N">Browser</tspan>
+</text>
+</g>
+</g>
+<style>#diagram-mermaid{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:Npx;fill:#N;}@keyframes edge-animation-frame{from{stroke-dashoffset:N;}}@keyframes dash{to{stroke-dashoffset:N;}}#diagram-mermaid .edge-animation-slow{stroke-dasharray:N,N!important;stroke-dashoffset:N;animation:dash Ns linear infinite;stroke-linecap:round;}#diagram-mermaid .edge-animation-fast{stroke-dasharray:N,N!important;stroke-dashoffset:N;animation:dash Ns linear infinite;stroke-linecap:round;}#diagram-mermaid .error-icon{fill:#N;}#diagram-mermaid .error-text{fill:#N;stroke:#N;}#diagram-mermaid .edge-thickness-normal{stroke-width:Npx;}#diagram-mermaid .edge-thickness-thick{stroke-width:Npx;}#diagram-mermaid .edge-pattern-solid{stroke-dasharray:N;}#diagram-mermaid .edge-thickness-invisible{stroke-width:N;fill:none;}#diagram-mermaid .edge-pattern-dashed{stroke-dasharray:N;}#diagram-mermaid .edge-pattern-dotted{stroke-dasharray:N;}#diagram-mermaid .marker{fill:#N;stroke:#N;}#diagram-mermaid .marker.cross{stroke:#N;}#diagram-mermaid svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:Npx;}#diagram-mermaid p{margin:N;}#diagram-mermaid .actor{stroke:#NDB;fill:#ECECFF;stroke-width:N;}#diagram-mermaid rect.actor.outer-path[data-look="neo"]{filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));}#diagram-mermaid rect.note[data-look="neo"]{stroke:#aaaaN;fill:#fffNad;filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));}#diagram-mermaid text.actor&gt;tspan{fill:black;stroke:none;}#diagram-mermaid .actor-line{stroke:#NDB;}#diagram-mermaid .innerArc{stroke-width:N;stroke-dasharray:none;}#diagram-mermaid .messageLineN{stroke-width:N;stroke-dasharray:none;stroke:#N;}#diagram-mermaid .messageLineN{stroke-width:N;stroke-dasharray:N,N;stroke:#N;}#diagram-mermaid [id$="-arrowhead"] path{fill:#N;stroke:#N;}#diagram-mermaid .sequenceNumber{fill:white;}#diagram-mermaid [id$="-sequencenumber"]{fill:#N;}#diagram-mermaid [id$="-crosshead"] path{fill:#N;stroke:#N;}#diagram-mermaid .messageText{fill:#N;stroke:none;}#diagram-mermaid .labelBox{stroke:#NDB;fill:#ECECFF;filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));}#diagram-mermaid .labelText,#diagram-mermaid .labelText&gt;tspan{fill:black;stroke:none;}#diagram-mermaid .loopText,#diagram-mermaid .loopText&gt;tspan{fill:black;stroke:none;}#diagram-mermaid .sectionTitle,#diagram-mermaid .sectionTitle&gt;tspan{fill:black;stroke:none;}#diagram-mermaid .loopLine{stroke-width:Npx;stroke-dasharray:N,N;stroke:#NDB;fill:#NDB;}#diagram-mermaid .note{stroke:#aaaaN;fill:#fffNad;}#diagram-mermaid .noteText,#diagram-mermaid .noteText&gt;tspan{fill:black;stroke:none;}#diagram-mermaid .activationN{fill:#fNfNfN;stroke:#N;}#diagram-mermaid .activationN{fill:#fNfNfN;stroke:#N;}#diagram-mermaid .activationN{fill:#fNfNfN;stroke:#N;}#diagram-mermaid .actorPopupMenu{position:absolute;}#diagram-mermaid .actorPopupMenuPanel{position:absolute;fill:#ECECFF;box-shadow:Npx Npx Npx Npx rgba(N,N,N,N);filter:drop-shadow(Npx Npx Npx rgb(N N N / N));}#diagram-mermaid .actor-man circle,#diagram-mermaid line{fill:#ECECFF;stroke-width:Npx;}#diagram-mermaid g rect.rect{filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));stroke:#NDB;}#diagram-mermaid .node .neo-node{stroke:#NDB;}#diagram-mermaid [data-look="neo"].node rect,#diagram-mermaid [data-look="neo"].cluster rect,#diagram-mermaid [data-look="neo"].node polygon{stroke:#NDB;filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));}#diagram-mermaid [data-look="neo"].swimlane.cluster rect{filter:none;}#diagram-mermaid [data-look="neo"].node path{stroke:#NDB;stroke-width:Npx;}#diagram-mermaid [data-look="neo"].node .outer-path{filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));}#diagram-mermaid [data-look="neo"].node .neo-line path{stroke:#NDB;filter:none;}#diagram-mermaid [data-look="neo"].node circle{stroke:#NDB;filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));}#diagram-mermaid [data-look="neo"].node circle .state-start{fill:#N;}#diagram-mermaid [data-look="neo"].icon-shape .icon{fill:#NDB;filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));}#diagram-mermaid [data-look="neo"].icon-shape .icon-neo path{stroke:#NDB;filter:drop-shadow(Npx Npx Npx rgba(N, N, N, N));}#diagram-mermaid :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style>
+<g/>
+<defs>
+<symbol id="diagram-mermaid-computer" width="N" height="N">
+<path transform="scale(N)" d="MN NvNhNvNhNzmN NhNvNhNvNzmN NlNNhNlN NhNzmN NhNlNNhNlN NhNlNNhNlN NzmNNhNvNhNvNz"/>
+</symbol>
+</defs>
+<defs>
+<symbol id="diagram-mermaid-database" fill-rule="evenodd" clip-rule="evenodd">
+<path transform="scale(N)" d="MNNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNvNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNvNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNzmN NvNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNvNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNhNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNvNzmNNvNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNvNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNhNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNvNzmNNvNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNvNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNvNzmNNlNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNz"/>
+</symbol>
+</defs>
+<defs>
+<symbol id="diagram-mermaid-clock" width="N" height="N">
+<path transform="scale(N)" d="MN NcN N N N N NsN NN NNNNN NN NNzmNNcN NN NN NsN N N N NN NNNNNNzmN NcNNNNNNNNN NN NN NNNNN NNNN NNNNNNNNlN N N Nz"/>
+</symbol>
+</defs>
+<defs>
+<marker id="diagram-mermaid-arrowhead" refX="N" refY="N" markerUnits="userSpaceOnUse" markerWidth="N" markerHeight="N" orient="auto-start-reverse">
+<path d="M N N L N N L N N z"/>
+</marker>
+</defs>
+<defs>
+<marker id="diagram-mermaid-crosshead" markerWidth="N" markerHeight="N" orient="auto" refX="N" refY="N">
+<path fill="none" stroke="#N" stroke-width="Npt" d="M N,N L N,N M N,N L N,N" style="stroke-dasharray: N, N;"/>
+</marker>
+</defs>
+<defs>
+<marker id="diagram-mermaid-filled-head" refX="N" refY="N" markerWidth="N" markerHeight="N" orient="auto">
+<path d="M N,N LN,N LN,N LN,N Z"/>
+</marker>
+</defs>
+<defs>
+<marker id="diagram-mermaid-sequencenumber" refX="N" refY="N" markerWidth="N" markerHeight="N" orient="auto">
+<circle cx="N" cy="N" r="N"/>
+</marker>
+</defs>
+<defs>
+<marker id="diagram-mermaid-solidTopArrowHead" refX="N" refY="N" markerUnits="userSpaceOnUse" markerWidth="N" markerHeight="N" orient="auto-start-reverse">
+<path d="M N N L N N L N N z"/>
+</marker>
+</defs>
+<defs>
+<marker id="diagram-mermaid-solidBottomArrowHead" refX="N" refY="N" markerUnits="userSpaceOnUse" markerWidth="N" markerHeight="N" orient="auto-start-reverse">
+<path d="M N N L N N L N N z"/>
+</marker>
+</defs>
+<defs>
+<marker id="diagram-mermaid-stickTopArrowHead" refX="N" refY="N" markerUnits="userSpaceOnUse" markerWidth="N" markerHeight="N" orient="auto-start-reverse">
+<path d="M N N L N N" stroke="black" stroke-width="N" fill="none"/>
+</marker>
+</defs>
+<defs>
+<marker id="diagram-mermaid-stickBottomArrowHead" refX="N" refY="N" markerUnits="userSpaceOnUse" markerWidth="N" markerHeight="N" orient="auto-start-reverse">
+<path d="M N N L N N" stroke="black" stroke-width="N" fill="none"/>
+</marker>
+</defs>
+<defs>
+<filter id="diagram-mermaid-drop-shadow" height="N%" width="N%">
+<feDropShadow dx="N" dy="N" stdDeviation="N" flood-opacity="N" flood-color="#FFFFFF"/>
+</filter>
+</defs>
+<g>
+<line xN="N" yN="N" xN="N" yN="N" class="loopLine"/>
+<line xN="N" yN="N" xN="N" yN="N" class="loopLine"/>
+<line xN="N" yN="N" xN="N" yN="N" class="loopLine"/>
+<line xN="N" yN="N" xN="N" yN="N" class="loopLine"/>
+<line xN="N" yN="N" xN="N" yN="N" class="loopLine" style="stroke-dasharray: N, N;"/>
+<polygon points="N,N N,N N,N N,N N,N" class="labelBox"/>
+<text x="N" y="N" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="labelText" style="font-size: Npx; font-weight: N;">alt</text>
+<text x="N" y="N" text-anchor="middle" class="loopText" style="font-size: Npx; font-weight: N;">
+<tspan x="N">[cached]</tspan>
+</text>
+<text x="N" y="N" text-anchor="middle" class="sectionTitle" style="font-size: Npx; font-weight: N;">[changed]</text>
+</g>
+<g>
+<rect x="N" y="N" fill="#EDFNAE" stroke="#N" width="N" height="N" class="note"/>
+<text x="N" y="N" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="noteText" dy="Nem" style="font-size: Npx; font-weight: N;">
+<tspan x="N">Runs app.js</tspan>
+</text>
+</g>
+<text x="N" y="N" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="Nem" style="font-size: Npx; font-weight: N;">GET /index.html</text>
+<line xN="N" yN="N" xN="N" yN="N" class="messageLineN" stroke-width="N" stroke="none" marker-end="url(#diagram-mermaid-arrowhead)" style="fill: none;"/>
+<text x="N" y="N" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="Nem" style="font-size: Npx; font-weight: N;">N OK</text>
+<line xN="N" yN="N" xN="N" yN="N" class="messageLineN" stroke-width="N" stroke="none" marker-end="url(#diagram-mermaid-arrowhead)" style="stroke-dasharray: N, N; fill: none;"/>
+<text x="N" y="N" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="Nem" style="font-size: Npx; font-weight: N;">GET /app.js</text>
+<line xN="N" yN="N" xN="N" yN="N" class="messageLineN" stroke-width="N" stroke="none" marker-end="url(#diagram-mermaid-arrowhead)" style="fill: none;"/>
+<text x="N" y="N" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="Nem" style="font-size: Npx; font-weight: N;">N Not Modified</text>
+<line xN="N" yN="N" xN="N" yN="N" class="messageLineN" stroke-width="N" stroke="none" marker-end="url(#diagram-mermaid-arrowhead)" style="stroke-dasharray: N, N; fill: none;"/>
+<text x="N" y="N" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="Nem" style="font-size: Npx; font-weight: N;">N OK</text>
+<line xN="N" yN="N" xN="N" yN="N" class="messageLineN" stroke-width="N" stroke="none" marker-end="url(#diagram-mermaid-arrowhead)" style="stroke-dasharray: N, N; fill: none;"/>
+</svg>
+

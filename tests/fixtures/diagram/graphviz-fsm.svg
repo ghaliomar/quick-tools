@@ -1,0 +1,110 @@
+<svg width="633pt" height="192pt" viewBox="0.00 0.00 633.00 192.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 187.56)">
+<title>uart_rx</title>
+
+<g id="node1" class="node">
+<title>reset</title>
+<ellipse fill="black" stroke="black" cx="1.8" cy="-77.9" rx="1.8" ry="1.8"/>
+</g>
+
+<g id="node2" class="node">
+<title>IDLE</title>
+<ellipse fill="none" stroke="black" cx="71.86" cy="-77.9" rx="27.26" ry="27.26"/>
+<ellipse fill="none" stroke="black" cx="71.86" cy="-77.9" rx="31.26" ry="31.26"/>
+<text xml:space="preserve" text-anchor="middle" x="71.86" y="-74.3" font-family="Helvetica,sans-Serif" font-size="12.00">IDLE</text>
+</g>
+
+<g id="edge1" class="edge">
+<title>reset-&gt;IDLE</title>
+<path fill="none" stroke="black" d="M3.98,-77.9C7.38,-77.9 17.67,-77.9 29.2,-77.9"/>
+<polygon fill="black" stroke="black" points="28.93,-81.4 38.93,-77.9 28.93,-74.4 28.93,-81.4"/>
+</g>
+
+<g id="edge2" class="edge">
+<title>IDLE-&gt;IDLE</title>
+<path fill="none" stroke="black" d="M62.53,-108.2C62.43,-118.69 65.54,-127.16 71.86,-127.16 75.61,-127.16 78.23,-124.17 79.72,-119.55"/>
+<polygon fill="black" stroke="black" points="83.18,-120.07 80.99,-109.7 76.24,-119.17 83.18,-120.07"/>
+<text xml:space="preserve" text-anchor="middle" x="71.86" y="-130.16" font-family="Helvetica,sans-Serif" font-size="10.00">rx = 1</text>
+</g>
+
+<g id="node3" class="node">
+<title>START</title>
+<ellipse fill="none" stroke="black" cx="199.75" cy="-124.9" rx="35.34" ry="35.34"/>
+<text xml:space="preserve" text-anchor="middle" x="199.75" y="-121.3" font-family="Helvetica,sans-Serif" font-size="12.00">START</text>
+</g>
+
+<g id="edge3" class="edge">
+<title>IDLE-&gt;START</title>
+<path fill="none" stroke="black" d="M98.04,-95.79C105.23,-100.27 113.26,-104.7 121.12,-107.9 131.27,-112.02 142.59,-115.22 153.38,-117.68"/>
+<polygon fill="black" stroke="black" points="152.38,-121.04 162.88,-119.66 153.81,-114.19 152.38,-121.04"/>
+<text xml:space="preserve" text-anchor="middle" x="133.76" y="-118.89" font-family="Helvetica,sans-Serif" font-size="10.00">rx = 0</text>
+</g>
+
+<g id="edge4" class="edge">
+<title>START-&gt;IDLE</title>
+<path fill="none" stroke="black" d="M170.06,-104.91C162.62,-100.42 154.43,-96.06 146.4,-92.9 136.34,-88.94 125.07,-85.97 114.44,-83.76"/>
+<polygon fill="black" stroke="black" points="115.2,-80.35 104.73,-81.94 113.91,-87.23 115.2,-80.35"/>
+<text xml:space="preserve" text-anchor="middle" x="133.76" y="-95.9" font-family="Helvetica,sans-Serif" font-size="10.00">glitch</text>
+</g>
+
+<g id="node4" class="node">
+<title>DATA</title>
+<ellipse fill="none" stroke="black" cx="331.75" cy="-122.9" rx="30.66" ry="30.66"/>
+<text xml:space="preserve" text-anchor="middle" x="331.75" y="-119.3" font-family="Helvetica,sans-Serif" font-size="12.00">DATA</text>
+</g>
+
+<g id="edge5" class="edge">
+<title>START-&gt;DATA</title>
+<path fill="none" stroke="black" d="M235.24,-124.37C251.95,-124.11 272.13,-123.8 289.63,-123.53"/>
+<polygon fill="black" stroke="black" points="289.5,-127.03 299.44,-123.38 289.39,-120.03 289.5,-127.03"/>
+<text xml:space="preserve" text-anchor="middle" x="268.09" y="-127.08" font-family="Helvetica,sans-Serif" font-size="10.00">mid-bit</text>
+</g>
+
+<g id="edge6" class="edge">
+<title>DATA-&gt;DATA</title>
+<path fill="none" stroke="black" d="M320.1,-151.39C319.58,-162.4 323.46,-171.56 331.75,-171.56 336.93,-171.56 340.4,-167.98 342.14,-162.61"/>
+<polygon fill="black" stroke="black" points="345.59,-163.22 343.24,-152.89 338.63,-162.43 345.59,-163.22"/>
+<text xml:space="preserve" text-anchor="middle" x="331.75" y="-174.56" font-family="Helvetica,sans-Serif" font-size="10.00">bit &lt; 7</text>
+</g>
+
+<g id="node5" class="node">
+<title>STOP</title>
+<ellipse fill="none" stroke="black" cx="457.02" cy="-80.9" rx="31.09" ry="31.09"/>
+<text xml:space="preserve" text-anchor="middle" x="457.02" y="-77.3" font-family="Helvetica,sans-Serif" font-size="12.00">STOP</text>
+</g>
+
+<g id="edge7" class="edge">
+<title>DATA-&gt;STOP</title>
+<path fill="none" stroke="black" d="M361.34,-113.16C377.72,-107.58 398.51,-100.49 416.43,-94.39"/>
+<polygon fill="black" stroke="black" points="417.39,-97.76 425.73,-91.22 415.13,-91.13 417.39,-97.76"/>
+<text xml:space="preserve" text-anchor="middle" x="394.17" y="-108.66" font-family="Helvetica,sans-Serif" font-size="10.00">bit = 7</text>
+</g>
+
+<g id="edge8" class="edge">
+<title>STOP-&gt;IDLE</title>
+<path fill="none" stroke="black" d="M425.7,-80.66C357.65,-80.13 192.68,-78.84 114.84,-78.23"/>
+<polygon fill="black" stroke="black" points="115.11,-74.73 105.08,-78.15 115.05,-81.73 115.11,-74.73"/>
+<text xml:space="preserve" text-anchor="middle" x="268.09" y="-82.54" font-family="Helvetica,sans-Serif" font-size="10.00">rx = 1</text>
+</g>
+
+<g id="node6" class="node">
+<title>ERROR</title>
+<ellipse fill="none" stroke="black" cx="587.29" cy="-37.9" rx="37.9" ry="37.9"/>
+<text xml:space="preserve" text-anchor="middle" x="587.29" y="-34.3" font-family="Helvetica,sans-Serif" font-size="12.00">ERROR</text>
+</g>
+
+<g id="edge9" class="edge">
+<title>STOP-&gt;ERROR</title>
+<path fill="none" stroke="black" d="M486.81,-71.25C502.59,-65.96 522.52,-59.27 540.4,-53.28"/>
+<polygon fill="black" stroke="black" points="541.4,-56.64 549.77,-50.14 539.17,-50 541.4,-56.64"/>
+<text xml:space="preserve" text-anchor="middle" x="518.75" y="-67.51" font-family="Helvetica,sans-Serif" font-size="10.00">rx = 0</text>
+</g>
+
+<g id="edge10" class="edge">
+<title>ERROR-&gt;IDLE</title>
+<path fill="none" stroke="black" d="M549.67,-30.88C524.1,-26.58 489.1,-21.9 458.02,-21.9 198.75,-21.9 198.75,-21.9 198.75,-21.9 165.53,-21.9 131.31,-38.38 106.94,-53.46"/>
+<polygon fill="black" stroke="black" points="105.25,-50.38 98.74,-58.74 109.04,-56.27 105.25,-50.38"/>
+<text xml:space="preserve" text-anchor="middle" x="331.75" y="-24.9" font-family="Helvetica,sans-Serif" font-size="10.00">rx = 1</text>
+</g>
+</g>
+</svg>

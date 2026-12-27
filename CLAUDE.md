@@ -180,7 +180,8 @@ and is not in the registry.
 - Unit tests are `src/**/*.test.ts(x)`, run by Vitest from the repository
   root. They run in Node; a test that needs a DOM starts with
   `// @vitest-environment happy-dom`, and component tests use
-  `@testing-library/preact`.
+  `@testing-library/preact`. DOMPurify does not sanitize under happy-dom, so the
+  Diagram Scratchpad's sanitizer tests use `// @vitest-environment jsdom`.
 - Page tests are `tests/*.spec.ts`, run by Playwright in Chromium against
   `dist/` served by `vite preview`. Build first; `npm run test:e2e` does.
 - Playwright serves `dist/` on port 4173, or on the port in
@@ -337,6 +338,9 @@ each module. Use these instead of writing new copies.
   pages), EPS (`drawingEps`) or PNG (`drawingPng`, with `setPngDpi` for the
   print resolution). `crc32` is here too. The options that reproduce the QR
   Code and Barcode pages' files are in `tests/shared-exports.spec.ts`.
+  `export/svg-image.ts` turns an SVG element drawn by a library into an SVG
+  file (`svgFile`) or a PNG (`svgPng`, after checking `fitsCanvas`); the LaTeX
+  and Diagram Scratchpads use it.
 
 Nothing in `src/shared/` shows UI. Messages such as toasts belong to the UI
 components in `src/ui/`.
