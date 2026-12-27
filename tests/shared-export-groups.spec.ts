@@ -1,9 +1,9 @@
 // Pixels of stroke, circle and fill groups drawn by the shared PNG writer in
 // Chromium: line snapping, dashes, hairlines, colors per group, circles, arcs,
 // fills, frames at the page edge, and a PNG file that decodes to the same
-// pixels. Also renders a PDF whose pages share one content stream.
+// pixels. Also renders a PDF whose pages share one content stream, with pdf.js
+// from npm.
 
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
@@ -259,37 +259,27 @@ test('a frame at the page edge is equally thick on all four sides', async ({ pag
   }
 });
 
-// pdf.js is vendored with the PDF Toolkit page. When that page moves to npm
-// packages, this test should load pdf.js from there instead.
-const pdfjsDir = fileURLToPath(new URL('../public/pdf/', import.meta.url));
+// pdf.js from npm, served to the page from node_modules under a test-only path.
+const pdfjsBuild = fileURLToPath(new URL('../node_modules/pdfjs-dist/build/', import.meta.url));
+const pdfjsFiles = ['pdf.min.mjs', 'pdf.worker.min.mjs', 'pdf.renderer.min.mjs'];
 
 test('100 dot grid pages sharing one content stream render the same', async ({ page }) => {
-  test.skip(!existsSync(pdfjsDir + 'pdfjs.js'), 'pdf.js is not in public/pdf/');
+  await page.route('**/__pdfjs/*', async (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+    if (!pdfjsFiles.includes(name)) return route.abort();
+    await route.fulfill({
+      contentType: 'text/javascript',
+      body: await readFile(pdfjsBuild + name, 'utf8'),
+    });
+  });
   await page.goto('');
   await page.addScriptTag({ content: bundle });
-  await page.addScriptTag({ content: await readFile(pdfjsDir + 'pdfjs.js', 'utf8') });
-  await page.addScriptTag({ content: await readFile(pdfjsDir + 'pdfjs-worker.js', 'utf8') });
   const result = await page.evaluate(async () => {
     const S = (globalThis as unknown as SharedGlobal).SharedExport;
-    type PdfJs = {
-      GlobalWorkerOptions: { workerPort: Worker | null };
-      getDocument(src: { data: Uint8Array }): {
-        promise: Promise<{
-          numPages: number;
-          getPage(n: number): Promise<{
-            getViewport(o: { scale: number }): { width: number; height: number };
-            render(o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }): {
-              promise: Promise<void>;
-            };
-          }>;
-        }>;
-      };
-    };
-    const g = globalThis as unknown as { pdfjsLib: PdfJs; pdfjsWorkerCode: () => void };
-    const url = URL.createObjectURL(
-      new Blob(['(' + g.pdfjsWorkerCode.toString() + ')()'], { type: 'text/javascript' }),
-    );
-    g.pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url);
+    const base = new URL('__pdfjs/', location.href).href;
+    const pdfjs = (await import(base + 'pdf.min.mjs')) as typeof import('pdfjs-dist');
+    pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+    pdfjs.GlobalWorkerOptions.rendererSrc = base + 'pdf.renderer.min.mjs';
 
     const circles: [number, number, number][] = [];
     for (let x = 10; x <= 200; x += 5) for (let y = 10; y <= 287; y += 5) circles.push([x, y, 0.4]);
@@ -310,16 +300,21 @@ test('100 dot grid pages sharing one content stream render the same', async ({ p
       Array.from({ length: 100 }, () => sheet),
       { producer: 'p', shareContents: true },
     );
-    const doc = await g.pdfjsLib.getDocument({ data: new TextEncoder().encode(pdf) }).promise;
+    const doc = await pdfjs.getDocument({ data: new TextEncoder().encode(pdf) }).promise;
     const render = async (n: number) => {
       const p = await doc.getPage(n);
       const viewport = p.getViewport({ scale: 1 });
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(viewport.width);
       canvas.height = Math.round(viewport.height);
-      const ctx = canvas.getContext('2d');
+      await p.render({ canvas, viewport }).promise;
+      // Copied onto a canvas of this page, since pdf.js may draw on an OffscreenCanvas.
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const ctx = copy.getContext('2d');
       if (!ctx) throw new Error('No canvas');
-      await p.render({ canvasContext: ctx, viewport }).promise;
+      ctx.drawImage(canvas, 0, 0);
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       let dark = 0;
       for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 128) dark++;
