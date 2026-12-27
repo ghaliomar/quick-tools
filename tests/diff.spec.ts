@@ -367,3 +367,95 @@ test.describe('at 390 px', () => {
     expect(problems).toEqual([]);
   });
 });
+
+test('links the jsdiff license, served with the page', async ({ page, request }) => {
+  await open(page);
+  const link = page.locator('.diff-foot').getByRole('link', { name: 'BSD-3-Clause' });
+  const href = await link.getAttribute('href');
+  expect(href).toMatch(/LICENSE-jsdiff-.*\.txt$/);
+  const response = await request.get(new URL(href ?? '', page.url()).href);
+  expect(response.status()).toBe(200);
+  expect(await response.text()).toContain('BSD 3-Clause License');
+});
+
+test('text boxes turn off spelling, completion and capitals', async ({ page }) => {
+  await open(page);
+  for (const side of ['Original', 'Changed'] as const) {
+    const el = box(page, side);
+    await expect(el).toHaveAttribute('spellcheck', 'false');
+    await expect(el).toHaveAttribute('autocomplete', 'off');
+    await expect(el).toHaveAttribute('autocapitalize', 'off');
+  }
+  await expect(page.getByText('Spaces, tabs and indentation are not compared')).toBeVisible();
+  await expect(page.getByText('Added or removed empty lines do not count')).toBeVisible();
+});
+
+test('a fold is 44 px tall and opening it focuses the first line it showed', async ({ page }) => {
+  await open(page);
+  await enter(page, numbered(40), numbered(40, 20));
+  const button = page.locator('.diff-fold button').first();
+  expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.diff-fold')).toHaveCount(1);
+  await expect(table(page).locator('tbody tr').first()).toBeFocused();
+});
+
+test('shows the busy line and cancels a slow comparison', async ({ page }) => {
+  // A worker that never answers.
+  await page.addInitScript(() => {
+    window.Worker = class {
+      addEventListener() {}
+      postMessage() {}
+      terminate() {}
+    } as unknown as typeof Worker;
+  });
+  await open(page);
+  await enter(page, 'a\n', 'b\n');
+  const busy = page.locator('.diff-busy');
+  await expect(busy).toContainText('Comparing… 0 s');
+  await expect(summary(page)).toBeHidden();
+  await busy.getByRole('button', { name: 'Cancel' }).click();
+  await expect(busy).toHaveCount(0);
+  await expect(summary(page)).toHaveText(
+    'Comparison cancelled. Edit either text to compare again.',
+  );
+  await expect(summary(page)).toBeFocused();
+  await expect(page.getByText('Comparison cancelled.', { exact: true })).toBeVisible();
+});
+
+test('compares on the page where workers are not available', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => {
+    delete (window as { Worker?: unknown }).Worker;
+  });
+  const problems = await open(page);
+  expect(await page.evaluate(() => typeof Worker)).toBe('undefined');
+  await enter(page, original, changed);
+  await expect(summary(page)).toHaveText('2 changes: \u22122 +2 lines');
+  await expect(table(page).locator('tbody tr').first().locator('.diff-add mark')).toHaveText([
+    'red',
+    'leaped',
+    '!',
+  ]);
+  await page.getByRole('button', { name: 'Copy patch' }).click();
+  await expect(page.getByRole('status')).toHaveText('Patch copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('+price = 12\n');
+  expect(problems).toEqual([]);
+});
+
+test.describe('file names at 390 px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('wrap, so the line ending and BOM tags stay visible', async ({ page }) => {
+    await open(page);
+    const name = 'a-rather-long-file-name-for-a-narrow-screen-with-a-version-2.txt';
+    await chooseFile(page, 'Original', { name, buffer: Buffer.from('\ufeffa\r\n') });
+    const hint = page.getByText(`${name} · CRLF, BOM`);
+    await expect(hint).toBeVisible();
+    const fits = await hint.evaluate(
+      (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= 390,
+    );
+    expect(fits).toBe(true);
+  });
+});
