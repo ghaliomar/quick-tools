@@ -217,18 +217,33 @@ and the recorded files in `tests/golden/<tool>/`:
 - Table: each output format as Copy puts it on the clipboard, for pasted text,
   spreadsheet and web page HTML, CSV, Markdown and LaTeX.
 - Diff: summary, side-by-side and unified rows, and the downloaded `.patch`.
-- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it: for
-  each page the text drawn (Form XObjects included), size, rotation and image
-  boxes, and for each form field its value and each widget's `/AS` and
-  appearance text. The input files are in `tests/golden/pdf/fixtures/`,
-  written by `tests/golden/pdf-fixtures.ts`.
+- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it.
+  For each page: the text drawn (Form XObjects included), size, rotation,
+  image boxes, and each Form XObject it draws (such as a flattened field) with
+  its box, the strings and path-painting operators inside it, and a hash of
+  its stream. For each form field: its value, and for each widget its `/AS`, a
+  hash of each appearance state, and the text, path count and hash of the
+  appearance in use. The input files are in `tests/golden/pdf/fixtures/`,
+  written by `tests/golden/pdf-fixtures.ts`. `form-needappearances.pdf` has
+  `/NeedAppearances true`, a text field with a value but no appearance, a text
+  field whose appearance shows an older value, and two check boxes with only a
+  `/Yes` appearance, one of them checked, as LaTeX hyperref writes them.
 
 While a legacy page exists, its spec runs with the other page tests and fails
 when the page's output no longer matches the files. `npm run test:golden` runs
 only these specs. `npm run golden` records the fixtures and the golden files
-again, deletes files that are no longer produced, and writes nothing if a test
-fails. Run it only when a change to a legacy page is meant to change its
-output.
+again. The specs stage what they record in
+`node_modules/.cache/quick-tools-golden/`, and the script copies it into
+`tests/golden/`, deleting files that are no longer produced, only when the
+whole run passed. A failing test in any spec leaves every tool's files as they
+were. Running the specs with `GOLDEN_UPDATE=1` outside the script only stages.
+Run `npm run golden` only when a change to a legacy page is meant to change
+its output. Arguments after `npm run golden --` go to the last step of the
+script (`staging.ts apply`), not to Playwright. To record only some specs, run
+the steps by hand: `npm run build`, `node tests/golden/staging.ts clear`,
+`GOLDEN_UPDATE=1 npx playwright test <spec>`, then
+`node tests/golden/staging.ts apply`. Once `public/pdf/index.html` is gone,
+`pdf-fixtures.ts` leaves the fixtures alone.
 
 Once a tool is ported and its page leaves `public/`, its spec is skipped and
 its golden files are frozen. The port compares against them in its own tests
@@ -246,7 +261,23 @@ port must reproduce:
   output files are compared exactly.
 - `diffFacts`: the patch text and both views as rows (`kind`, line numbers,
   text and highlighted pieces), without CSS classes.
-- `pdfFacts`: `describePdf` of each saved PDF.
+- `pdfFacts`: the facts of each saved PDF. Path counts and hashes depend on
+  how the legacy page and pdf-lib draw, so they become `drawn` (a widget or
+  flattened field draws text or paths) and `marked` (a check box or radio
+  button shows a look other than its `/Off` one). Flattened check boxes and
+  radio buttons also need `describePdf` of the fixture that was opened, and
+  are found by their box: flattened boxes are compared exactly and matched to
+  the opened PDF's widgets within 0.01. A port must therefore flatten each
+  field into a Form XObject whose `/BBox` maps onto the widget's `/Rect`, as
+  pdf-lib does. A field drawn straight into the page content leaves no `forms`
+  entry and fails. A flattened box is `marked: true` when it draws one of the
+  opened widget's non-Off looks or a new look with text (a check mark from a
+  font), `false` when it draws the widget's `/Off` look, and `'unknown'` when
+  it draws a new look without text, which could be an empty box or a check
+  mark made of paths. A port that flattens with new path drawings must check
+  those boxes another way: reuse the opened PDF's looks, or render the page.
+  The records already hold `'unknown'` for the new `/Off` looks that the
+  legacy page's `markAppearance` draws.
 
 A port builds the same shape from its own output and compares it with the
 helper's result for the golden file, read with `readGoldenJson` or
