@@ -7,10 +7,9 @@ import {
   listGolden,
   readGolden,
   readGoldenBytes,
-  removeGolden,
   updating,
   viaJson,
-  writeGolden,
+  stageGolden,
 } from './files.ts';
 
 // Playwright helpers shared by the golden specs: capturing what a page downloads or copies,
@@ -110,8 +109,9 @@ export function timers(page: Page, ms: number): Promise<void> {
  *
  * - Once that page is gone (the tool is ported), every test in the spec is skipped and the
  *   files stay as they are: they are the reference the port is checked against.
- * - Under `npm run golden` the tests run one after another and stop at the first failure. The
- *   files are written only when every test passed, and files no longer produced are deleted.
+ * - Under `npm run golden` the tests run one after another and stop at the first failure. When
+ *   every test in the spec passed, its files are staged (see stageGolden); `npm run golden`
+ *   copies them into tests/golden/ only if the whole run passed.
  * - Otherwise the tests compare with the files.
  *
  * `expected` lists every file the spec produces, relative to tests/golden/.
@@ -129,9 +129,7 @@ export function goldenSpec(dir: string, legacyPage: string, expected: () => stri
   });
   test.afterAll(() => {
     if (!updating || failed || gone || !pending.size) return;
-    for (const [path, content] of pending) writeGolden(path, content);
-    const keep = new Set(expected());
-    for (const path of listGolden(dir)) if (!keep.has(path)) removeGolden(path);
+    stageGolden(dir, pending, expected());
   });
   if (!updating) {
     test(`${dir}: no other files`, () => {

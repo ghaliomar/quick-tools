@@ -1,16 +1,36 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
-import { PDFDocument, StandardFonts, degrees, type PDFFont, type PDFPage } from 'pdf-lib';
-import { writeGolden } from './files.ts';
+import {
+  PDFBool,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFString,
+  StandardFonts,
+  degrees,
+  type PDFFont,
+  type PDFPage,
+} from 'pdf-lib';
+import { goldenRoot, writeGolden } from './files.ts';
 
 // Writes the input files for the PDF golden tests to tests/golden/pdf/fixtures/. The output is
 // the same on every run: no dates or IDs, and the PNG uses stored (uncompressed) deflate.
 //
 //   node tests/golden/pdf-fixtures.ts
 //
+// Once the legacy PDF page (public/pdf/index.html) is gone, the fixtures belong to golden files
+// that can no longer be recorded again, so the script leaves them as they are.
+//
 // a.pdf     3 pages: A1 (A4), A2 (US Letter, landscape), A3 (A4, /Rotate 90)
 // b.pdf     2 pages: B1 (400 x 300), B2 (300 x 400, /Rotate 180)
 // form.pdf  2 pages with an AcroForm: text fields (one multiline, one filled in), a check box,
 //           a radio group, a dropdown, and a text field on page 2
+// form-needappearances.pdf
+//           1 page with /NeedAppearances true in its AcroForm: a text field with a value
+//           (/V) and no appearance (/AP), a text field whose appearance shows an older
+//           value, and two check boxes whose normal appearance has only the /Yes state, as
+//           LaTeX hyperref writes them, one of them checked
 // image.png 40 x 20 pixels, RGB
 
 const A4: [number, number] = [595.28, 841.89];
@@ -60,6 +80,40 @@ async function formPdf() {
   return doc.save({ useObjectStreams: false });
 }
 
+async function needAppearancesPdf() {
+  const { doc, font } = await newDoc();
+  const page = doc.addPage(A4);
+  marker(page, font, 'N1');
+  const form = doc.getForm();
+  const text = form.createTextField('prefilled');
+  text.addToPage(page, { x: 40, y: 700, width: 240, height: 22, font });
+  text.acroField.dict.set(PDFName.of('V'), PDFString.of('From /V'));
+  for (const w of text.acroField.getWidgets()) w.dict.delete(PDFName.of('AP'));
+  const box = form.createCheckBox('yes_only');
+  box.addToPage(page, { x: 40, y: 650, width: 16, height: 16 });
+  for (const w of box.acroField.getWidgets()) {
+    const ap = w.dict.lookup(PDFName.of('AP'), PDFDict);
+    ap.delete(PDFName.of('D'));
+    ap.lookup(PDFName.of('N'), PDFDict).delete(PDFName.of('Off'));
+    w.dict.set(PDFName.of('AS'), PDFName.of('Off'));
+  }
+  const checked = form.createCheckBox('was_checked');
+  checked.addToPage(page, { x: 100, y: 650, width: 16, height: 16 });
+  checked.check();
+  for (const w of checked.acroField.getWidgets()) {
+    const ap = w.dict.lookup(PDFName.of('AP'), PDFDict);
+    ap.delete(PDFName.of('D'));
+    ap.lookup(PDFName.of('N'), PDFDict).delete(PDFName.of('Off'));
+  }
+  // An appearance that no longer matches the value: readers must redraw it.
+  const stale = form.createTextField('stale');
+  stale.setText('Stale');
+  stale.addToPage(page, { x: 40, y: 600, width: 240, height: 22, font });
+  stale.acroField.dict.set(PDFName.of('V'), PDFString.of('Fresh'));
+  form.acroForm.dict.set(PDFName.of('NeedAppearances'), PDFBool.True);
+  return doc.save({ useObjectStreams: false, updateFieldAppearances: false });
+}
+
 function png(
   width: number,
   height: number,
@@ -89,23 +143,28 @@ function png(
   ]);
 }
 
-writeGolden(
-  'pdf/fixtures/a.pdf',
-  await pagesPdf([
-    { text: 'A1', size: A4 },
-    { text: 'A2', size: [792, 612] },
-    { text: 'A3', size: A4, rotate: 90 },
-  ]),
-);
-writeGolden(
-  'pdf/fixtures/b.pdf',
-  await pagesPdf([
-    { text: 'B1', size: [400, 300] },
-    { text: 'B2', size: [300, 400], rotate: 180 },
-  ]),
-);
-writeGolden('pdf/fixtures/form.pdf', await formPdf());
-writeGolden(
-  'pdf/fixtures/image.png',
-  png(40, 20, (x, y) => (x < 20 ? [200, 40, 40] : y < 10 ? [40, 160, 40] : [40, 40, 200])),
-);
+if (existsSync(join(goldenRoot, '..', '..', 'public', 'pdf', 'index.html'))) {
+  writeGolden(
+    'pdf/fixtures/a.pdf',
+    await pagesPdf([
+      { text: 'A1', size: A4 },
+      { text: 'A2', size: [792, 612] },
+      { text: 'A3', size: A4, rotate: 90 },
+    ]),
+  );
+  writeGolden(
+    'pdf/fixtures/b.pdf',
+    await pagesPdf([
+      { text: 'B1', size: [400, 300] },
+      { text: 'B2', size: [300, 400], rotate: 180 },
+    ]),
+  );
+  writeGolden('pdf/fixtures/form.pdf', await formPdf());
+  writeGolden('pdf/fixtures/form-needappearances.pdf', await needAppearancesPdf());
+  writeGolden(
+    'pdf/fixtures/image.png',
+    png(40, 20, (x, y) => (x < 20 ? [200, 40, 40] : y < 10 ? [40, 160, 40] : [40, 40, 200])),
+  );
+} else {
+  console.log('public/pdf/index.html is gone, so the PDF fixtures are left as they are.');
+}
