@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   PDFArray,
   PDFDict,
@@ -34,17 +35,57 @@ function multiply(m: Matrix, n: Matrix): Matrix {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
+/** The box [x, y, width, height] that the rectangle [x0, y0, x1, y1] covers after `m`. */
+function boxAfter(rect: number[], m: Matrix): number[] {
+  const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = rect;
+  const corners = [
+    [x0, y0],
+    [x1, y0],
+    [x0, y1],
+    [x1, y1],
+  ].map(([x = 0, y = 0]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
+  const xs = corners.map((p) => p[0] ?? 0);
+  const ys = corners.map((p) => p[1] ?? 0);
+  const left = Math.min(...xs);
+  const bottom = Math.min(...ys);
+  return [left, bottom, Math.max(...xs) - left, Math.max(...ys) - bottom].map(round);
+}
+
+const PAINT = new Set(['f', 'F', 'f*', 'S', 's', 'B', 'B*', 'b', 'b*']);
+
+function numbers(context: PDFContext, obj: PDFObject | undefined): number[] {
+  const arr = lookup(context, obj);
+  if (!(arr instanceof PDFArray)) return [];
+  return arr.asArray().map((v) => {
+    const n = lookup(context, v);
+    return n instanceof PDFNumber ? n.asNumber() : 0;
+  });
+}
+
 export interface Drawn {
   /** Strings shown, in drawing order, as Latin-1 text. */
   text: string[];
   /** Each image drawn, as the box [x, y, width, height] it covers in page space. */
   images: number[][];
+  /** Path-painting operators (f F f* S s B B* b b*), including those inside Form XObjects. */
+  paths: number;
+  /**
+   * Each Form XObject drawn by this content itself (not by another Form XObject): the box its
+   * /BBox covers in page space, the strings and path-painting operators inside it, and a hash
+   * of its stream, so a check box drawn checked and one drawn empty can be told apart.
+   */
+  forms: { box: number[]; text: number; paths: number; hash: string }[];
 }
 
 type Operand = number | string | { name: string } | Operand[] | null;
 
 function lookup(context: PDFContext, obj: PDFObject | undefined): PDFObject | undefined {
   return obj instanceof PDFRef ? context.lookup(obj) : obj;
+}
+
+/** A short hash of a stream's decoded bytes, to tell whether two drawings are the same. */
+export function streamHash(stream: PDFStream): string {
+  return createHash('sha256').update(streamText(stream), 'latin1').digest('hex').slice(0, 12);
 }
 
 /** The decoded bytes of a stream, as a Latin-1 string. */
@@ -159,7 +200,8 @@ export function runContent(
   const saved: Matrix[] = [];
   let m = ctm;
   parse(src, (op, args) => {
-    if (op === 'q') saved.push(m);
+    if (PAINT.has(op)) out.paths++;
+    else if (op === 'q') saved.push(m);
     else if (op === 'Q') m = saved.pop() ?? m;
     else if (op === 'cm' && args.length === 6 && args.every((a) => typeof a === 'number')) {
       m = multiply(args as Matrix, m);
@@ -177,35 +219,30 @@ export function runContent(
       if (!(xobject instanceof PDFStream)) return;
       const subtype = xobject.dict.get(PDFName.of('Subtype'));
       if (subtype === PDFName.of('Image')) {
-        const corners = [
-          [0, 0],
-          [1, 0],
-          [0, 1],
-          [1, 1],
-        ].map(([x = 0, y = 0]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
-        const xs = corners.map((p) => p[0] ?? 0);
-        const ys = corners.map((p) => p[1] ?? 0);
-        const x0 = Math.min(...xs);
-        const y0 = Math.min(...ys);
-        out.images.push([x0, y0, Math.max(...xs) - x0, Math.max(...ys) - y0].map(round));
+        out.images.push(boxAfter([0, 0, 1, 1], m));
       } else if (subtype === PDFName.of('Form') && depth < 8) {
-        const matrix = lookup(context, xobject.dict.get(PDFName.of('Matrix')));
-        const values =
-          matrix instanceof PDFArray
-            ? matrix.asArray().map((v) => {
-                const n = lookup(context, v);
-                return n instanceof PDFNumber ? n.asNumber() : 0;
-              })
-            : [];
+        const matrix = numbers(context, xobject.dict.get(PDFName.of('Matrix')));
+        const fm = multiply(matrix.length === 6 ? (matrix as Matrix) : identity, m);
         const own = lookup(context, xobject.dict.get(PDFName.of('Resources')));
+        const before = out.paths;
+        const strings = out.text.length;
         runContent(
           context,
           streamText(xobject),
           own instanceof PDFDict ? own : resources,
           out,
-          multiply(values.length === 6 ? (values as Matrix) : identity, m),
+          fm,
           depth + 1,
         );
+        if (depth === 0) {
+          const bbox = numbers(context, xobject.dict.get(PDFName.of('BBox')));
+          out.forms.push({
+            box: boxAfter(bbox, fm),
+            text: out.text.length - strings,
+            paths: out.paths - before,
+            hash: streamHash(xobject),
+          });
+        }
       }
     }
   });
