@@ -1,0 +1,17 @@
+{
+  "case": { "id": "code128-non-ascii", "format": "code128", "data": "café", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "Code 128 holds only basic ASCII characters (no accents, symbols such as € or emoji). \"é\" can’t be encoded.",
+      "fix": null
+    }
+  ],
+  "encoding": {
+    "error": "Code 128 holds only basic ASCII characters (no accents, symbols such as € or emoji). \"é\" can’t be encoded.",
+    "fix": null
+  },
+  "download": null
+}

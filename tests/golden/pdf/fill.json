@@ -1,0 +1,149 @@
+{
+  "case": {
+    "id": "fill",
+    "file": "form.pdf",
+    "values": {
+      "name": { "text": "Ada Lovelace" },
+      "comments": { "text": "First line\nSecond line, with \"quotes\" & ümlauts" },
+      "agree": { "checked": true },
+      "color": { "choose": "green" },
+      "country": { "select": "France" },
+      "page2_note": { "text": "On page 2" }
+    }
+  },
+  "fieldList": [
+    ["Name", "Ada Lovelace", "text · p. 1"],
+    ["Comments", "First line\nSecond line, with \"quotes\" & ümlauts", "text · p. 1"],
+    ["Reference", "Q-123", "text · p. 1"],
+    ["Agree", "checked", "checkbox · p. 1"],
+    ["Color", "green", "choice · p. 1"],
+    ["Country", "France", "list · p. 1"],
+    ["Page2 note", "On page 2", "text · p. 2"]
+  ],
+  "download": "form-filled.pdf",
+  "pdf": {
+    "pageCount": 2,
+    "pages": [
+      {
+        "text": ["F1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": [],
+        "annotations": 8
+      },
+      {
+        "text": ["F2"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": [],
+        "annotations": 1
+      }
+    ],
+    "acroForm": true,
+    "fields": [
+      {
+        "name": "name",
+        "type": "text",
+        "value": "Ada Lovelace",
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 699.5, 241, 23],
+            "state": null,
+            "appearance": { "states": null, "text": ["Ada Lovelace"] }
+          }
+        ]
+      },
+      {
+        "name": "comments",
+        "type": "text",
+        "value": "First line\nSecond line, with \"quotes\" & ümlauts",
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 599.5, 301, 71],
+            "state": null,
+            "appearance": { "states": null, "text": ["First line", "Second"] }
+          }
+        ]
+      },
+      {
+        "name": "reference",
+        "type": "text",
+        "value": "Q-123",
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [359.5, 699.5, 151, 23],
+            "state": null,
+            "appearance": { "states": null, "text": ["Q-123"] }
+          }
+        ]
+      },
+      {
+        "name": "agree",
+        "type": "checkbox",
+        "value": true,
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 559.5, 17, 17],
+            "state": "Yes",
+            "appearance": { "states": ["Off", "Yes"], "text": [] }
+          }
+        ]
+      },
+      {
+        "name": "color",
+        "type": "radio",
+        "value": "green",
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 519.5, 17, 17],
+            "state": "Off",
+            "appearance": { "states": ["0", "Off"], "text": [] }
+          },
+          {
+            "page": 0,
+            "rect": [99.5, 519.5, 17, 17],
+            "state": "1",
+            "appearance": { "states": ["1", "Off"], "text": [] }
+          },
+          {
+            "page": 0,
+            "rect": [159.5, 519.5, 17, 17],
+            "state": "Off",
+            "appearance": { "states": ["2", "Off"], "text": [] }
+          }
+        ]
+      },
+      {
+        "name": "country",
+        "type": "dropdown",
+        "value": ["France"],
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 469.5, 161, 23],
+            "state": null,
+            "appearance": { "states": null, "text": ["France"] }
+          }
+        ]
+      },
+      {
+        "name": "page2_note",
+        "type": "text",
+        "value": "On page 2",
+        "widgets": [
+          {
+            "page": 1,
+            "rect": [39.5, 699.5, 241, 23],
+            "state": null,
+            "appearance": { "states": null, "text": ["On page 2"] }
+          }
+        ]
+      }
+    ]
+  }
+}

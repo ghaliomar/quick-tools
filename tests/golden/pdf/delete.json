@@ -1,0 +1,38 @@
+{
+  "case": {
+    "id": "delete",
+    "files": ["a.pdf", "b.pdf"],
+    "steps": [{ "select": [2, 4] }, { "action": "delete" }],
+    "output": { "save": "all" }
+  },
+  "shown": ["a.pdf · p. 1", "a.pdf · p. 3", "b.pdf · p. 2"],
+  "download": "combined.pdf",
+  "pdf": {
+    "pageCount": 3,
+    "pages": [
+      {
+        "text": ["A1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": [],
+        "annotations": 0
+      },
+      {
+        "text": ["A3"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 90,
+        "images": [],
+        "annotations": 0
+      },
+      {
+        "text": ["B2"],
+        "mediaBox": [0, 0, 300, 400],
+        "rotation": 180,
+        "images": [],
+        "annotations": 0
+      }
+    ],
+    "acroForm": false,
+    "fields": []
+  }
+}

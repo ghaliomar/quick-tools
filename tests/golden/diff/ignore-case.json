@@ -1,0 +1,35 @@
+{
+  "case": {
+    "id": "ignore-case",
+    "a": { "text": "Hello World\nfoo\n" },
+    "b": { "text": "hello world\nFOO bar\n" },
+    "options": { "ignoreCase": true }
+  },
+  "summary": "1 change: −1 +1 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "kind": "eq",
+      "a": { "line": 1, "text": "Hello World" },
+      "b": { "line": 1, "text": "hello world" }
+    },
+    {
+      "kind": "chg",
+      "a": { "line": 2, "text": "foo" },
+      "b": { "line": 2, "text": "FOO bar", "pieces": [["FOO", false], [" bar", true]] },
+      "change": 0
+    }
+  ],
+  "unified": [
+    { "kind": "eq", "a": 1, "b": 1, "text": "Hello World" },
+    { "kind": "del", "a": 2, "b": null, "text": "foo", "change": 0 },
+    {
+      "kind": "add",
+      "a": null,
+      "b": 2,
+      "text": "FOO bar",
+      "pieces": [["FOO", false], [" bar", true]]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "case": {
+    "id": "insert-only",
+    "a": { "text": "one\ntwo\nthree\n" },
+    "b": { "text": "zero\none\ntwo\ntwo and a half\nthree\nfour\n" }
+  },
+  "summary": "3 changes: −0 +3 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "kind": "chg", "a": null, "b": { "line": 1, "text": "zero" }, "change": 0 },
+    { "kind": "eq", "a": { "line": 1, "text": "one" }, "b": { "line": 2, "text": "one" } },
+    { "kind": "eq", "a": { "line": 2, "text": "two" }, "b": { "line": 3, "text": "two" } },
+    { "kind": "chg", "a": null, "b": { "line": 4, "text": "two and a half" }, "change": 1 },
+    { "kind": "eq", "a": { "line": 3, "text": "three" }, "b": { "line": 5, "text": "three" } },
+    { "kind": "chg", "a": null, "b": { "line": 6, "text": "four" }, "change": 2 }
+  ],
+  "unified": [
+    { "kind": "add", "a": null, "b": 1, "text": "zero", "change": 0 },
+    { "kind": "eq", "a": 1, "b": 2, "text": "one" },
+    { "kind": "eq", "a": 2, "b": 3, "text": "two" },
+    { "kind": "add", "a": null, "b": 4, "text": "two and a half", "change": 1 },
+    { "kind": "eq", "a": 3, "b": 5, "text": "three" },
+    { "kind": "add", "a": null, "b": 6, "text": "four", "change": 2 }
+  ]
+}

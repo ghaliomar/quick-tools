@@ -1,0 +1,26 @@
+{
+  "case": {
+    "id": "semicolon",
+    "paste": { "text": "Item;Price;Qty\nApple;1,20;3\nPear;0,95;10\n\"A;B\";2,00;1\n" }
+  },
+  "info": "Detected: Semicolon-separated · 4 rows × 3 columns",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs} in the preamble.",
+    "md": "",
+    "html": "",
+    "csv": "",
+    "tsv": "",
+    "json": "One object per row, keyed by the header; values are kept as text."
+  },
+  "variantNotes": {}
+}

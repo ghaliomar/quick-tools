@@ -1,0 +1,8 @@
+{
+  "case": { "id": "ean13-letters", "format": "ean13", "data": "59012341234a", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [{ "cls": "err", "text": "EAN-13 holds digits only.", "fix": null }],
+  "encoding": { "error": "EAN-13 holds digits only.", "fix": null },
+  "download": null
+}

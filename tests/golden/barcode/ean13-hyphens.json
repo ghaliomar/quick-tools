@@ -1,0 +1,17 @@
+{
+  "case": { "id": "ean13-hyphens", "format": "ean13", "data": "400-6381-33393-1" },
+  "info": "EAN-13 · 4006381333931 · 37.3 × 25.8 mm including margins",
+  "pxinfo": "→ 452 × 313 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [],
+  "encoding": {
+    "value": "4006381333931",
+    "bits": "10100011010100111010111101111010001001011001101010100001010000101000010111010010000101100110101",
+    "tall": "11100000000000000000000000000000000000000000011111000000000000000000000000000000000000000000111",
+    "addon": null,
+    "text": { "kind": "ean13", "s": "4006381333931" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-ean13-4006381333931.svg"
+}

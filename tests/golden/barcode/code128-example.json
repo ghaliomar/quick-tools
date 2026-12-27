@@ -1,0 +1,17 @@
+{
+  "case": { "id": "code128-example", "format": "code128", "data": "ABC-12345" },
+  "info": "Code 128 · ABC-12345 · 47.2 × 19.1 mm including margins",
+  "pxinfo": "→ 572 × 231 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [],
+  "encoding": {
+    "value": "ABC-12345",
+    "bits": "110100001001010001100010001011000100010001101001101110010011100110101110111101110110111010111011000100111011001100011101011",
+    "tall": null,
+    "addon": null,
+    "text": { "kind": "center", "s": "ABC-12345" },
+    "upca": null,
+    "symbols": 11,
+    "dataChars": null
+  },
+  "download": "barcode-code128-abc-12345.svg"
+}

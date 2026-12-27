@@ -1,0 +1,17 @@
+{
+  "case": { "id": "code39-symbols", "format": "code39", "data": "A-1.2 $/+%" },
+  "info": "Code 39 · A-1.2 $/+% · 69.6 × 19.1 mm including margins",
+  "pxinfo": "→ 844 × 231 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [],
+  "encoding": {
+    "value": "A-1.2 $/+%",
+    "bits": "10001011101110101110101000101110100010101110111011101000101011101110001010111010101110001010111010001110101110101000100010001010100010001010001010001010001000101010001000100010100010111011101",
+    "tall": null,
+    "addon": null,
+    "text": { "kind": "center", "s": "A-1.2 $/+%" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-code39-a-1-2.svg"
+}

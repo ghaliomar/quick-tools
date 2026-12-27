@@ -1,0 +1,17 @@
+{
+  "case": { "id": "upca-addon2", "format": "upca", "data": "036000291452", "addon": "12" },
+  "info": "UPC-A · 036000291452 + 12 · 45.5 × 25.8 mm including margins",
+  "pxinfo": "→ 552 × 313 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [],
+  "encoding": {
+    "value": "036000291452",
+    "bits": "10100011010111101010111100011010001101000110101010110110011101001100110101110010011101101100101",
+    "tall": "11111111110000000000000000000000000000000000011111000000000000000000000000000000000001111111111",
+    "addon": { "digits": "12", "bits": "10110011001010010011" },
+    "text": { "kind": "upca", "s": "036000291452" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-upca-036000291452-12.svg"
+}

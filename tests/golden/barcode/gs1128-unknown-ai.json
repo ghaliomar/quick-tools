@@ -1,0 +1,22 @@
+{
+  "case": {
+    "id": "gs1128-unknown-ai",
+    "format": "gs1128",
+    "data": "(01)09501101530003(23)1",
+    "rejected": true
+  },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "(23) isn’t a GS1 application identifier: AIs starting with 23 have 3 digits.",
+      "fix": null
+    }
+  ],
+  "encoding": {
+    "error": "(23) isn’t a GS1 application identifier: AIs starting with 23 have 3 digits.",
+    "fix": null
+  },
+  "download": null
+}

@@ -1,0 +1,12 @@
+{
+  "case": {
+    "id": "identical",
+    "a": { "text": "alpha\nbeta\ngamma\n" },
+    "b": { "text": "alpha\nbeta\ngamma\n" }
+  },
+  "summary": "The texts are identical.",
+  "note": "",
+  "patch": null,
+  "sideBySide": [],
+  "unified": []
+}

@@ -1,0 +1,22 @@
+{
+  "case": {
+    "id": "upce-upca-cannot-shorten",
+    "format": "upce",
+    "data": "036000291452",
+    "rejected": true
+  },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "UPC-A 036000291452 can’t be shortened to UPC-E: only codes with the zeros in particular places can (for example 0 12345 00006 5). Use the UPC-A tab for it.",
+      "fix": null
+    }
+  ],
+  "encoding": {
+    "error": "UPC-A 036000291452 can’t be shortened to UPC-E: only codes with the zeros in particular places can (for example 0 12345 00006 5). Use the UPC-A tab for it.",
+    "fix": null
+  },
+  "download": null
+}

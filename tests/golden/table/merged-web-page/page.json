@@ -1,0 +1,29 @@
+{
+  "case": {
+    "id": "merged-web-page",
+    "paste": {
+      "text": "Name\tScores\nTest 1\tTest 2\nAda\t90\t95\nAlan\t85\t88",
+      "html": "<table><thead><tr><th rowspan=\"2\">Name</th><th colspan=\"2\">Scores</th></tr><tr><th>Test 1</th><th>Test 2</th></tr></thead><tbody><tr><td>Ada</td><td>90</td><td>95</td></tr><tr><td>Alan</td><td>85</td><td>88</td></tr></tbody></table>"
+    }
+  },
+  "info": "Pasted table (HTML) · 4 rows × 3 columns · 2 merged cells",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs, multirow} in the preamble.",
+    "md": "Markdown can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "html": "",
+    "csv": "CSV can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "tsv": "TSV can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "json": "One object per row, keyed by the header rows; values are kept as text. JSON can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty."
+  },
+  "variantNotes": {}
+}

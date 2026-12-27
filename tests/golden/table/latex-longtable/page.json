@@ -1,0 +1,28 @@
+{
+  "case": {
+    "id": "latex-longtable",
+    "paste": {
+      "text": "\\begin{longtable}{lll}\n\\caption{A long table} \\label{tab:long} \\\\\n\\toprule\nKey & Value & Unit \\\\\n\\midrule\n\\endfirsthead\nKey & Value & Unit \\\\\n\\midrule\n\\endhead\nmass & 1.0 & kg \\\\\nlength & 2.5 & m \\\\\n\\multirow{2}{*}{time} & 3 & s \\\\\n & 4 & s \\\\\n\\bottomrule\n\\end{longtable}\n"
+    }
+  },
+  "info": "Detected: LaTeX tabular · 5 rows × 3 columns · 1 merged cell · LaTeX options set from the input.",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "A long table",
+    "label": "tab:long"
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs, multirow} in the preamble.",
+    "md": "Markdown can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "html": "",
+    "csv": "CSV can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "tsv": "TSV can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "json": "One object per row, keyed by the header; values are kept as text. JSON can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty."
+  },
+  "variantNotes": {}
+}

@@ -1,0 +1,17 @@
+{
+  "case": { "id": "upce-not-canonical", "format": "upce", "data": "0120003", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "This isn’t a standard UPC-E: the same product (UPC-A 012000000003) is written 01200003, and scanners may reject other forms.",
+      "fix": "Use 01200003"
+    }
+  ],
+  "encoding": {
+    "error": "This isn’t a standard UPC-E: the same product (UPC-A 012000000003) is written 01200003, and scanners may reject other forms.",
+    "fix": "01200003"
+  },
+  "download": null
+}

@@ -1,0 +1,23 @@
+{
+  "case": { "id": "no-header", "paste": { "text": "x\ty\n1\t2\n3\t4\n" }, "header": false },
+  "info": "Detected: Tab-separated · 3 rows × 2 columns",
+  "mode": "auto",
+  "header": false,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs} in the preamble.",
+    "md": "Markdown tables need a header row, so an empty one was added.",
+    "html": "",
+    "csv": "",
+    "tsv": "",
+    "json": "One array per row; values are kept as text. Tick “First row is a header” for objects keyed by column name."
+  },
+  "variantNotes": {}
+}

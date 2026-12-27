@@ -1,0 +1,17 @@
+{
+  "case": { "id": "code128-mixed", "format": "code128", "data": "AB12345678cd90" },
+  "info": "Code 128 · AB12345678cd90 · 61.7 × 19.1 mm including margins",
+  "pxinfo": "→ 748 × 231 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [],
+  "encoding": {
+    "value": "AB12345678cd90",
+    "bits": "11010000100101000110001000101100010111011110101100111001000101100011100010110110000101001011110111010000101100100001001101110010110010011101100110110001101100011101011",
+    "tall": null,
+    "addon": null,
+    "text": { "kind": "center", "s": "AB12345678cd90" },
+    "upca": null,
+    "symbols": 15,
+    "dataChars": null
+  },
+  "download": "barcode-code128-ab12345678cd90.svg"
+}

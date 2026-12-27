@@ -1,0 +1,17 @@
+{
+  "case": { "id": "upce-bad-check", "format": "upce", "data": "04252610", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "The check digit (the last one) should be 4, not 0. A scanner would reject this code.",
+      "fix": "Use 04252614"
+    }
+  ],
+  "encoding": {
+    "error": "The check digit (the last one) should be 4, not 0. A scanner would reject this code.",
+    "fix": "04252614"
+  },
+  "download": null
+}

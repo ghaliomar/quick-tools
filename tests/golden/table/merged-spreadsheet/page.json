@@ -1,0 +1,30 @@
+{
+  "case": {
+    "id": "merged-spreadsheet",
+    "paste": {
+      "text": "Region\tSales\t\n\tQ1\tQ2\nNorth\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5\n",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>"
+    },
+    "latexVariants": { "grid": { "style": "grid" } }
+  },
+  "info": "Pasted table (HTML) · 5 rows × 3 columns · 3 merged cells",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs, multirow} in the preamble.",
+    "md": "Markdown can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "html": "",
+    "csv": "CSV can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "tsv": "TSV can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "json": "One object per row, keyed by the header rows; values are kept as text. JSON can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty."
+  },
+  "variantNotes": { "grid": "Needs \\usepackage{multirow} in the preamble." }
+}

@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "ignore-blank-lines",
+    "a": { "text": "a\n\nb\nc\n" },
+    "b": { "text": "a\nb\n\n\nc\nd\n" },
+    "options": { "ignoreBlankLines": true }
+  },
+  "summary": "1 change: −0 +1 line",
+  "note": "2 changes in blank lines ignored.",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "kind": "fold", "hidden": 3 },
+    { "kind": "ign", "a": null, "b": { "line": 3, "text": "" } },
+    { "kind": "ign", "a": null, "b": { "line": 4, "text": "" } },
+    { "kind": "eq", "a": { "line": 4, "text": "c" }, "b": { "line": 5, "text": "c" } },
+    { "kind": "chg", "a": null, "b": { "line": 6, "text": "d" }, "change": 0 }
+  ],
+  "unified": [
+    { "kind": "fold", "hidden": 3 },
+    { "kind": "ign", "a": null, "b": 3, "text": "" },
+    { "kind": "ign", "a": null, "b": 4, "text": "" },
+    { "kind": "eq", "a": 4, "b": 5, "text": "c" },
+    { "kind": "add", "a": null, "b": 6, "text": "d", "change": 0 }
+  ]
+}

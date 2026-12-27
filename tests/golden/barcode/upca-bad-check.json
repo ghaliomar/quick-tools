@@ -1,0 +1,17 @@
+{
+  "case": { "id": "upca-bad-check", "format": "upca", "data": "036000291453", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "The check digit (the last one) should be 2, not 3. A scanner would reject this code.",
+      "fix": "Use 036000291452"
+    }
+  ],
+  "encoding": {
+    "error": "The check digit (the last one) should be 2, not 3. A scanner would reject this code.",
+    "fix": "036000291452"
+  },
+  "download": null
+}

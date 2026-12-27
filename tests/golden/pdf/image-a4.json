@@ -1,0 +1,39 @@
+{
+  "case": {
+    "id": "image-a4",
+    "files": ["image.png", "b.pdf"],
+    "steps": [{ "select": [1] }, { "action": "rotateRight" }],
+    "output": { "save": "all" },
+    "image": { "size": "a4", "margin": true }
+  },
+  "shown": ["image.png · rotated 90°", "b.pdf · p. 1", "b.pdf · p. 2"],
+  "download": "combined.pdf",
+  "pdf": {
+    "pageCount": 3,
+    "pages": [
+      {
+        "text": [],
+        "mediaBox": [0, 0, 841.89, 595.28],
+        "rotation": 90,
+        "images": [[28.35, 101.34, 785.19, 392.6]],
+        "annotations": 0
+      },
+      {
+        "text": ["B1"],
+        "mediaBox": [0, 0, 400, 300],
+        "rotation": 0,
+        "images": [],
+        "annotations": 0
+      },
+      {
+        "text": ["B2"],
+        "mediaBox": [0, 0, 300, 400],
+        "rotation": 180,
+        "images": [],
+        "annotations": 0
+      }
+    ],
+    "acroForm": false,
+    "fields": []
+  }
+}

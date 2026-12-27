@@ -1,0 +1,11 @@
+--- original
++++ changed
+@@ -1,6 +1,6 @@
+ a
++e
++f
+ b
+ c
+ d
+-e
+-f

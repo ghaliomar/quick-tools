@@ -1,0 +1,14 @@
+{
+  "case": { "id": "empty-original", "a": { "text": "" }, "b": { "text": "new\ntext\n" } },
+  "summary": "1 change: −0 +2 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "kind": "chg", "a": null, "b": { "line": 1, "text": "new" }, "change": 0 },
+    { "kind": "chg", "a": null, "b": { "line": 2, "text": "text" } }
+  ],
+  "unified": [
+    { "kind": "add", "a": null, "b": 1, "text": "new", "change": 0 },
+    { "kind": "add", "a": null, "b": 2, "text": "text" }
+  ]
+}

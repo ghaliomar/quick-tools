@@ -1,0 +1,12 @@
+{
+  "case": {
+    "id": "crlf-vs-lf",
+    "a": { "text": "one\r\ntwo\r\nthree\r\n", "file": "notes.txt" },
+    "b": { "text": "one\ntwo\nthree\n" }
+  },
+  "summary": "The texts differ only in line endings (the original uses CRLF (Windows), the changed text LF (Mac, Linux)).",
+  "note": "",
+  "patch": "notes.patch",
+  "sideBySide": [],
+  "unified": []
+}
