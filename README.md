@@ -372,47 +372,40 @@ written for this page; there's no library.
 
 ### QR Code Generator — [`qr/`](https://ghaliomar.com/quick-tools/qr/)
 
-A QR code generator without ads, sign-ups, tracking or expiring links. The code
-is generated in the browser, so nothing you type leaves the page.
+Makes QR codes in the browser. Code in [`src/tools/qr/`](src/tools/qr/).
 
-- **What to encode** (tabs):
-  - *Text / URL*: anything, as is.
-  - *Wi-Fi*: network name, password, security and hidden network. Phones offer
-    to join when they scan it.
-  - *Contact*: name, phone, email, organization, job title and website, as a
-    vCard 3.0.
-  - *Email*, *Phone*, *SMS*: build `mailto:`, `tel:` and `SMSTO:` codes.
-
-  *Encoded text* under the form shows exactly what goes into the code.
-- **Options.**
-  - *Error correction* L/M/Q/H (default M). If a higher level fits without
-    making the code bigger, the encoder uses it, and the info line says so.
-  - *Quiet zone* in modules (default 4, the standard).
-  - Foreground and background colors, with a transparent-background option.
-- **Scan warnings** for low contrast, light-on-dark colors, a quiet zone under
-  4 modules, and text too long to fit.
+- **Content types** (tabs): plain text or a URL, Wi-Fi (network name,
+  password, security, hidden network), a contact as a vCard 3.0, and `mailto:`,
+  `tel:` and `SMSTO:` codes. On every tab except Text, *Encoded text* shows
+  what goes into the code.
+- **Options.** Error correction L, M, Q or H (default M); the encoder uses a
+  higher level when it fits at the same size, and the line under the preview
+  says so, along with the version, size and byte count. Quiet zone in modules
+  (default 4). Foreground and background colors, or a transparent background.
+- **Warnings** for low contrast, light codes on dark backgrounds, a quiet zone
+  under 4 modules, and text too long for the chosen level.
 - **Exports.**
 
   | Export | Details |
   | --- | --- |
-  | PNG | Size of 256 to 4096 px. Each module is a whole number of pixels so edges stay sharp, so the actual size is shown next to the setting. |
-  | SVG | Vector, one compact path. |
-  | Copy image | Puts the PNG on the clipboard. |
-  | PDF, EPS | Vector, one page exactly the *Print size* (in, cm or mm, quiet zone included). |
-  | Text | Unicode half-block characters for terminals and code blocks, with a version for dark backgrounds. |
+  | PNG | 256 to 4096 px. Each module is a whole number of pixels, so the actual size is shown under the setting. |
+  | SVG | One path. |
+  | Copy image | The PNG, on the clipboard. |
+  | PDF, EPS | Vector, one page the width of *Print size* (in, cm or mm, quiet zone included). |
+  | Text | Unicode half blocks for terminals and code blocks, with a version for dark backgrounds. |
 
-  File names come from the content (e.g. `qr-wifi-homenet.png`).
-- **Remembers your settings** in `localStorage` under `quick-tools:qr`, except
-  the Wi-Fi password, which is never stored.
+  File names come from the content, such as `qr-wifi-homenet.png`.
+- **Saved settings** in `localStorage` under `quick-tools:qr`. The Wi-Fi
+  password is never saved.
 - **Share link** (Text tab only): `qr/#text=…` opens the page with the text
-  filled in. Other tabs have no link, so passwords and contact details don't end
-  up in browser history or chat logs.
+  filled in. Everything after `#text=` is the text, `&` included. Other tabs
+  have no link, so passwords and contact details stay out of browser history.
 
 Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library)
-(MIT), stored as [`qr/qrcodegen.js`](public/qr/qrcodegen.js). Upstream only
-ships it as TypeScript, so this copy is v1.8.0 with the type annotations
-removed; the header comment explains the conversion. To update it, convert the
-new `qrcodegen.ts` the same way.
+(MIT), version 1.8.0, kept as the upstream `qrcodegen.ts` in
+[`src/vendor/qrcodegen/`](src/vendor/qrcodegen/). The comment at the top of the
+file lists the three small changes. To update it, copy the new upstream file
+and make the same changes.
 
 ### Diff Checker — [`diff/`](https://ghaliomar.com/quick-tools/diff/)
 
@@ -528,7 +521,7 @@ keeps its own license:
 
 | File | What it is | License | License text |
 | --- | --- | --- | --- |
-| [`public/qr/qrcodegen.js`](public/qr/qrcodegen.js) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
+| [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
 | [`public/diff/jsdiff.js`](public/diff/jsdiff.js) | jsdiff 9.0.0 | BSD-3-Clause | file header |
 | [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |

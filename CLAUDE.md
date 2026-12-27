@@ -55,6 +55,9 @@ Playwright needs Chromium: `npx playwright install chromium`.
 - `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
   its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
   is the tool's id.
+- `src/vendor/`: third-party source that is not on npm, copied from upstream
+  with as few changes as possible, each listed in a comment at the top of the
+  file. ESLint and Prettier skip it.
 - `src/ui/`: design tokens, base styles and shared Preact components. See
   "UI components and tokens" below.
 - `src/tools/registry.ts`: collects every `meta.ts` with `import.meta.glob`
