@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 // DOMPurify needs a full DOM; happy-dom lets everything through.
 import { describe, expect, it } from 'vitest';
-import { cleanStyleSheet, cssProblem, externalReference, sanitizeSvg } from './sanitize.ts';
+import {
+  cleanStyleSheet,
+  cssProblem,
+  externalReference,
+  MAX_USE_DEPTH,
+  repetitionFits,
+  sanitizeSvg,
+  TOO_REPETITIVE,
+} from './sanitize.ts';
 
 const NS = 'xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"';
 
@@ -158,5 +166,42 @@ describe('externalReference', () => {
     expect(externalReference(svg('<rect onclick="x"/>'))).toMatch(/event/);
     expect(externalReference(svg('<style>.a{fill:url(x)}</style>'))).toMatch(/style sheet/);
     expect(externalReference(svg('<rect style="fill:url(x)"/>'))).toMatch(/style/);
+  });
+});
+
+describe('repetition', () => {
+  const chain = (levels: number) =>
+    Array.from(
+      { length: levels },
+      (_, index) => `<g id="c${index}"><use href="#c${index + 1}"/></g>`,
+    ).join('') + `<g id="c${levels}"><rect width="1" height="1"/></g>`;
+
+  it('allows ordinary uses and short chains', () => {
+    expect(() => clean(`<defs>${chain(MAX_USE_DEPTH - 1)}</defs><use href="#c0"/>`)).not.toThrow();
+    const bricks = Array.from({ length: 5000 }, (_, i) => `<use href="#b" x="${i}"/>`).join('');
+    expect(() => clean(`<defs><g id="b"><path d="M0 0h1"/></g></defs>${bricks}`)).not.toThrow();
+  });
+
+  it('refuses chains of uses nested too deeply', () => {
+    expect(() => clean(`<defs>${chain(MAX_USE_DEPTH + 1)}</defs><use href="#c0"/>`)).toThrow(
+      TOO_REPETITIVE,
+    );
+    const started = performance.now();
+    expect(() => clean(`<defs>${chain(3000)}</defs><use href="#c0"/>`)).toThrow(TOO_REPETITIVE);
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+
+  it('refuses a few uses of parts full of uses', () => {
+    const ten = (id: string) => Array.from({ length: 10 }, () => `<use href="#${id}"/>`).join('');
+    const levels = `<g id="l0">${ten('l1')}</g><g id="l1">${ten('l2')}</g><g id="l2">${ten('l3')}</g><g id="l3">${ten('l4')}</g><g id="l4">${ten('l5')}</g><g id="l5"><rect/></g>`;
+    expect(() => clean(`<defs>${levels}</defs><use href="#l0"/>`)).toThrow(TOO_REPETITIVE);
+  });
+
+  it('drops cycles instead of following them', () => {
+    const svg = new DOMParser().parseFromString(
+      `<svg ${NS}><defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs><use href="#a"/></svg>`,
+      'image/svg+xml',
+    ).documentElement;
+    expect(repetitionFits(svg)).toBe(true);
   });
 });

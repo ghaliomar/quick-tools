@@ -882,6 +882,39 @@ for (const [language, source] of Object.entries(HOSTILE)) {
   });
 }
 
+test('a share link with uses nested thousands deep shows a message at once', async ({ page }) => {
+  const { problems } = await watch(page);
+  const parts = Array.from(
+    { length: 3000 },
+    (_, index) => `['g',{id:'c${index}'},['use',{href:'#c${index + 1}'}]]`,
+  ).join(',');
+  const source = `{ signal: [{ name: ['tspan', ${parts}, ['g',{id:'c3000'},'x']], wave: '01' }] }`;
+  expect(source.length).toBeLessThan(200 * 1024);
+  const started = Date.now();
+  await page.goto(`diagram/${shareHash('wavedrom', source)}`);
+  await expect(errorLine(page)).toHaveText('The drawing repeats itself too deeply to show.');
+  expect(Date.now() - started).toBeLessThan(10_000);
+  await expect(preview(page)).toHaveCount(0);
+  // The source is saved, and the next visit shows the message again.
+  await page.reload();
+  await expect(errorLine(page)).toHaveText('The drawing repeats itself too deeply to show.');
+  await expect(preview(page)).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('a share link asking for an endless WaveDrom drawing shows a message at once', async ({
+  page,
+}) => {
+  const { problems } = await watch(page);
+  const started = Date.now();
+  await page.goto(
+    `diagram/${shareHash('wavedrom', "{ signal: [{ name: 'a', wave: '01', period: 1e308 }] }")}`,
+  );
+  await expect(errorLine(page)).toHaveText('The source asks for a drawing too large to show.');
+  expect(Date.now() - started).toBeLessThan(5_000);
+  expect(problems).toEqual([]);
+});
+
 test('the page refuses to load anything from another host', async ({ page }) => {
   const { external } = await watch(page, { allowCsp: true });
   const refused: string[] = [];

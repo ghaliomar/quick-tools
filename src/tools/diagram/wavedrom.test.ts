@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DiagramError } from './errors.ts';
-import { JSON5_ONLY, parseWaveJson, renderWave, resolveSkin } from './wavedrom.ts';
+import { JSON5_ONLY, parseWaveJson, renderWave, resolveSkin, TOO_LARGE } from './wavedrom.ts';
 
 const globals = globalThis as { pwned?: unknown };
 
@@ -117,7 +117,7 @@ describe('limits', () => {
   });
 
   it('keeps other errors as WaveDrom reports them', () => {
-    const source = parseWaveJson("{ signal: [{ name: 'a', wave: '01', period: 1e308 }] }");
+    const source = parseWaveJson("{ signal: [{ name: 'a', wave: '01' }], edge: [5] }");
     let message = '';
     try {
       renderWave(source, { skin: 'default', dark: false });
@@ -126,5 +126,45 @@ describe('limits', () => {
     }
     expect(message).toMatch(/^WaveDrom could not draw this source: /);
     expect(message).not.toContain('nested too deeply');
+  });
+
+  it('refuses numbers that would make WaveDrom draw without end, in a few ms', () => {
+    const started = performance.now();
+    expect(() => parseWaveJson("{ signal: [{ name: 'a', wave: '01', period: 1e308 }] }")).toThrow(
+      TOO_LARGE,
+    );
+    expect(performance.now() - started).toBeLessThan(50);
+    const refused = [
+      "{ signal: [{ wave: '01', period: 65 }] }",
+      "{ signal: [{ wave: '01', period: 'Infinity' }] }",
+      "{ signal: [{ wave: '01', phase: 1e6 }] }",
+      "{ signal: [['group', { wave: '01', phase: -1e6 }]] }",
+      "{ signal: [{ wave: '01' }], config: { hscale: 1e308 } }",
+      "{ signal: [{ wave: '01' }], config: { hbounds: [0, 1e12] } }",
+      "{ signal: [{ wave: '01' }], head: { tick: 1e300 } }",
+      "{ signal: [{ wave: '01' }], foot: { tock: ['1e300', 2] } }",
+      `{ signal: [{ wave: '${'1'.repeat(5000)}', period: 64 }] }`,
+      '{ reg: [{ bits: 1e9 }] }',
+      '{ reg: [{ bits: 4000 }, { bits: 4000 }] }',
+      '{ reg: [{ bits: -8 }] }',
+      '{ reg: [{ bits: 8 }], config: { lanes: 1e6 } }',
+      '{ reg: [{ bits: 8 }], config: { hspace: 1e308 } }',
+    ];
+    for (const text of refused) expect(() => parseWaveJson(text), text).toThrow(TOO_LARGE);
+  });
+
+  it('accepts the largest real diagrams', () => {
+    const lanes = Array.from(
+      { length: 40 },
+      () => `{ wave: '${'01'.repeat(100)}', period: 2, phase: 0.5 }`,
+    );
+    const source = parseWaveJson(
+      `{ signal: [${lanes.join(',')}], config: { hscale: 4 }, head: { tick: 0, every: 4 } }`,
+    );
+    expect(source.kind).toBe('signal');
+    expect(
+      parseWaveJson('{ reg: [{ bits: 64 }, { bits: 64 }], config: { lanes: 8, hspace: 2000 } }')
+        .kind,
+    ).toBe('reg');
   });
 });

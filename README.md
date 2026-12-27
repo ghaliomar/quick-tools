@@ -606,6 +606,10 @@ as untrusted:
 - The page's Content Security Policy refuses requests to other hosts, so
   nothing in a diagram can load from elsewhere, even while Mermaid draws it in
   the page to measure text.
+- Sources that would take the browser seconds or longer get a message
+  instead of a drawing: WaveDrom numbers far beyond real diagrams (a period of
+  1e308, a register of millions of bits), and drawings whose `use` elements
+  nest more than 32 levels deep or add more than 250,000 elements.
 
 Drawing uses [WaveDrom](https://wavedrom.com/) 3.11.1 with bit-field,
 logidrom, onml, tspan and json5 (all MIT);

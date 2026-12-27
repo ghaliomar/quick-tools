@@ -53,9 +53,119 @@ export function parseWaveJson(text: string): WaveSource {
   for (const kind of ['signal', 'assign', 'reg'] as const) {
     if (record[kind] === undefined) continue;
     if (!Array.isArray(record[kind])) throw new DiagramError(`"${kind}" must be an array.`);
-    return { kind, value: record };
+    const source: WaveSource = { kind, value: record };
+    if (!withinLimits(source)) throw new DiagramError(TOO_LARGE);
+    return source;
   }
   throw new DiagramError('The source needs a "signal", "reg" or "assign" array.');
+}
+
+export const TOO_LARGE = 'The source asks for a drawing too large to show.';
+
+/**
+ * Limits on the numbers in a source that set how much WaveDrom draws. They
+ * are far above real diagrams; past them WaveDrom can spend seconds growing
+ * arrays (a period of 1e308 ends in "Invalid array length"), and a share link
+ * would do that again on every visit, since the source is saved.
+ */
+export const WAVE_LIMITS = {
+  /** Bricks drawn over all lanes: wave characters × period × hscale, plus phase. */
+  bricks: 200_000,
+  period: 64,
+  phase: 10_000,
+  hscale: 100,
+  hbounds: 10_000,
+  /** Tick and tock label offsets, and `every`. */
+  ticks: 1e9,
+  /** Register bits, in all and per field. */
+  bits: 4096,
+  lanes: 256,
+  /** Register hspace, vspace, fontsize and offset. */
+  registerSize: 10_000,
+} as const;
+
+/**
+ * Whether a number (or a string WaveDrom would read as one) is finite and
+ * within the limit. Other values WaveDrom reads as missing or as text.
+ */
+function finiteWithin(value: unknown, limit: number, positive = false): boolean {
+  let number = value;
+  if (typeof value === 'string') {
+    if (!value.trim() || Number.isNaN(Number(value))) return true;
+    number = Number(value);
+  }
+  if (typeof number !== 'number') return true;
+  return Number.isFinite(number) && Math.abs(number) <= limit && (!positive || number >= 0);
+}
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function ticksWithin(part: unknown): boolean {
+  const marks = record(part);
+  if (!marks) return true;
+  for (const key of ['tick', 'tock', 'every']) {
+    const value = marks[key];
+    if (Array.isArray(value)) {
+      if (!value.every((entry) => finiteWithin(entry, WAVE_LIMITS.ticks))) return false;
+    } else if (!finiteWithin(value, WAVE_LIMITS.ticks)) return false;
+  }
+  return true;
+}
+
+/** Whether a source's sizes, counts and repeats are within `WAVE_LIMITS`. */
+export function withinLimits(source: WaveSource): boolean {
+  const value = source.value;
+  const config = record(value.config) ?? {};
+  if (source.kind === 'reg') {
+    for (const key of ['hspace', 'vspace', 'fontsize', 'offset'] as const) {
+      if (!finiteWithin(config[key], WAVE_LIMITS.registerSize)) return false;
+    }
+    if (!finiteWithin(config.lanes, WAVE_LIMITS.lanes, true)) return false;
+    if (!finiteWithin(config.bits, WAVE_LIMITS.bits, true)) return false;
+    let total = 0;
+    for (const field of value.reg as unknown[]) {
+      const bits = record(field)?.bits;
+      if (!finiteWithin(bits, WAVE_LIMITS.bits, true)) return false;
+      total += typeof bits === 'number' ? bits : Number(bits) || 0;
+      if (total > WAVE_LIMITS.bits) return false;
+    }
+    return true;
+  }
+  if (source.kind !== 'signal') return true;
+  if (!finiteWithin(config.hscale, WAVE_LIMITS.hscale)) return false;
+  const hbounds = config.hbounds;
+  if (
+    Array.isArray(hbounds) &&
+    !hbounds.every((entry) => finiteWithin(entry, WAVE_LIMITS.hbounds))
+  ) {
+    return false;
+  }
+  if (!ticksWithin(value.head) || !ticksWithin(value.foot)) return false;
+  const hscale = Math.min(WAVE_LIMITS.hscale, Math.max(1, Math.round(Number(config.hscale) || 1)));
+  let bricks = 0;
+  // Signals and groups of signals, walked without recursion.
+  const stack: unknown[] = [value.signal];
+  while (stack.length > 0) {
+    const item = stack.pop();
+    if (Array.isArray(item)) {
+      for (const entry of item) stack.push(entry);
+      continue;
+    }
+    const signal = record(item);
+    if (!signal) continue;
+    if (!finiteWithin(signal.period, WAVE_LIMITS.period)) return false;
+    if (!finiteWithin(signal.phase, WAVE_LIMITS.phase)) return false;
+    if (typeof signal.wave !== 'string') continue;
+    const period = Math.max(1, Math.ceil(Math.abs(Number(signal.period) || 1)));
+    const phase = Math.abs(Number(signal.phase) || 0);
+    bricks += signal.wave.length * period * hscale + 2 * phase;
+    if (bricks > WAVE_LIMITS.bricks) return false;
+  }
+  return true;
 }
 
 export interface WaveOptions {

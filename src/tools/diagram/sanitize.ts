@@ -19,6 +19,7 @@ import DOMPurify, { type Config, type UponSanitizeAttributeHookEvent } from 'dom
 import { DiagramError } from './errors';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
 /** Elements removed on top of DOMPurify's own rules. */
 const FORBIDDEN = new Set(['foreignobject', 'image', 'feimage', 'script', 'iframe']);
@@ -208,7 +209,90 @@ export function sanitizeSvg(markup: string): SVGSVGElement {
   }
   const problem = externalReference(svg);
   if (problem) throw new DiagramError(`The drawing cannot be shown: ${problem}.`);
+  if (!repetitionFits(svg)) throw new DiagramError(TOO_REPETITIVE);
   return svg as unknown as SVGSVGElement;
+}
+
+export const TOO_REPETITIVE = 'The drawing repeats itself too deeply to show.';
+
+/** Deepest chain of `use` elements that point at parts holding more of them. */
+export const MAX_USE_DEPTH = 32;
+
+/** Most elements a drawing may have once every `use` is counted as a copy of its target. */
+export const MAX_DRAWN_ELEMENTS = 250_000;
+
+interface Repetition {
+  /** Longest chain of uses, starting with a use in this part. */
+  depth: number;
+  /** Elements drawn for one copy of this part, uses counted as copies. */
+  size: number;
+}
+
+/**
+ * Whether the `use` elements of a drawing stay within `MAX_USE_DEPTH` and
+ * `MAX_DRAWN_ELEMENTS`. Browsers draw a deep chain of uses in time that grows
+ * with the square of its length (3,000 levels freeze the page), and a few
+ * uses of parts full of uses multiply. Each part is measured once. A use that
+ * points back at a part it is inside, which browsers do not draw and the PDF
+ * step drops, counts for nothing; so does a use that points at nothing.
+ */
+export function repetitionFits(root: Element): boolean {
+  const byId = new Map<string, Element>();
+  for (const element of root.querySelectorAll('[id]')) {
+    const id = element.getAttribute('id');
+    if (id !== null && !byId.has(id)) byId.set(id, element);
+  }
+  const targetOf = (use: Element) => {
+    const href = use.getAttribute('href') ?? use.getAttributeNS(XLINK_NS, 'href') ?? '';
+    return href.startsWith('#') ? href.slice(1) : '';
+  };
+  const done = new Map<string, Repetition>();
+  const visiting = new Set<string>();
+  const cap = MAX_DRAWN_ELEMENTS + 1;
+
+  // Depth-first over parts without recursion, so a long chain cannot
+  // overflow the stack. A part is finished once every part it uses is.
+  const measure = (element: Element): Repetition => {
+    let depth = 0;
+    let size = 1 + element.getElementsByTagName('*').length;
+    for (const use of element.getElementsByTagName('use')) {
+      const part = done.get(targetOf(use));
+      if (!part) continue;
+      depth = Math.max(depth, 1 + part.depth);
+      size = Math.min(cap, size + part.size);
+    }
+    return { depth, size };
+  };
+  for (const start of byId.keys()) {
+    if (done.has(start)) continue;
+    const stack: { id: string; entered: boolean }[] = [{ id: start, entered: false }];
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1];
+      if (!top) break;
+      const element = byId.get(top.id);
+      if (!element || done.has(top.id)) {
+        stack.pop();
+        continue;
+      }
+      if (top.entered) {
+        stack.pop();
+        visiting.delete(top.id);
+        done.set(top.id, measure(element));
+        continue;
+      }
+      top.entered = true;
+      visiting.add(top.id);
+      for (const use of element.getElementsByTagName('use')) {
+        const id = targetOf(use);
+        // A use of a part still being measured closes a cycle and is dropped.
+        if (byId.has(id) && !done.has(id) && !visiting.has(id)) {
+          stack.push({ id, entered: false });
+        }
+      }
+    }
+  }
+  const whole = measure(root);
+  return whole.depth <= MAX_USE_DEPTH && whole.size <= MAX_DRAWN_ELEMENTS;
 }
 
 /**
