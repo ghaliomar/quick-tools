@@ -17,40 +17,62 @@ unchanged.
 | --- | --- | --- |
 | [PDF Toolkit](https://ghaliomar.com/quick-tools/pdf/) | Merge, split, reorder, fill and sign PDFs. | Works fully offline |
 | [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Turn spreadsheet cells, CSV, Markdown or LaTeX into any of the others. | Works fully offline |
-| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation, see it rendered, save it as SVG or PNG. | Needs internet (renders through CodeCogs) |
+| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation, see it rendered, save it as SVG or PNG. | Works fully offline |
 | [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
 | [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
 
-### LaTeX Scratchpad — [`latex.html`](https://ghaliomar.com/quick-tools/latex.html)
+### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
 
-A scratchpad for checking how an equation looks, or for getting an image of it
-to paste into slides, docs or chat.
+For checking how an equation looks, or for getting an image of it to paste into
+slides, documents or chat.
 
-- **Live preview.** Renders about 0.7 s after you stop typing.
-  <kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> renders immediately; <kbd>Tab</kbd> inserts
-  two spaces.
-- **Options.** Size (`normal` through `\Huge`) and an *inline* toggle
-  (`\inline`, i.e. text-style rather than display-style math).
+- **Live preview.** Renders about 0.7 s after typing stops.
+  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac)
+  renders at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
+  <kbd>Tab</kbd> moves to the next control.
+- **Options.** Size (`normal` through `\Huge`) and an *inline* toggle, which
+  renders in text style instead of display style. Sizes use the LaTeX factors
+  (`\Large` is 1.44 times normal), and so do size commands typed in the
+  equation.
 - **Export.**
   - *Copy LaTeX*: the source.
-  - *Copy image URL*: a CodeCogs SVG link you can embed anywhere that accepts
-    an image URL.
   - *Share link*: a link to this page with the equation in the URL
-    (`latex.html#tex=…`).
-  - *SVG* / *PNG*: downloads; the PNG is 300 dpi.
-- **Remembers your work.** The last equation, size and inline setting are saved
-  in the browser's `localStorage` under `quick-tools:latex`. A `#tex=` share
-  link overrides the saved equation.
-- **Errors.** Render problems reported by the API show under the preview. If the
-  API rate-limits (HTTP 429), the page waits for the `Retry-After` delay and
-  retries on its own.
-- **Dark mode.** Follows the system setting; rendered equations are inverted
-  to stay readable.
+    (`latex.html#tex=…`). Links typed by hand can contain a raw `&`, as in
+    matrices.
+  - *Download SVG* and *Download PNG*: a vector SVG, or a PNG at 300 dpi. Both
+    are black on a transparent background. Normal size is 10 pt text, the
+    LaTeX default, so the default `\Large` comes out at 14.4 pt. An equation
+    with a tag (`\tag` or a numbered environment) is cropped to the equation,
+    a gap and the tag. Tags need display style, so they are an error with
+    *inline* checked.
+- **Saved state.** The last equation, size and inline setting are kept in
+  `localStorage` under `quick-tools:latex`. A `#tex=` link replaces the saved
+  equation.
+- **Errors.** MathJax error messages show under the preview, and the last good
+  render stays on screen, dimmed. Nothing can be downloaded until the error is
+  fixed. Colors must be names, `#hex`, `rgb()` or the color package's models;
+  anything else, such as `\color{url(…)}`, is an error, since the browser
+  could fetch it.
+- **Dark mode.** The preview follows the system setting. Colors set in the
+  equation stay as they are, so `\color{black}` is hard to read on the dark
+  preview. Downloads always use black ink.
 
-Rendering is done by the
-[CodeCogs FxTex API](https://fxeditor.codecogs.com/docs/1-fxtexserver_api.php),
-so the equation text is sent to CodeCogs and the page doesn't work offline.
+Rendering uses [MathJax](https://www.mathjax.org/) 4 with the MathJax TeX font
+and its mhchem extension, all bundled into the page, so nothing is sent to or
+loaded from other sites. MathJax (about 720 KB compressed) loads after the page
+appears. Characters missing from the TeX font, such as accented letters in
+`\text{}` or Chinese and Japanese text, are drawn in the system serif font; in
+an SVG file they depend on the fonts of the computer that opens it.
+
+The TeX packages are base, ams, amscd, bbox, boldsymbol (with `\bm` as another
+name for `\boldsymbol`), braket, cancel, cases, centernot, color, colortbl,
+configmacros, empheq, enclose, extpfeil, fontsizev3, gensymb, mathtools,
+mhchem, newcommand, physics, textcomp, textmacros, unicode, units, upgreek and
+verb. MathJax has no siunitx, xfrac (`\sfrac`), `\intertext`,
+`\shortintertext` or TikZ. The packages that add links, CSS or raw HTML
+(`html`, `texhtml`) or load code at run time (`require`, `autoload`) are left
+out.
 
 ### Table Converter — [`table.html`](https://ghaliomar.com/quick-tools/table.html)
 
@@ -372,47 +394,40 @@ written for this page; there's no library.
 
 ### QR Code Generator — [`qr/`](https://ghaliomar.com/quick-tools/qr/)
 
-A QR code generator without ads, sign-ups, tracking or expiring links. The code
-is generated in the browser, so nothing you type leaves the page.
+Makes QR codes in the browser. Code in [`src/tools/qr/`](src/tools/qr/).
 
-- **What to encode** (tabs):
-  - *Text / URL*: anything, as is.
-  - *Wi-Fi*: network name, password, security and hidden network. Phones offer
-    to join when they scan it.
-  - *Contact*: name, phone, email, organization, job title and website, as a
-    vCard 3.0.
-  - *Email*, *Phone*, *SMS*: build `mailto:`, `tel:` and `SMSTO:` codes.
-
-  *Encoded text* under the form shows exactly what goes into the code.
-- **Options.**
-  - *Error correction* L/M/Q/H (default M). If a higher level fits without
-    making the code bigger, the encoder uses it, and the info line says so.
-  - *Quiet zone* in modules (default 4, the standard).
-  - Foreground and background colors, with a transparent-background option.
-- **Scan warnings** for low contrast, light-on-dark colors, a quiet zone under
-  4 modules, and text too long to fit.
+- **Content types** (tabs): plain text or a URL, Wi-Fi (network name,
+  password, security, hidden network), a contact as a vCard 3.0, and `mailto:`,
+  `tel:` and `SMSTO:` codes. On every tab except Text, *Encoded text* shows
+  what goes into the code.
+- **Options.** Error correction L, M, Q or H (default M); the encoder uses a
+  higher level when it fits at the same size, and the line under the preview
+  says so, along with the version, size and byte count. Quiet zone in modules
+  (default 4). Foreground and background colors, or a transparent background.
+- **Warnings** for low contrast, light codes on dark backgrounds, a quiet zone
+  under 4 modules, and text too long for the chosen level.
 - **Exports.**
 
   | Export | Details |
   | --- | --- |
-  | PNG | Size of 256 to 4096 px. Each module is a whole number of pixels so edges stay sharp, so the actual size is shown next to the setting. |
-  | SVG | Vector, one compact path. |
-  | Copy image | Puts the PNG on the clipboard. |
-  | PDF, EPS | Vector, one page exactly the *Print size* (in, cm or mm, quiet zone included). |
-  | Text | Unicode half-block characters for terminals and code blocks, with a version for dark backgrounds. |
+  | PNG | 256 to 4096 px. Each module is a whole number of pixels, so the actual size is shown under the setting. |
+  | SVG | One path. |
+  | Copy image | The PNG, on the clipboard. |
+  | PDF, EPS | Vector, one page the width of *Print size* (in, cm or mm, quiet zone included). |
+  | Text | Unicode half blocks for terminals and code blocks, with a version for dark backgrounds. |
 
-  File names come from the content (e.g. `qr-wifi-homenet.png`).
-- **Remembers your settings** in `localStorage` under `quick-tools:qr`, except
-  the Wi-Fi password, which is never stored.
+  File names come from the content, such as `qr-wifi-homenet.png`.
+- **Saved settings** in `localStorage` under `quick-tools:qr`. The Wi-Fi
+  password is never saved.
 - **Share link** (Text tab only): `qr/#text=…` opens the page with the text
-  filled in. Other tabs have no link, so passwords and contact details don't end
-  up in browser history or chat logs.
+  filled in. Everything after `#text=` is the text, `&` included. Other tabs
+  have no link, so passwords and contact details stay out of browser history.
 
 Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library)
-(MIT), stored as [`qr/qrcodegen.js`](public/qr/qrcodegen.js). Upstream only
-ships it as TypeScript, so this copy is v1.8.0 with the type annotations
-removed; the header comment explains the conversion. To update it, convert the
-new `qrcodegen.ts` the same way.
+(MIT), version 1.8.0, kept as the upstream `qrcodegen.ts` in
+[`src/vendor/qrcodegen/`](src/vendor/qrcodegen/). The comment at the top of the
+file lists the three small changes. To update it, copy the new upstream file
+and make the same changes.
 
 ### Diff Checker ([`diff/`](https://ghaliomar.com/quick-tools/diff/))
 
@@ -520,9 +535,10 @@ keeps its own license:
 
 | File | What it is | License | License text |
 | --- | --- | --- | --- |
-| [`public/qr/qrcodegen.js`](public/qr/qrcodegen.js) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
+| [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
 | [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
+| `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
 

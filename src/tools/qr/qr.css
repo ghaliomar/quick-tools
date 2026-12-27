@@ -1,0 +1,105 @@
+/* QR Code Generator. */
+
+.qr-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.qr-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.qr-heading {
+  margin: 12px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.qr-password {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+}
+
+.qr-password .ui-input {
+  flex: 1 1 180px;
+  width: auto;
+}
+
+.qr-payload {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.qr-payload summary {
+  cursor: pointer;
+  min-height: var(--control-height);
+  display: flex;
+  align-items: center;
+}
+
+.qr-payload pre {
+  margin: 4px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--rule);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.qr-status {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.qr-code {
+  width: min(100%, 320px);
+}
+
+.qr-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.qr-error {
+  margin: 0;
+  max-width: 32em;
+  color: var(--danger);
+  text-align: center;
+}
+
+.qr-textout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.qr-textout[hidden] {
+  display: none;
+}
+
+.qr-text {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0;
+}

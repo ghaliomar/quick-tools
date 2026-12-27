@@ -29,6 +29,7 @@
         "mediaBox": [0, 0, 595.28, 841.89],
         "rotation": 0,
         "images": [],
+        "forms": [],
         "annotations": 8
       },
       {
@@ -36,6 +37,7 @@
         "mediaBox": [0, 0, 595.28, 841.89],
         "rotation": 0,
         "images": [],
+        "forms": [],
         "annotations": 1
       }
     ],
@@ -50,7 +52,13 @@
             "page": 0,
             "rect": [39.5, 699.5, 241, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["Ada Lovelace"] }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": ["Ada Lovelace"],
+              "paths": 2,
+              "hash": "49e1b119a9bc"
+            }
           }
         ]
       },
@@ -63,7 +71,13 @@
             "page": 0,
             "rect": [39.5, 599.5, 301, 71],
             "state": null,
-            "appearance": { "states": null, "text": ["First line", "Second"] }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": ["First line", "Second"],
+              "paths": 2,
+              "hash": "7d0f6d7f7b09"
+            }
           }
         ]
       },
@@ -76,7 +90,13 @@
             "page": 0,
             "rect": [359.5, 699.5, 151, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["Q-123"] }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": ["Q-123"],
+              "paths": 1,
+              "hash": "d4506d72e2d0"
+            }
           }
         ]
       },
@@ -89,7 +109,13 @@
             "page": 0,
             "rect": [39.5, 559.5, 17, 17],
             "state": "Yes",
-            "appearance": { "states": ["Off", "Yes"], "text": [] }
+            "appearance": {
+              "states": ["Off", "Yes"],
+              "looks": { "Off": "31e0d341743e", "Yes": "e487ce32ca62" },
+              "text": [],
+              "paths": 2,
+              "hash": "e487ce32ca62"
+            }
           }
         ]
       },
@@ -102,19 +128,37 @@
             "page": 0,
             "rect": [39.5, 519.5, 17, 17],
             "state": "Off",
-            "appearance": { "states": ["0", "Off"], "text": [] }
+            "appearance": {
+              "states": ["0", "Off"],
+              "looks": { "0": "6316d4bbe429", "Off": "acf815666cf5" },
+              "text": [],
+              "paths": 1,
+              "hash": "acf815666cf5"
+            }
           },
           {
             "page": 0,
             "rect": [99.5, 519.5, 17, 17],
             "state": "1",
-            "appearance": { "states": ["1", "Off"], "text": [] }
+            "appearance": {
+              "states": ["1", "Off"],
+              "looks": { "1": "6316d4bbe429", "Off": "acf815666cf5" },
+              "text": [],
+              "paths": 2,
+              "hash": "6316d4bbe429"
+            }
           },
           {
             "page": 0,
             "rect": [159.5, 519.5, 17, 17],
             "state": "Off",
-            "appearance": { "states": ["2", "Off"], "text": [] }
+            "appearance": {
+              "states": ["2", "Off"],
+              "looks": { "2": "6316d4bbe429", "Off": "acf815666cf5" },
+              "text": [],
+              "paths": 1,
+              "hash": "acf815666cf5"
+            }
           }
         ]
       },
@@ -127,7 +171,13 @@
             "page": 0,
             "rect": [39.5, 469.5, 161, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["France"] }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": ["France"],
+              "paths": 2,
+              "hash": "8fdd1af5ebfe"
+            }
           }
         ]
       },
@@ -140,7 +190,13 @@
             "page": 1,
             "rect": [39.5, 699.5, 241, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["On page 2"] }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": ["On page 2"],
+              "paths": 2,
+              "hash": "9ef6158f5bc0"
+            }
           }
         ]
       }

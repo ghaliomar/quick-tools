@@ -23,6 +23,7 @@
             "mediaBox": [0, 0, 400, 300],
             "rotation": 90,
             "images": [],
+            "forms": [],
             "annotations": 0
           },
           {
@@ -30,6 +31,7 @@
             "mediaBox": [0, 0, 300, 400],
             "rotation": 180,
             "images": [],
+            "forms": [],
             "annotations": 0
           },
           {
@@ -37,6 +39,7 @@
             "mediaBox": [0, 0, 792, 612],
             "rotation": 0,
             "images": [],
+            "forms": [],
             "annotations": 0
           }
         ],
@@ -54,6 +57,7 @@
             "mediaBox": [0, 0, 595.28, 841.89],
             "rotation": 90,
             "images": [],
+            "forms": [],
             "annotations": 0
           }
         ],

@@ -12,23 +12,34 @@ export interface FieldFrameProps {
   label: ComponentChildren;
   hint?: ComponentChildren;
   error?: ComponentChildren;
+  warning?: ComponentChildren;
   children: ComponentChildren;
 }
 
-/** Label above the control, then the hint and the error message below it. */
-export function FieldFrame({ id, label, hint, error, children }: FieldFrameProps) {
+/** Label above the control, then the hint, the warning and the error message below it. */
+export function FieldFrame({ id, label, hint, error, warning, children }: FieldFrameProps) {
   return (
     <div class="ui-field">
       <label class="ui-label" for={id}>
         {label}
       </label>
       {children}
-      <FieldNotes id={id} hint={hint} error={error} />
+      <FieldNotes id={id} hint={hint} error={error} warning={warning} />
     </div>
   );
 }
 
-function FieldNotes({ id, hint, error }: { id: string; hint?: unknown; error?: unknown }) {
+function FieldNotes({
+  id,
+  hint,
+  error,
+  warning,
+}: {
+  id: string;
+  hint?: unknown;
+  error?: unknown;
+  warning?: unknown;
+}) {
   return (
     <>
       {hint !== undefined && (
@@ -36,6 +47,17 @@ function FieldNotes({ id, hint, error }: { id: string; hint?: unknown; error?: u
           {hint as ComponentChildren}
         </p>
       )}
+      {/* Always mounted, so screen readers announce a warning when it appears. */}
+      <p class="ui-warning" id={`${id}-warning`} aria-live="polite">
+        {warning !== undefined && (
+          <>
+            <svg class="ui-warning-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M8 1.5 15 14H1z M8 6v4 M8 11.75v.5" />
+            </svg>
+            {warning as ComponentChildren}
+          </>
+        )}
+      </p>
       {/* Always mounted, so screen readers announce an error when it appears. */}
       <p class="ui-error" id={`${id}-error`} aria-live="polite">
         {error as ComponentChildren}
@@ -45,13 +67,15 @@ function FieldNotes({ id, hint, error }: { id: string; hint?: unknown; error?: u
 }
 
 /**
- * `aria-describedby` and `aria-invalid` for a control with the given id, hint
- * and error.
+ * `aria-describedby` and `aria-invalid` for a control with the given id, hint,
+ * error and warning. Only an error marks the control invalid.
  */
-export function controlAria(id: string, hint: unknown, error: unknown) {
-  const ids = [hint !== undefined && `${id}-hint`, error !== undefined && `${id}-error`].filter(
-    Boolean,
-  );
+export function controlAria(id: string, hint: unknown, error: unknown, warning?: unknown) {
+  const ids = [
+    hint !== undefined && `${id}-hint`,
+    warning !== undefined && `${id}-warning`,
+    error !== undefined && `${id}-error`,
+  ].filter(Boolean);
   return {
     'aria-describedby': ids.length > 0 ? ids.join(' ') : undefined,
     'aria-invalid': error !== undefined ? ('true' as const) : undefined,
@@ -67,6 +91,12 @@ export interface BaseFieldProps {
    * `aria-invalid` and has a `danger` border.
    */
   error?: ComponentChildren;
+  /**
+   * Warning under the control, with an icon, for a value that is allowed but
+   * may cause trouble. Linked with `aria-describedby`; the control is not
+   * marked invalid.
+   */
+  warning?: ComponentChildren;
   disabled?: boolean;
   name?: string;
   /** Element id for the control. Generated when left out. */
@@ -109,6 +139,7 @@ export function TextField({
   label,
   hint,
   error,
+  warning,
   id,
   value,
   onInput,
@@ -120,10 +151,10 @@ export function TextField({
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
-    <FieldFrame id={inputId} label={label} hint={hint} error={error}>
+    <FieldFrame id={inputId} label={label} hint={hint} error={error} warning={warning}>
       <input
         {...rest}
-        {...controlAria(inputId, hint, error)}
+        {...controlAria(inputId, hint, error, warning)}
         ref={inputRef}
         id={inputId}
         class={mono ? 'ui-input ui-mono' : 'ui-input'}
@@ -150,6 +181,7 @@ export function TextAreaField({
   label,
   hint,
   error,
+  warning,
   id,
   value,
   onInput,
@@ -161,10 +193,10 @@ export function TextAreaField({
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
-    <FieldFrame id={inputId} label={label} hint={hint} error={error}>
+    <FieldFrame id={inputId} label={label} hint={hint} error={error} warning={warning}>
       <textarea
         {...rest}
-        {...controlAria(inputId, hint, error)}
+        {...controlAria(inputId, hint, error, warning)}
         ref={inputRef}
         id={inputId}
         class={mono ? 'ui-textarea ui-mono' : 'ui-textarea'}
@@ -193,6 +225,7 @@ export function SelectField<T extends string | number>({
   label,
   hint,
   error,
+  warning,
   id,
   value,
   options,
@@ -209,11 +242,11 @@ export function SelectField<T extends string | number>({
   }, [value, options]);
 
   return (
-    <FieldFrame id={inputId} label={label} hint={hint} error={error}>
+    <FieldFrame id={inputId} label={label} hint={hint} error={error} warning={warning}>
       <span class="ui-select">
         <select
           {...rest}
-          {...controlAria(inputId, hint, error)}
+          {...controlAria(inputId, hint, error, warning)}
           id={inputId}
           value={String(value)}
           onChange={(event) => {
@@ -250,6 +283,7 @@ export function CheckboxField({
   label,
   hint,
   error,
+  warning,
   id,
   checked,
   onChange,
@@ -262,7 +296,7 @@ export function CheckboxField({
     <div class="ui-check-field">
       <label class="ui-check">
         <input
-          {...controlAria(inputId, hint, error)}
+          {...controlAria(inputId, hint, error, warning)}
           id={inputId}
           type="checkbox"
           name={name}
@@ -272,7 +306,7 @@ export function CheckboxField({
         />
         <span>{label}</span>
       </label>
-      <FieldNotes id={inputId} hint={hint} error={error} />
+      <FieldNotes id={inputId} hint={hint} error={error} warning={warning} />
     </div>
   );
 }

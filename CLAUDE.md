@@ -49,12 +49,15 @@ Playwright needs Chromium: `npx playwright install chromium`.
   UI components demo page.
 - `public/`: pages that are not ported yet, with their vendored libraries.
   Vite copies this folder to `dist/` byte for byte, so each file keeps its URL
-  (`public/qr/index.html` is served at `/quick-tools/qr/`). These pages are
+  (`public/pdf/index.html` is served at `/quick-tools/pdf/`). These pages are
   plain HTML with inline scripts and are not linted, formatted or type-checked.
   Change them only to fix a bug before their port.
 - `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
   its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
   is the tool's id.
+- `src/vendor/`: third-party source that is not on npm, copied from upstream
+  with as few changes as possible, each listed in a comment at the top of the
+  file. ESLint and Prettier skip it.
 - `src/ui/`: design tokens, base styles and shared Preact components. See
   "UI components and tokens" below.
 - `src/tools/registry.ts`: collects every `meta.ts` with `import.meta.glob`
@@ -76,7 +79,9 @@ Playwright needs Chromium: `npx playwright install chromium`.
   `dist/`, and `base` is `/quick-tools/`. The config throws if a page exists in
   both `pages/` and `public/`. While `pages/` has no HTML file, a placeholder
   entry satisfies Rolldown and its output is dropped. `/src/` in a page shell
-  is an alias for the repository's `src/`. A small plugin makes the dev and
+  is an alias for the repository's `src/`. `#default-font/` points MathJax's
+  default font at the MathJax TeX font, so the build does not bundle the New
+  Computer Modern font as well. A small plugin makes the dev and
   preview servers serve `folder/index.html` at `folder/` and redirect `folder`
   to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
   Another, used only in the build, renders the index into its shell.
@@ -136,9 +141,12 @@ and is not in the registry.
   `TabRow` with `TabPanel`, `PreviewPanel`, `FileDrop`, and `Toast` with
   `useToast`.
 - Fields are controlled: pass `value` and a callback. Every field takes
-  `label`, `hint`, `error`, `disabled`, `name` and `id`, and sets up its own
-  label, hint and ids. `error` shows a message under the control, sets
-  `aria-invalid` and gives the control a `--danger` border. `TextField` and
+  `label`, `hint`, `error`, `warning`, `disabled`, `name` and `id`, and sets up
+  its own label, hint and ids. `error` shows a message under the control, sets
+  `aria-invalid` and gives the control a `--danger` border. `warning` is for a
+  value that is allowed but may cause trouble, such as low contrast or a narrow
+  margin: the message shows under the control with a small icon, linked through
+  `aria-describedby`, without `aria-invalid` or the danger border. `TextField` and
   `TextAreaField` pass through common input attributes and events and take
   `inputRef`. `NumberField` with `nullable` allows an empty field, reported
   as null, for settings such as "auto". Constraints on a value belong in
@@ -187,7 +195,8 @@ and is not in the registry.
   and a title that differs from the tool's name. It blocks requests to other
   hosts, so it does not depend on outside services, and fails when a page
   contacts a host missing from its tool's `network`. A separate test opens
-  `latex.html#tex=x` and expects exactly the hosts in LaTeX's `network`.
+  `latex.html#tex=x`, waits for the equation to render and expects no request
+  to another host.
 - `tests/index.spec.ts` checks that the index lists the registry's tools in
   their groups, in the built HTML and with JavaScript off too, that hydration
   keeps the rendered rows and the typed text and the page does not shift
@@ -217,18 +226,33 @@ and the recorded files in `tests/golden/<tool>/`:
 - Table: each output format as Copy puts it on the clipboard, for pasted text,
   spreadsheet and web page HTML, CSV, Markdown and LaTeX.
 - Diff: summary, side-by-side and unified rows, and the downloaded `.patch`.
-- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it: for
-  each page the text drawn (Form XObjects included), size, rotation and image
-  boxes, and for each form field its value and each widget's `/AS` and
-  appearance text. The input files are in `tests/golden/pdf/fixtures/`,
-  written by `tests/golden/pdf-fixtures.ts`.
+- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it.
+  For each page: the text drawn (Form XObjects included), size, rotation,
+  image boxes, and each Form XObject it draws (such as a flattened field) with
+  its box, the strings and path-painting operators inside it, and a hash of
+  its stream. For each form field: its value, and for each widget its `/AS`, a
+  hash of each appearance state, and the text, path count and hash of the
+  appearance in use. The input files are in `tests/golden/pdf/fixtures/`,
+  written by `tests/golden/pdf-fixtures.ts`. `form-needappearances.pdf` has
+  `/NeedAppearances true`, a text field with a value but no appearance, a text
+  field whose appearance shows an older value, and two check boxes with only a
+  `/Yes` appearance, one of them checked, as LaTeX hyperref writes them.
 
 While a legacy page exists, its spec runs with the other page tests and fails
 when the page's output no longer matches the files. `npm run test:golden` runs
 only these specs. `npm run golden` records the fixtures and the golden files
-again, deletes files that are no longer produced, and writes nothing if a test
-fails. Run it only when a change to a legacy page is meant to change its
-output.
+again. The specs stage what they record in
+`node_modules/.cache/quick-tools-golden/`, and the script copies it into
+`tests/golden/`, deleting files that are no longer produced, only when the
+whole run passed. A failing test in any spec leaves every tool's files as they
+were. Running the specs with `GOLDEN_UPDATE=1` outside the script only stages.
+Run `npm run golden` only when a change to a legacy page is meant to change
+its output. Arguments after `npm run golden --` go to the last step of the
+script (`staging.ts apply`), not to Playwright. To record only some specs, run
+the steps by hand: `npm run build`, `node tests/golden/staging.ts clear`,
+`GOLDEN_UPDATE=1 npx playwright test <spec>`, then
+`node tests/golden/staging.ts apply`. Once `public/pdf/index.html` is gone,
+`pdf-fixtures.ts` leaves the fixtures alone.
 
 Once a tool is ported and its page leaves `public/`, its spec is skipped and
 its golden files are frozen. The port compares against them in its own tests
@@ -246,7 +270,23 @@ port must reproduce:
   output files are compared exactly.
 - `diffFacts`: the patch text and both views as rows (`kind`, line numbers,
   text and highlighted pieces), without CSS classes.
-- `pdfFacts`: `describePdf` of each saved PDF.
+- `pdfFacts`: the facts of each saved PDF. Path counts and hashes depend on
+  how the legacy page and pdf-lib draw, so they become `drawn` (a widget or
+  flattened field draws text or paths) and `marked` (a check box or radio
+  button shows a look other than its `/Off` one). Flattened check boxes and
+  radio buttons also need `describePdf` of the fixture that was opened, and
+  are found by their box: flattened boxes are compared exactly and matched to
+  the opened PDF's widgets within 0.01. A port must therefore flatten each
+  field into a Form XObject whose `/BBox` maps onto the widget's `/Rect`, as
+  pdf-lib does. A field drawn straight into the page content leaves no `forms`
+  entry and fails. A flattened box is `marked: true` when it draws one of the
+  opened widget's non-Off looks or a new look with text (a check mark from a
+  font), `false` when it draws the widget's `/Off` look, and `'unknown'` when
+  it draws a new look without text, which could be an empty box or a check
+  mark made of paths. A port that flattens with new path drawings must check
+  those boxes another way: reuse the opened PDF's looks, or render the page.
+  The records already hold `'unknown'` for the new `/Off` looks that the
+  legacy page's `markAppearance` draws.
 
 A port builds the same shape from its own output and compares it with the
 helper's result for the golden file, read with `readGoldenJson` or
@@ -317,3 +357,40 @@ ported.
 
 The repository is AGPL-3.0 (`LICENSE`). Vendored and npm code keeps its own
 license; the README's license section lists the vendored files.
+
+## PDF Toolkit: removed pages
+
+`tests/pdf-removal/` checks that pages removed from a document (deleted, or
+left out of a split or an extraction) are not in any saved file. Issue #31
+replaces the code these tests run against, and the new page has to pass them
+with the checks unchanged.
+
+- `fixtures.ts` lists the fixture PDFs and what each page shows. Every object
+  that belongs to one page carries a marker such as `QTMARK-P2-TEXT`.
+  `npm run fixtures:pdf-removal` rewrites the PDFs in `fixtures/` from
+  `make-fixtures.ts`, with the same bytes on every run.
+- `removal.spec.ts` drops pages through an adapter and checks each saved PDF.
+  No marker of a removed page may appear in the raw bytes, in inflated
+  streams, in parsed strings and names, or in the strings of any decoded
+  stream, and no object that belongs only to removed pages may remain. Each
+  kept page must still draw its text, fonts and images, keep its field values,
+  and keep its annotations other than links to other pages, with the data of
+  embedded files.
+- `adapters.ts` holds one adapter per implementation.
+  `removePagesAndSave(page, fixture, removal)` opens the fixture in the page,
+  carries out the `Removal` (delete, extract, or split by page, every n pages
+  or by ranges given as `[first, last]`) with the page's own controls, and
+  returns the saved PDFs.
+- To test a new page, add its adapter to `adapters` in `adapters.ts` and
+  leave the cases, fixtures and checks in `removal.spec.ts` as they are. Once
+  `public/pdf/index.html` is gone, `legacyAdapter` reports itself unavailable
+  and its tests are skipped; remove it then.
+- `knownFailures` in `removal.spec.ts` lists checks known to fail, with the
+  reason, keyed by adapter. A listed check that passes fails the run. The new
+  page's adapter gets no entries.
+- `inspect.ts` decodes streams with pdf-lib, which does not undo predictors,
+  and adds PNG predictors and the 8-bit TIFF predictor itself. A page that
+  writes images with another predictor or bit depth needs that decoding added
+  there, or the kept-image check fails although the image is intact.
+- `npm run test:pdf-removal` runs only these tests. CI runs them with the
+  other page tests.
