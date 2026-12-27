@@ -71,6 +71,13 @@ export const TOO_LARGE = 'The source asks for a drawing too large to show.';
 export const WAVE_LIMITS = {
   /** Bricks drawn over all lanes: wave characters × period × hscale, plus phase. */
   bricks: 200_000,
+  /**
+   * Bricks in the longest lane. WaveDrom's time grows with the square of a
+   * lane's length: 20,000 bricks take about half a second, 80,000 over seven.
+   */
+  laneBricks: 20_000,
+  /** Tick and tock labels: the longest lane's bricks divided by `every`. */
+  labels: 20_000,
   period: 64,
   phase: 10_000,
   hscale: 100,
@@ -147,6 +154,7 @@ export function withinLimits(source: WaveSource): boolean {
   if (!ticksWithin(value.head) || !ticksWithin(value.foot)) return false;
   const hscale = Math.min(WAVE_LIMITS.hscale, Math.max(1, Math.round(Number(config.hscale) || 1)));
   let bricks = 0;
+  let longest = 0;
   // Signals and groups of signals, walked without recursion.
   const stack: unknown[] = [value.signal];
   while (stack.length > 0) {
@@ -160,10 +168,19 @@ export function withinLimits(source: WaveSource): boolean {
     if (!finiteWithin(signal.period, WAVE_LIMITS.period)) return false;
     if (!finiteWithin(signal.phase, WAVE_LIMITS.phase)) return false;
     if (typeof signal.wave !== 'string') continue;
-    const period = Math.max(1, Math.ceil(Math.abs(Number(signal.period) || 1)));
+    const period = Math.max(1, Math.abs(Number(signal.period) || 1));
     const phase = Math.abs(Number(signal.phase) || 0);
-    bricks += signal.wave.length * period * hscale + 2 * phase;
+    const lane = signal.wave.length * period * hscale + phase;
+    if (lane > WAVE_LIMITS.laneBricks) return false;
+    longest = Math.max(longest, lane);
+    bricks += lane;
     if (bricks > WAVE_LIMITS.bricks) return false;
+  }
+  for (const part of [value.head, value.foot]) {
+    const marks = record(part);
+    if (!marks || (marks.tick === undefined && marks.tock === undefined)) continue;
+    const every = Math.max(1, Math.abs(Number(marks.every) || 1));
+    if (longest / every > WAVE_LIMITS.labels) return false;
   }
   return true;
 }

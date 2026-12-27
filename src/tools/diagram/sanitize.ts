@@ -209,17 +209,25 @@ export function sanitizeSvg(markup: string): SVGSVGElement {
   }
   const problem = externalReference(svg);
   if (problem) throw new DiagramError(`The drawing cannot be shown: ${problem}.`);
-  if (!repetitionFits(svg)) throw new DiagramError(TOO_REPETITIVE);
+  const repetition = repetitionProblem(svg);
+  if (repetition === 'depth') throw new DiagramError(TOO_REPETITIVE);
+  if (repetition === 'size') throw new DiagramError(TOO_MANY_ELEMENTS);
   return svg as unknown as SVGSVGElement;
 }
 
 export const TOO_REPETITIVE = 'The drawing repeats itself too deeply to show.';
 
+export const TOO_MANY_ELEMENTS = 'The drawing is too large to show.';
+
 /** Deepest chain of `use` elements that point at parts holding more of them. */
 export const MAX_USE_DEPTH = 32;
 
-/** Most elements a drawing may have once every `use` is counted as a copy of its target. */
-export const MAX_DRAWN_ELEMENTS = 250_000;
+/**
+ * Most elements a drawing may draw: its own, plus a copy of its target for
+ * every `use`. Chromium takes about 5 µs per drawn element, so this is about
+ * 5 s at worst; large WaveDrom diagrams draw a few hundred thousand.
+ */
+export const MAX_DRAWN_ELEMENTS = 1_000_000;
 
 interface Repetition {
   /** Longest chain of uses, starting with a use in this part. */
@@ -229,14 +237,15 @@ interface Repetition {
 }
 
 /**
- * Whether the `use` elements of a drawing stay within `MAX_USE_DEPTH` and
- * `MAX_DRAWN_ELEMENTS`. Browsers draw a deep chain of uses in time that grows
+ * Whether the `use` elements of a drawing nest deeper than `MAX_USE_DEPTH`
+ * ('depth'), or make it draw more than `MAX_DRAWN_ELEMENTS` ('size'), or
+ * null when neither. Browsers draw a deep chain of uses in time that grows
  * with the square of its length (3,000 levels freeze the page), and a few
  * uses of parts full of uses multiply. Each part is measured once. A use that
  * points back at a part it is inside, which browsers do not draw and the PDF
  * step drops, counts for nothing; so does a use that points at nothing.
  */
-export function repetitionFits(root: Element): boolean {
+export function repetitionProblem(root: Element): 'depth' | 'size' | null {
   const byId = new Map<string, Element>();
   for (const element of root.querySelectorAll('[id]')) {
     const id = element.getAttribute('id');
@@ -292,7 +301,8 @@ export function repetitionFits(root: Element): boolean {
     }
   }
   const whole = measure(root);
-  return whole.depth <= MAX_USE_DEPTH && whole.size <= MAX_DRAWN_ELEMENTS;
+  if (whole.depth > MAX_USE_DEPTH) return 'depth';
+  return whole.size > MAX_DRAWN_ELEMENTS ? 'size' : null;
 }
 
 /**

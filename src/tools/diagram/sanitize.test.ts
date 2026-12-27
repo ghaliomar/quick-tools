@@ -6,10 +6,12 @@ import {
   cssProblem,
   externalReference,
   MAX_USE_DEPTH,
-  repetitionFits,
+  repetitionProblem,
   sanitizeSvg,
+  TOO_MANY_ELEMENTS,
   TOO_REPETITIVE,
 } from './sanitize.ts';
+import { parseWaveJson, renderWave } from './wavedrom.ts';
 
 const NS = 'xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"';
 
@@ -191,17 +193,33 @@ describe('repetition', () => {
     expect(performance.now() - started).toBeLessThan(3000);
   });
 
-  it('refuses a few uses of parts full of uses', () => {
+  it('refuses a few uses of parts full of uses, as too large', () => {
     const ten = (id: string) => Array.from({ length: 10 }, () => `<use href="#${id}"/>`).join('');
-    const levels = `<g id="l0">${ten('l1')}</g><g id="l1">${ten('l2')}</g><g id="l2">${ten('l3')}</g><g id="l3">${ten('l4')}</g><g id="l4">${ten('l5')}</g><g id="l5"><rect/></g>`;
-    expect(() => clean(`<defs>${levels}</defs><use href="#l0"/>`)).toThrow(TOO_REPETITIVE);
+    // Six levels of ten: a million copies of the rectangle.
+    const levels = [0, 1, 2, 3, 4, 5].map(
+      (level) => `<g id="l${level}">${ten(`l${level + 1}`)}</g>`,
+    );
+    const svg = `<defs>${levels.join('')}<g id="l6"><rect/></g></defs><use href="#l0"/>`;
+    expect(() => clean(svg)).toThrow(TOO_MANY_ELEMENTS);
   });
+
+  it('passes a busy 64-lane WaveDrom diagram of 1,000 characters a lane', () => {
+    const pattern = 'x=.2..0|1.x3=x';
+    const wave = pattern.repeat(Math.ceil(1000 / pattern.length)).slice(0, 1000);
+    const data = Array.from({ length: 400 }, (_, index) => `d${index}`);
+    const lanes = Array.from({ length: 64 }, (_, index) => ({ name: `s${index}`, wave, data }));
+    const drawn = renderWave(parseWaveJson(JSON.stringify({ signal: lanes })), {
+      skin: 'default',
+      dark: false,
+    });
+    expect(() => sanitizeSvg(drawn.svg)).not.toThrow();
+  }, 60_000);
 
   it('drops cycles instead of following them', () => {
     const svg = new DOMParser().parseFromString(
       `<svg ${NS}><defs><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></defs><use href="#a"/></svg>`,
       'image/svg+xml',
     ).documentElement;
-    expect(repetitionFits(svg)).toBe(true);
+    expect(repetitionProblem(svg)).toBeNull();
   });
 });

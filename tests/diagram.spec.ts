@@ -915,6 +915,18 @@ test('a share link asking for an endless WaveDrom drawing shows a message at onc
   expect(problems).toEqual([]);
 });
 
+test('a share link with one very long WaveDrom lane shows a message at once', async ({ page }) => {
+  const { problems } = await watch(page);
+  const source = `{ signal: [{ name: 'a', wave: '${'01'.repeat(95_000)}' }] }`;
+  expect(source.length).toBeLessThan(200 * 1024);
+  const started = Date.now();
+  await page.goto(`diagram/${shareHash('wavedrom', source)}`);
+  await expect(errorLine(page)).toHaveText('The source asks for a drawing too large to show.');
+  expect(Date.now() - started).toBeLessThan(5_000);
+  await expect(preview(page)).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('the page refuses to load anything from another host', async ({ page }) => {
   const { external } = await watch(page, { allowCsp: true });
   const refused: string[] = [];

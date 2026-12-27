@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DiagramError } from './errors.ts';
-import { JSON5_ONLY, parseWaveJson, renderWave, resolveSkin, TOO_LARGE } from './wavedrom.ts';
+import {
+  JSON5_ONLY,
+  parseWaveJson,
+  renderWave,
+  resolveSkin,
+  TOO_LARGE,
+  WAVE_LIMITS,
+} from './wavedrom.ts';
 
 const globals = globalThis as { pwned?: unknown };
 
@@ -166,5 +173,33 @@ describe('limits', () => {
       parseWaveJson('{ reg: [{ bits: 64 }, { bits: 64 }], config: { lanes: 8, hspace: 2000 } }')
         .kind,
     ).toBe('reg');
+  });
+
+  it('draws the longest lane allowed in reasonable time, and refuses one brick more', () => {
+    const atLimit = `{ signal: [{ name: 'a', wave: '${'01'.repeat(WAVE_LIMITS.laneBricks / 2)}' }], head: { tick: 0 } }`;
+    const started = performance.now();
+    const drawn = renderWave(parseWaveJson(atLimit), { skin: 'default', dark: false });
+    expect(drawn.svg.startsWith('<svg')).toBe(true);
+    expect(performance.now() - started).toBeLessThan(2000);
+
+    const over = `{ signal: [{ name: 'a', wave: '${'01'.repeat(WAVE_LIMITS.laneBricks / 2)}0' }] }`;
+    const refused = performance.now();
+    expect(() => parseWaveJson(over)).toThrow(TOO_LARGE);
+    expect(performance.now() - refused).toBeLessThan(50);
+    // Period, hscale and phase count too.
+    const longer = `{ signal: [{ wave: '${'1'.repeat(5000)}', period: 2 }], config: { hscale: 2 } }`;
+    expect(() => parseWaveJson(longer)).not.toThrow();
+    expect(() =>
+      parseWaveJson(
+        `{ signal: [{ wave: '${'1'.repeat(5000)}', period: 2, phase: 1 }], config: { hscale: 2 } }`,
+      ),
+    ).toThrow(TOO_LARGE);
+  });
+
+  it('limits the total over all lanes', () => {
+    const lane = `{ wave: '${'1'.repeat(WAVE_LIMITS.laneBricks)}' }`;
+    const ten = Array.from({ length: 10 }, () => lane).join(',');
+    expect(() => parseWaveJson(`{ signal: [${ten}] }`)).not.toThrow();
+    expect(() => parseWaveJson(`{ signal: [${ten}, { wave: '1' }] }`)).toThrow(TOO_LARGE);
   });
 });
