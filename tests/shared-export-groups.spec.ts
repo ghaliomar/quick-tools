@@ -1,7 +1,10 @@
-// Pixels of stroke groups and circle groups drawn by the shared PNG writer in
-// Chromium: line snapping, dashes, hairlines, colors per group, circles and
-// arcs, and a PNG file that decodes to the same pixels.
+// Pixels of stroke, circle and fill groups drawn by the shared PNG writer in
+// Chromium: line snapping, dashes, hairlines, colors per group, circles, arcs,
+// fills, frames at the page edge, and a PNG file that decodes to the same
+// pixels. Also renders a PDF whose pages share one content stream.
 
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { build, type Rolldown } from 'vite';
@@ -86,6 +89,17 @@ const drawing: Drawing = {
     },
     { type: 'circles', color: '#336699', circles: [[12, 4, 2.5]] },
     { type: 'stroke', color: '#ff8800', width: 1, path: [['A', 4, 20, 3, 270, 360]] },
+    // A filled box over columns 8 to 13 and rows 18 to 21.
+    {
+      type: 'fill',
+      color: '#aa00aa',
+      path: [
+        ['M', 8, 18],
+        ['L', 14, 18],
+        ['L', 14, 22],
+        ['L', 8, 22],
+      ],
+    },
   ],
 };
 
@@ -174,4 +188,156 @@ test('stroke and circle groups land on the expected pixels', async ({ page }) =>
   expect(r).toBe(255);
   expect(b).toBeLessThan(160);
   expect(px(5, 19)).toEqual(white);
+
+  // The fill covers whole pixels (column 7 is left out: the arc ends there).
+  for (let x = 8; x <= 14; x++) {
+    for (let y = 17; y <= 22; y++) {
+      const inside = x >= 8 && x <= 13 && y >= 18 && y <= 21;
+      expect(px(x, y), `fill at ${x}, ${y}`).toEqual(inside ? hex('#aa00aa') : white);
+    }
+  }
+});
+
+test('a frame at the page edge is equally thick on all four sides', async ({ page }) => {
+  await page.goto('');
+  await page.addScriptTag({ content: bundle });
+  // A4 in millimetres. At 300 dpi the canvas is 2480 by 3508 pixels for
+  // 2480.31 by 3507.87, and at 150 dpi 1240 by 1754 for 1240.16 by 1753.94.
+  const cases = [
+    { dpi: 300, width: 0, expected: 1 },
+    { dpi: 300, width: 0.1, expected: 1 },
+    { dpi: 300, width: 0.5, expected: 6 },
+    { dpi: 150, width: 0, expected: 1 },
+    { dpi: 150, width: 0.1, expected: 1 },
+    { dpi: 150, width: 0.5, expected: 3 },
+  ];
+  for (const c of cases) {
+    const sides = await page.evaluate(({ dpi, width }) => {
+      const S = (globalThis as unknown as SharedGlobal).SharedExport;
+      const canvas = S.drawRaster(
+        {
+          width: 210,
+          height: 297,
+          rects: [],
+          fg: '#000000',
+          bg: '#ffffff',
+          groups: [
+            {
+              type: 'stroke',
+              color: '#000000',
+              width,
+              path: [['M', 0, 0], ['L', 210, 0], ['L', 210, 297], ['L', 0, 297], ['Z']],
+            },
+          ],
+        },
+        { scale: dpi / 25.4 },
+      );
+      const g = canvas.getContext('2d');
+      if (!g) throw new Error('No canvas');
+      const row = g.getImageData(0, Math.floor(canvas.height / 2), canvas.width, 1).data;
+      const col = g.getImageData(Math.floor(canvas.width / 2), 0, 1, canvas.height).data;
+      // Black pixels in a row from one end, then a white one.
+      const run = (data: Uint8ClampedArray, n: number, fromEnd: boolean) => {
+        let count = 0;
+        for (let i = 0; i < n; i++) {
+          const at = (fromEnd ? n - 1 - i : i) * 4;
+          if (data[at] === 0 && data[at + 3] === 255) count++;
+          else return data[at] === 255 ? count : -1;
+        }
+        return count;
+      };
+      return [
+        run(row, canvas.width, false),
+        run(row, canvas.width, true),
+        run(col, canvas.height, false),
+        run(col, canvas.height, true),
+      ];
+    }, c);
+    expect(sides, `${c.dpi} dpi, ${c.width} mm: left, right, top, bottom`).toEqual(
+      Array(4).fill(c.expected),
+    );
+  }
+});
+
+// pdf.js is vendored with the PDF Toolkit page. When that page moves to npm
+// packages, this test should load pdf.js from there instead.
+const pdfjsDir = fileURLToPath(new URL('../public/pdf/', import.meta.url));
+
+test('100 dot grid pages sharing one content stream render the same', async ({ page }) => {
+  test.skip(!existsSync(pdfjsDir + 'pdfjs.js'), 'pdf.js is not in public/pdf/');
+  await page.goto('');
+  await page.addScriptTag({ content: bundle });
+  await page.addScriptTag({ content: await readFile(pdfjsDir + 'pdfjs.js', 'utf8') });
+  await page.addScriptTag({ content: await readFile(pdfjsDir + 'pdfjs-worker.js', 'utf8') });
+  const result = await page.evaluate(async () => {
+    const S = (globalThis as unknown as SharedGlobal).SharedExport;
+    type PdfJs = {
+      GlobalWorkerOptions: { workerPort: Worker | null };
+      getDocument(src: { data: Uint8Array }): {
+        promise: Promise<{
+          numPages: number;
+          getPage(n: number): Promise<{
+            getViewport(o: { scale: number }): { width: number; height: number };
+            render(o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }): {
+              promise: Promise<void>;
+            };
+          }>;
+        }>;
+      };
+    };
+    const g = globalThis as unknown as { pdfjsLib: PdfJs; pdfjsWorkerCode: () => void };
+    const url = URL.createObjectURL(
+      new Blob(['(' + g.pdfjsWorkerCode.toString() + ')()'], { type: 'text/javascript' }),
+    );
+    g.pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url);
+
+    const circles: [number, number, number][] = [];
+    for (let x = 10; x <= 200; x += 5) for (let y = 10; y <= 287; y += 5) circles.push([x, y, 0.4]);
+    const content = S.pdfPlaced(
+      {
+        width: 210,
+        height: 297,
+        rects: [],
+        fg: '#000000',
+        bg: null,
+        groups: [{ type: 'circles', color: '#000000', circles }],
+      },
+      { scale: 72 / 25.4 },
+    );
+    const sheet = { width: 595.2756, height: 841.8898, content };
+    const one = S.pdfDocument([sheet], { producer: 'p', shareContents: true });
+    const pdf = S.pdfDocument(
+      Array.from({ length: 100 }, () => sheet),
+      { producer: 'p', shareContents: true },
+    );
+    const doc = await g.pdfjsLib.getDocument({ data: new TextEncoder().encode(pdf) }).promise;
+    const render = async (n: number) => {
+      const p = await doc.getPage(n);
+      const viewport = p.getViewport({ scale: 1 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('No canvas');
+      await p.render({ canvasContext: ctx, viewport }).promise;
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let dark = 0;
+      for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 128) dark++;
+      return { dark, data: Array.from(data) };
+    };
+    const first = await render(1);
+    const last = await render(100);
+    return {
+      pages: doc.numPages,
+      growth: pdf.length - one.length,
+      dark: first.dark,
+      same:
+        first.data.length === last.data.length && first.data.every((v, i) => v === last.data[i]),
+    };
+  });
+  expect(result.pages).toBe(100);
+  expect(result.growth).toBeLessThan(99 * 150);
+  // 39 by 56 dots of about 2.3 pt across, each a few pixels at 72 dpi.
+  expect(result.dark).toBeGreaterThan(39 * 56 * 2);
+  expect(result.same).toBe(true);
 });

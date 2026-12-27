@@ -25,13 +25,18 @@ let defaultMeasure: MeasureText | null = null;
 /**
  * PDF operators for one group, or '' when it draws nothing. A stroke group sets
  * every stroke setting it uses (`RG`, `w`, `J`, `j`, `M`, `d`), so nothing
- * carries over from earlier content; a circle group sets `rg`.
+ * carries over from earlier content; circle and fill groups set `rg`.
  */
 export function pdfGroupOps(g: DrawingGroup, height: number): string {
   if (g.type === 'circles') {
     const circles = circleSubpaths(g.circles);
     if (!circles.length) return '';
     return rgbTriple(g.color) + ' rg\n' + psPath(circles, height, PDF_PATH_OPS) + 'f\n';
+  }
+  if (g.type === 'fill') {
+    const subs = subpaths(g.path);
+    if (!subs.length) return '';
+    return rgbTriple(g.color) + ' rg\n' + psPath(subs, height, PDF_PATH_OPS) + 'f\n';
   }
   const style = strokeStyle(g);
   const subs = subpaths(g.path);
@@ -46,7 +51,9 @@ export function pdfGroupOps(g: DrawingGroup, height: number): string {
     joinIndex(style.join) +
     ' j 4 M [' +
     style.dash.map(num).join(' ') +
-    '] 0 d\n' +
+    '] ' +
+    num(style.dashOffset) +
+    ' d\n' +
     psPath(subs, height, PDF_PATH_OPS) +
     'S\n'
   );
@@ -72,7 +79,7 @@ export function pdfDrawingOps(d: Drawing, measure?: MeasureText): string {
   const texts = d.texts ?? [];
   if (texts.length) {
     const width = measure ?? (defaultMeasure ??= canvasTextMeasure());
-    // Circle groups change the fill color that text is drawn with.
+    // Circle and fill groups change the fill color that text is drawn with.
     if (groups.length) body += rgbTriple(d.fg) + ' rg\n';
     for (const t of texts) {
       const w = width(t.s, t.size);
@@ -136,6 +143,12 @@ export interface PdfDocumentOptions {
    * document information is the last object.
    */
   helvetica?: boolean;
+  /**
+   * Let pages with the same content string share one content stream object,
+   * so that many identical pages (Graph Paper's 1 to 100 copies) cost little
+   * more than one. Off by default; without it each page has its own stream.
+   */
+  shareContents?: boolean;
 }
 
 /** A PDF file as text. Every character is ASCII, so the string length is the byte length. */
@@ -153,9 +166,13 @@ export function pdfDocument(pages: readonly PdfPage[], options: PdfDocumentOptio
   }
   const resources = options.helvetica ? '<< /Font << /F1 3 0 R >> >>' : '<< >>';
   const kids: string[] = [];
+  // Object number of the content stream for each content string, when shared.
+  const streams = new Map<string, number>();
   for (const p of pages) {
     const n = objs.length + 1;
     kids.push(n + ' 0 R');
+    const shared = options.shareContents ? streams.get(p.content) : undefined;
+    const contents = shared ?? n + 1;
     objs.push(
       '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' +
         num(p.width) +
@@ -164,9 +181,11 @@ export function pdfDocument(pages: readonly PdfPage[], options: PdfDocumentOptio
         '] /Resources ' +
         resources +
         ' /Contents ' +
-        (n + 1) +
+        contents +
         ' 0 R >>',
     );
+    if (shared !== undefined) continue;
+    if (options.shareContents) streams.set(p.content, contents);
     objs.push('<< /Length ' + p.content.length + ' >>\nstream\n' + p.content + 'endstream');
   }
   if (!options.helvetica) {

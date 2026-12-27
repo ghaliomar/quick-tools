@@ -102,6 +102,9 @@ function fakeCanvas(blob: Blob | null = new Blob(['png'], { type: 'image/png' })
     set miterLimit(v: number) {
       calls.push(['miterLimit', v]);
     },
+    set lineDashOffset(v: number) {
+      calls.push(['lineDashOffset', v]);
+    },
     fillRect: (...a: number[]) => calls.push(['fillRect', ...a]),
     fillText: (...a: unknown[]) => calls.push(['fillText', ...a]),
     setLineDash: (a: number[]) => calls.push(['setLineDash', a]),
@@ -207,6 +210,7 @@ describe('drawRaster with groups', () => {
       ['lineJoin', 'miter'],
       ['miterLimit', 4],
       ['setLineDash', []],
+      ['lineDashOffset', 0],
       ['beginPath'],
       ['moveTo', 3, 6.5],
       ['lineTo', 27, 6.5],
@@ -249,13 +253,14 @@ describe('drawRaster with groups', () => {
         },
       ],
     });
-    expect(calls.slice(0, 12)).toEqual([
+    expect(calls.slice(0, 13)).toEqual([
       ['strokeStyle', '#000000'],
       ['lineWidth', 2],
       ['lineCap', 'square'],
       ['lineJoin', 'miter'],
       ['miterLimit', 4],
       ['setLineDash', [3, 1.5]],
+      ['lineDashOffset', 0],
       ['beginPath'],
       ['moveTo', 3, 7],
       ['lineTo', 27, 7],
@@ -263,7 +268,7 @@ describe('drawRaster with groups', () => {
       ['strokeStyle', '#000000'],
       ['lineWidth', 1],
     ]);
-    expect(calls.slice(16)).toEqual([
+    expect(calls.slice(18)).toEqual([
       ['beginPath'],
       ['moveTo', 0, 0.5],
       ['lineTo', 30, 0.5],
@@ -313,6 +318,7 @@ describe('drawRaster with groups', () => {
       ['lineJoin', 'round'],
       ['miterLimit', 4],
       ['setLineDash', []],
+      ['lineDashOffset', 0],
       ['beginPath'],
       ['moveTo', 3, 3],
       ['lineTo', 6, 9],
@@ -327,6 +333,7 @@ describe('drawRaster with groups', () => {
       ['lineJoin', 'miter'],
       ['miterLimit', 4],
       ['setLineDash', []],
+      ['lineDashOffset', 0],
       ['beginPath'],
       ['moveTo', 0, 0],
       ['lineTo', 3, 3],
@@ -372,6 +379,80 @@ describe('drawRaster with groups', () => {
       ['textBaseline', 'alphabetic'],
       ['fillText', 'a', 0, 3],
     ]);
+  });
+});
+
+describe('drawRaster with fill groups and dash offsets', () => {
+  const base: Drawing = { width: 10, height: 10, rects: [], fg: '#000000', bg: null };
+
+  it('rounds the corners of axis-aligned fills and fills other paths as they are', () => {
+    const { canvas, calls } = fakeCanvas();
+    drawRaster(
+      {
+        ...base,
+        groups: [
+          {
+            type: 'fill',
+            color: '#eeeeee',
+            path: [
+              ['M', 0.1, 0.1],
+              ['L', 9.9, 0.1],
+              ['L', 9.9, 1.55],
+              ['L', 0.1, 1.55],
+              ['M', 5, 5],
+              ['L', 6, 6],
+              ['A', 5, 5, 1, 45, 90],
+              ['Z'],
+            ],
+          },
+        ],
+      },
+      { scale: 3, canvas },
+    );
+    expect(calls.slice(1)).toEqual([
+      ['fillStyle', '#eeeeee'],
+      ['beginPath'],
+      ['moveTo', 0, 0],
+      ['lineTo', 30, 0],
+      ['lineTo', 30, 5],
+      ['lineTo', 0, 5],
+      ['closePath'],
+      ['moveTo', 15, 15],
+      ['lineTo', 18, 18],
+      [
+        'lineTo',
+        (5 + Math.cos((45 * Math.PI) / 180)) * 3,
+        (5 + Math.sin((45 * Math.PI) / 180)) * 3,
+      ],
+      ['arc', 15, 15, 3, Math.PI / 4, Math.PI / 2, false],
+      ['closePath'],
+      ['fill'],
+    ]);
+  });
+
+  it('scales the dash offset', () => {
+    const { canvas, calls } = fakeCanvas();
+    drawRaster(
+      {
+        ...base,
+        groups: [
+          {
+            type: 'stroke',
+            color: '#000000',
+            width: 0.5,
+            dash: [2, 1],
+            dashOffset: 4,
+            path: [
+              ['M', 0, 5],
+              ['L', 10, 5],
+            ],
+          },
+        ],
+      },
+      { scale: 3, canvas },
+    );
+    expect(calls).toContainEqual(['setLineDash', [6, 3]]);
+    expect(calls).toContainEqual(['lineDashOffset', 3]);
   });
 });
 

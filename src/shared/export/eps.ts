@@ -37,6 +37,13 @@ export function epsGroupOps(g: DrawingGroup, height: number): string {
       'fill\n'
     );
   }
+  if (g.type === 'fill') {
+    const subs = subpaths(g.path);
+    if (!subs.length) return '';
+    return (
+      rgbTriple(g.color) + ' setrgbcolor\nnewpath\n' + psPath(subs, height, PS_PATH_OPS) + 'fill\n'
+    );
+  }
   const style = strokeStyle(g);
   const subs = subpaths(g.path);
   if (!subs.length) return '';
@@ -50,7 +57,9 @@ export function epsGroupOps(g: DrawingGroup, height: number): string {
     joinIndex(style.join) +
     ' setlinejoin 4 setmiterlimit [' +
     style.dash.map(num).join(' ') +
-    '] 0 setdash\nnewpath\n' +
+    '] ' +
+    num(style.dashOffset) +
+    ' setdash\nnewpath\n' +
     psPath(subs, height, PS_PATH_OPS) +
     'stroke\n'
   );

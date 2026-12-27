@@ -145,17 +145,31 @@ export interface StrokeStyle {
   width: number;
   /** Dash and gap lengths; empty for a solid line. */
   dash: number[];
+  /** Where the pattern starts, from 0 up to one full cycle of the pattern; 0 for a solid line. */
+  dashOffset: number;
   cap: 'butt' | 'round' | 'square';
   join: 'miter' | 'round' | 'bevel';
 }
 
-/** The settings of a stroke group with defaults filled in. Throws a RangeError for bad values. */
+/**
+ * The settings of a stroke group with defaults filled in. The dash offset is
+ * brought into one cycle of the pattern (twice the list for a list of odd
+ * length), so every format gets the same number from 0 up. Throws a
+ * RangeError for bad values, and for a dashed hairline: SVG would measure its
+ * dashes in CSS pixels instead of drawing units.
+ */
 export function strokeStyle(g: StrokeGroup): StrokeStyle {
-  finite(g.width, ...(g.dash ?? []));
+  finite(g.width, g.dashOffset ?? 0, ...(g.dash ?? []));
   if (g.width < 0) throw new RangeError('A line width must not be negative');
   if (g.dash?.some((v) => v < 0)) throw new RangeError('Dash lengths must not be negative');
   const dash = g.dash?.some((v) => v > 0) ? [...g.dash] : [];
-  return { width: g.width, dash, cap: g.cap ?? 'butt', join: g.join ?? 'miter' };
+  if (g.width === 0 && dash.length) throw new RangeError('A hairline (width 0) cannot be dashed');
+  let dashOffset = 0;
+  if (dash.length) {
+    const cycle = dash.reduce((a, b) => a + b, 0) * (dash.length % 2 ? 2 : 1);
+    dashOffset = (((g.dashOffset ?? 0) % cycle) + cycle) % cycle;
+  }
+  return { width: g.width, dash, dashOffset, cap: g.cap ?? 'butt', join: g.join ?? 'miter' };
 }
 
 /** Index of a line cap or join in PDF and PostScript (`J`, `j`, `setlinecap`, `setlinejoin`). */

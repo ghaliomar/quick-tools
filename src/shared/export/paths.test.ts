@@ -156,14 +156,34 @@ describe('strokeStyle', () => {
   const group: StrokeGroup = { type: 'stroke', color: '#000000', width: 0.5, path: [] };
 
   it('fills in butt caps, miter joins and a solid line', () => {
-    expect(strokeStyle(group)).toEqual({ width: 0.5, dash: [], cap: 'butt', join: 'miter' });
-    expect(strokeStyle({ ...group, dash: [0, 0], cap: 'round', join: 'bevel' })).toEqual({
+    expect(strokeStyle(group)).toEqual({
       width: 0.5,
       dash: [],
-      cap: 'round',
-      join: 'bevel',
+      dashOffset: 0,
+      cap: 'butt',
+      join: 'miter',
     });
+    expect(
+      strokeStyle({ ...group, dash: [0, 0], dashOffset: 3, cap: 'round', join: 'bevel' }),
+    ).toEqual({ width: 0.5, dash: [], dashOffset: 0, cap: 'round', join: 'bevel' });
     expect(strokeStyle({ ...group, dash: [0, 2] }).dash).toEqual([0, 2]);
+  });
+
+  it('brings the dash offset into one cycle of the pattern', () => {
+    const offset = (dash: number[], dashOffset: number) =>
+      strokeStyle({ ...group, dash, dashOffset }).dashOffset;
+    expect(offset([2, 1], 1.5)).toBe(1.5);
+    expect(offset([2, 1], 4)).toBe(1);
+    expect(offset([2, 1], -1)).toBe(2);
+    // A list of odd length repeats, so its cycle is twice its sum.
+    expect(offset([3], 5)).toBe(5);
+    expect(offset([3], 7)).toBe(1);
+  });
+
+  it('refuses a dashed hairline', () => {
+    expect(() => strokeStyle({ ...group, width: 0, dash: [1, 1] })).toThrow('hairline');
+    expect(strokeStyle({ ...group, width: 0, dash: [0, 0] }).dash).toEqual([]);
+    expect(strokeStyle({ ...group, width: 0 }).width).toBe(0);
   });
 
   it('refuses negative or non-finite widths and dash lengths', () => {
@@ -171,6 +191,7 @@ describe('strokeStyle', () => {
     expect(() => strokeStyle({ ...group, width: NaN })).toThrow(RangeError);
     expect(() => strokeStyle({ ...group, dash: [1, -1] })).toThrow('Dash');
     expect(() => strokeStyle({ ...group, dash: [1, Infinity] })).toThrow(RangeError);
+    expect(() => strokeStyle({ ...group, dash: [1, 1], dashOffset: NaN })).toThrow(RangeError);
   });
 });
 

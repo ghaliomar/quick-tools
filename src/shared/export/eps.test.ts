@@ -74,7 +74,7 @@ describe('drawingEps', () => {
           {
             type: 'stroke',
             color: '#ff0000',
-            width: 0,
+            width: 0.05,
             dash: [0.5, 0.25, 0.1],
             cap: 'square',
             join: 'round',
@@ -91,7 +91,7 @@ describe('drawingEps', () => {
         'gsave\n2 2 scale\n' +
         '0.7843 0.7843 0.7843 setrgbcolor 0.25 setlinewidth 0 setlinecap 0 setlinejoin' +
         ' 4 setmiterlimit [] 0 setdash\nnewpath\n1 1.5 moveto\n3 1.5 lineto\nstroke\n' +
-        '1 0 0 setrgbcolor 0 setlinewidth 2 setlinecap 1 setlinejoin' +
+        '1 0 0 setrgbcolor 0.05 setlinewidth 2 setlinecap 1 setlinejoin' +
         ' 4 setmiterlimit [0.5 0.25 0.1] 0 setdash\nnewpath\n' +
         '1.5 1 moveto\n1.5 1.2761 1.7239 1.5 2 1.5 curveto\nclosepath\nstroke\n' +
         '0 0 0 setrgbcolor\nnewpath\n1.25 1 moveto\n' +
@@ -118,6 +118,55 @@ describe('drawingEps', () => {
     );
     expect(eps).not.toContain('rectfill\n0.2 0.4 0.6');
     expect(epsGroupOps({ type: 'circles', color: '#000000', circles: [[0, 0, 0]] }, 1)).toBe('');
+  });
+
+  it('fills paths and writes the dash offset', () => {
+    expect(
+      epsGroupOps(
+        {
+          type: 'fill',
+          color: '#eeeeee',
+          path: [['M', 0, 0], ['L', 4, 0], ['L', 4, 0.5], ['L', 0, 0.5], ['Z']],
+        },
+        2,
+      ),
+    ).toBe(
+      '0.9333 0.9333 0.9333 setrgbcolor\nnewpath\n0 2 moveto\n4 2 lineto\n4 1.5 lineto\n0 1.5 lineto\nclosepath\nfill\n',
+    );
+    expect(
+      epsGroupOps(
+        {
+          type: 'stroke',
+          color: '#000000',
+          width: 0.1,
+          dash: [0.5],
+          dashOffset: 0.75,
+          path: [
+            ['M', 0, 1],
+            ['L', 4, 1],
+          ],
+        },
+        2,
+      ),
+    ).toBe(
+      '0 0 0 setrgbcolor 0.1 setlinewidth 0 setlinecap 0 setlinejoin 4 setmiterlimit [0.5] 0.75 setdash\n' +
+        'newpath\n0 1 moveto\n4 1 lineto\nstroke\n',
+    );
+    expect(() =>
+      epsGroupOps(
+        {
+          type: 'stroke',
+          color: '#000000',
+          width: 0,
+          dash: [1],
+          path: [
+            ['M', 0, 0],
+            ['L', 1, 0],
+          ],
+        },
+        1,
+      ),
+    ).toThrow('hairline');
   });
 
   it('becomes a blob with the PostScript type', () => {

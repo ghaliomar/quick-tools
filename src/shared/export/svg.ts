@@ -79,6 +79,10 @@ function svgGroup(g: DrawingGroup, sep: ' ' | ','): string {
     }
     return out + '</g>';
   }
+  if (g.type === 'fill') {
+    const subs = subpaths(g.path);
+    return subs.length ? '<path d="' + svgPathData(subs, sep) + '" fill="' + g.color + '"/>' : '';
+  }
   const style = strokeStyle(g);
   const subs = subpaths(g.path);
   if (!subs.length) return '';
@@ -88,6 +92,7 @@ function svgGroup(g: DrawingGroup, sep: ' ' | ','): string {
       ? ' stroke-width="1" vector-effect="non-scaling-stroke"'
       : ' stroke-width="' + num(style.width) + '"';
   if (style.dash.length) out += ' stroke-dasharray="' + style.dash.map(num).join(' ') + '"';
+  if (style.dashOffset) out += ' stroke-dashoffset="' + num(style.dashOffset) + '"';
   if (style.cap !== 'butt') out += ' stroke-linecap="' + style.cap + '"';
   if (style.join !== 'miter') out += ' stroke-linejoin="' + style.join + '"';
   return out + '/>';
@@ -95,8 +100,8 @@ function svgGroup(g: DrawingGroup, sep: ' ' | ','): string {
 
 /**
  * The drawing as one `<svg>` element: a background rectangle, one path with
- * every rectangle, the groups (one `<path>` per stroke group, one `<g>` of
- * `<circle>` elements per circle group), then the texts.
+ * every rectangle, the groups (one `<path>` per stroke or fill group, one
+ * `<g>` of `<circle>` elements per circle group), then the texts.
  */
 export function svgMarkup(d: Drawing, options: SvgOptions = {}): string {
   const sep = options.pathSeparator ?? ' ';

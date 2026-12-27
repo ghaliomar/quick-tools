@@ -1,6 +1,6 @@
-// The picture the exporters write: filled rectangles, stroked paths, filled
-// circles and lines of text on an optional background, in drawing units with y
-// pointing down. A QR code is one unit per module with each row's runs of dark
+// The picture the exporters write: filled rectangles, stroked and filled
+// paths, filled circles and lines of text on an optional background, in drawing
+// units with y pointing down. A QR code is one unit per module with each row's runs of dark
 // modules as rectangles one unit tall; a barcode is in bar modules.
 
 /** A filled rectangle: x, y (top left), width, height. */
@@ -49,7 +49,10 @@ export interface StrokeGroup {
   color: string;
   /**
    * Line width in drawing units. 0 is a hairline: the thinnest line the
-   * device can show (PDF `0 w`, one CSS pixel in SVG, one pixel in PNG).
+   * device can show, which depends on the device (one device dot in PDF and
+   * EPS, so very thin on a fine printer; one CSS pixel in SVG; one pixel in
+   * PNG). Printable output should use a real width. A hairline cannot be
+   * dashed.
    */
   width: number;
   /**
@@ -58,6 +61,11 @@ export interface StrokeGroup {
    * a solid line.
    */
   dash?: readonly number[];
+  /**
+   * How far into the dash pattern the line starts, in drawing units. Default
+   * 0. Negative values and values beyond one cycle wrap around.
+   */
+  dashOffset?: number;
   /** Line ends. Default 'butt'. */
   cap?: 'butt' | 'round' | 'square';
   /** Corners. Default 'miter', with a miter limit of 4 in every format. */
@@ -76,7 +84,18 @@ export interface CircleGroup {
   circles: readonly Circle[];
 }
 
-export type DrawingGroup = StrokeGroup | CircleGroup;
+/**
+ * Filled paths in one color, with the nonzero winding rule. Every subpath is
+ * filled as if closed. The path commands are the same as for a stroke group.
+ */
+export interface FillGroup {
+  type: 'fill';
+  /** Fill color, `#rrggbb`. */
+  color: string;
+  path: readonly PathCommand[];
+}
+
+export type DrawingGroup = StrokeGroup | CircleGroup | FillGroup;
 
 export interface Drawing {
   /** Size in drawing units. */
@@ -84,8 +103,8 @@ export interface Drawing {
   height: number;
   rects: readonly Rect[];
   /**
-   * Stroked paths and filled circles, drawn in order after the rectangles and
-   * before the text. When there are groups and no rectangles, the empty
+   * Stroked paths, filled circles and filled paths, drawn in order after the
+   * rectangles and before the text. When there are groups and no rectangles, the empty
    * rectangle path that drawings without groups write is left out.
    */
   groups?: readonly DrawingGroup[];

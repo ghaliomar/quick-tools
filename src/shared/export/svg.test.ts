@@ -188,6 +188,68 @@ describe('svgMarkup with groups', () => {
   });
 });
 
+describe('svgMarkup with fill groups and dash offsets', () => {
+  it('writes a filled path and a dash offset', () => {
+    expect(
+      svgMarkup({
+        ...groups,
+        groups: [
+          {
+            type: 'fill',
+            color: '#eeeeee',
+            path: [
+              ['M', 0, 0],
+              ['L', 10, 0],
+              ['L', 10, 1.5],
+              ['L', 0, 1.5],
+              ['Z'],
+              ['M', 6, 5],
+              ['A', 5, 5, 1, 0, 360],
+            ],
+          },
+          {
+            type: 'stroke',
+            color: '#000000',
+            width: 0.25,
+            dash: [1, 0.5],
+            dashOffset: -0.25,
+            path: [
+              ['M', 0, 5],
+              ['L', 10, 5],
+            ],
+          },
+          { type: 'fill', color: '#000000', path: [['M', 1, 1]] },
+        ],
+      }),
+    ).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' +
+        '<path d="M0 0H10V1.5H0zM6 5A1 1 0 0 1 4 5A1 1 0 0 1 6 5" fill="#eeeeee"/>' +
+        '<path d="M0 5H10" fill="none" stroke="#000000" stroke-width="0.25"' +
+        ' stroke-dasharray="1 0.5" stroke-dashoffset="1.25"/></svg>',
+    );
+  });
+
+  it('refuses a dashed hairline', () => {
+    expect(() =>
+      svgMarkup({
+        ...groups,
+        groups: [
+          {
+            type: 'stroke',
+            color: '#000000',
+            width: 0,
+            dash: [1, 1],
+            path: [
+              ['M', 0, 0],
+              ['L', 1, 0],
+            ],
+          },
+        ],
+      }),
+    ).toThrow(RangeError);
+  });
+});
+
 describe('svgDocument and svgBlob', () => {
   it('add the XML declaration and a final newline', async () => {
     expect(svgDocument('<svg/>')).toBe('<?xml version="1.0" encoding="UTF-8"?>\n<svg/>\n');
