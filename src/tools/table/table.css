@@ -10,9 +10,8 @@
   margin-bottom: 16px;
 }
 
-/* .ui-textarea sets `font: inherit` after .ui-mono in ui.css, which undoes the mono font. */
+/* Tables in the text boxes: smaller text, no wrapping, tab stops every 8 characters. */
 .table-section .ui-textarea.ui-mono {
-  font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.5;
   white-space: pre;
