@@ -107,20 +107,32 @@ and is not in the registry.
 - Components: `TextField`, `TextAreaField`, `SelectField`, `NumberField`,
   `ColorField`, `CheckboxField`, `Button` (`primary`, `secondary` or `text`),
   `TabRow` with `TabPanel`, `PreviewPanel`, `FileDrop`, and `Toast` with
-  `useToast`. Fields are controlled: pass `value` and a callback. Each field
-  sets up its own label, hint and ids.
+  `useToast`.
+- Fields are controlled: pass `value` and a callback. Every field takes
+  `label`, `hint`, `error`, `disabled`, `name` and `id`, and sets up its own
+  label, hint and ids. `error` shows a message under the control, sets
+  `aria-invalid` and gives the control a `--danger` border. `TextField` and
+  `TextAreaField` pass through common input attributes and events and take
+  `inputRef`. `NumberField` with `nullable` allows an empty field, reported
+  as null, for settings such as "auto".
+- In `FileDrop` and in a tool's `fileTypes`, list extensions as well as MIME
+  types. Browsers report no type for `.yaml` and video/mp2t for `.ts`.
 - Colors are CSS custom properties named after the tokens (`--bg`, `--fg`,
-  `--muted`, `--rule`, `--accent`, `--accent-soft`, `--panel`, `--on-accent`),
-  with dark values under `prefers-color-scheme: dark`. Fonts are
+  `--muted`, `--rule`, `--accent`, `--accent-soft`, `--panel`, `--on-accent`,
+  `--control-border`, `--danger`), with dark values under
+  `prefers-color-scheme: dark`. `--rule` is for hairlines and secondary
+  button borders. `--control-border` is for the borders of inputs, selects,
+  text areas and color swatches, which need 3:1 against the page (WCAG
+  1.4.11). `--danger` is for error messages and invalid controls. Fonts are
   `--font-serif`, `--font-sans` and `--font-mono`. Tool CSS uses only these
   colors. Canvas code reads a token's current value with `readToken`.
-- `tokens.ts` has the same values. A unit test checks that it matches
-  `tokens.css` and that every pair in `textPairs` reaches 4.5:1 in both
-  schemes. Add a pair there before using a new text and background
-  combination.
-- Controls are at least 44 px tall. Content is separated by hairline `--rule`
-  lines; pages have no boxes, shadows or gradients. Small text uses `--muted`
-  or `--fg`.
+- A unit test checks that `tokens.ts` matches `tokens.css`, that every pair
+  in `textPairs` reaches 4.5:1 and that every pair in `controlPairs` reaches
+  3:1, in both schemes. Add a pair there before using a new combination.
+- Controls are at least 44 px tall. Font sizes are in rem, so the browser's
+  font size setting applies. Content is separated by hairline `--rule` lines;
+  pages have no boxes, shadows or gradients. Small text uses `--muted` or
+  `--fg`.
 
 ## Tests
 
@@ -128,8 +140,12 @@ and is not in the registry.
   root. Tests that need a DOM start with `// @vitest-environment happy-dom`
   and use `@testing-library/preact`.
 - Page tests are `tests/*.spec.ts`, run by Playwright in Chromium against
-  `dist/` served by `vite preview` on port 4173. Build first; `npm run
-  test:e2e` does.
+  `dist/` served by `vite preview`. Build first; `npm run test:e2e` does.
+- Playwright serves `dist/` on port 4173, or on the port in
+  `QT_PREVIEW_PORT`. It starts its own server and fails when the port is
+  taken, so that a run never tests another clone's build by mistake.
+  `QT_REUSE_SERVER=1` lets it use a server that is already running. Parallel
+  runs in different clones each need their own port.
 - `tests/smoke.spec.ts` opens the index and every registered tool's page. It
   fails on console errors, uncaught exceptions, failed requests, HTTP errors
   and a title that differs from the tool's name. It blocks requests to other
@@ -137,8 +153,8 @@ and is not in the registry.
   contacts a host missing from its tool's `network`. A separate test opens
   `latex.html#tex=x` and expects exactly the hosts in LaTeX's `network`.
 - `tests/ui.spec.ts` opens the UI components demo page in light and dark
-  mode. It runs an axe check, checks that controls are at least 44 px tall,
-  and fails on console errors.
+  mode. It runs an axe check, checks control heights, borders and focus
+  rings, and fails on console errors.
 - Playwright cannot run `import.meta.glob`, so the smoke test loads the
   registry through Vite's `runnerImport`.
 - CI runs `npm run lint`, `npm run build`, `npm run test:unit` and
