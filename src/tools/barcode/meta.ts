@@ -50,4 +50,8 @@ export default {
   ],
   fileTypes: [],
   network: [],
+  group: 'images-codes',
+  order: 1,
+  icon: 'M4 5v14 M7 5v14 M11 5v14 M13 5v14 M17 5v14 M20 5v14',
+  formats: ['svg', 'pdf', 'eps'],
 } satisfies ToolMeta;

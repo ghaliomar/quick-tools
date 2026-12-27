@@ -36,4 +36,8 @@ export default {
   ],
   fileTypes: ['.pdf', 'application/pdf', 'image/*', '.heic', '.heif'],
   network: [],
+  group: 'documents',
+  order: 1,
+  icon: 'M7 3h7l5 5v13H7z M14 3v5h5',
+  formats: ['pdf', 'jpg', 'png'],
 } satisfies ToolMeta;

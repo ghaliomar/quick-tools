@@ -25,4 +25,8 @@ export default {
   ],
   fileTypes: [],
   network: [],
+  group: 'images-codes',
+  order: 2,
+  icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z',
+  formats: ['svg', 'png', 'pdf'],
 } satisfies ToolMeta;

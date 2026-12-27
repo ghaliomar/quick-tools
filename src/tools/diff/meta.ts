@@ -21,4 +21,8 @@ export default {
   ],
   fileTypes: ['text/*'],
   network: [],
+  group: 'text-data',
+  order: 1,
+  icon: 'M9 3v8 M5 7h8 M11 17h8',
+  formats: ['txt', 'patch'],
 } satisfies ToolMeta;
