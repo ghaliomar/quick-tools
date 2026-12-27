@@ -4,9 +4,11 @@
 // and loaded into the same page, then write the same picture with the same
 // settings, and the files must match byte for byte.
 //
-// With UPDATE_SHARED_FIXTURES=1 the cases and the legacy files are also written
-// to tests/fixtures/shared/exports.json, which the unit tests in
-// src/shared/export/legacy.test.ts compare against. Once a tool is ported and
+// With UPDATE_SHARED_FIXTURES=1 (`npm run fixtures:shared`) the cases and the
+// legacy files are also saved in tests/fixtures/shared/exports.json, which the
+// unit tests in src/shared/export/legacy.test.ts compare against. Cases are
+// merged into the file by name, so cases whose page is gone stay in it, and
+// nothing is written when any test in the run fails. Once a tool is ported and
 // its page leaves public/, its cases here are skipped and the fixture remains.
 
 import { existsSync } from 'node:fs';
@@ -44,6 +46,34 @@ interface FixtureCase {
   };
 }
 
+/** A label sheet: pages of label outlines and placed barcodes, as stored in the fixture file. */
+interface SheetCase {
+  name: string;
+  producer: string;
+  pages: SheetPage[];
+  output: string;
+}
+
+interface SheetPage {
+  width: number;
+  height: number;
+  /** The page's own drawing before the labels, here the label outlines. */
+  outline: string;
+  labels: {
+    drawing: Drawing;
+    scale: number;
+    x: number;
+    y: number;
+    /** Width of each of the drawing's texts, as measured in the browser. */
+    widths: number[];
+  }[];
+}
+
+interface Fixture {
+  cases: FixtureCase[];
+  sheets: SheetCase[];
+}
+
 interface Prepared {
   drawing: Drawing;
   svg: Shared.SvgOptions;
@@ -62,7 +92,8 @@ interface Written {
 
 type SharedGlobal = { SharedExport: typeof Shared };
 
-const recorded: FixtureCase[] = [];
+const recorded: Fixture = { cases: [], sheets: [] };
+let failed = false;
 let bundle = '';
 
 test.beforeAll(async () => {
@@ -86,13 +117,32 @@ test.beforeAll(async () => {
   bundle = chunk.code;
 });
 
+test.afterEach(() => {
+  const info = test.info();
+  if (info.status !== info.expectedStatus) failed = true;
+});
+
+/** Replaces entries by name and keeps the others, sorted by name. */
+function mergeByName<T extends { name: string }>(old: readonly T[], fresh: readonly T[]): T[] {
+  const byName = new Map(old.map((c) => [c.name, c]));
+  for (const c of fresh) byName.set(c.name, c);
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 test.afterAll(async () => {
-  if (updating && recorded.length) {
-    recorded.sort((a, b) => a.name.localeCompare(b.name));
-    const json = JSON.stringify({ cases: recorded });
-    const options = await resolveConfig(fixturePath);
-    await writeFile(fixturePath, await format(json, { ...options, filepath: fixturePath }));
-  }
+  if (!updating || failed || (!recorded.cases.length && !recorded.sheets.length)) return;
+  const old: Partial<Fixture> = existsSync(fixturePath)
+    ? (JSON.parse(await readFile(fixturePath, 'utf8')) as Partial<Fixture>)
+    : {};
+  const merged: Fixture = {
+    cases: mergeByName(old.cases ?? [], recorded.cases),
+    sheets: mergeByName(old.sheets ?? [], recorded.sheets),
+  };
+  const options = await resolveConfig(fixturePath);
+  await writeFile(
+    fixturePath,
+    await format(JSON.stringify(merged), { ...options, filepath: fixturePath }),
+  );
 });
 
 /** Sets form fields by id and lets the page redraw. */
@@ -154,7 +204,7 @@ async function compare(page: Page, name: string, prepared: Prepared) {
   const info = pngInfo(legacy.png);
   expect(pngInfo(png), `${name}: PNG size and resolution`).toEqual(info);
   expect(png.equals(legacy.png), `${name}: PNG bytes`).toBe(true);
-  recorded.push({
+  recorded.cases.push({
     name,
     drawing: prepared.drawing,
     svg: { options: prepared.svg, output: legacy.svg },
@@ -312,6 +362,7 @@ interface BarcodeCase {
   showText: boolean;
   quiet: boolean;
   bearer?: boolean;
+  c39check?: boolean;
   fg: string;
   bg: string;
   transparent: boolean;
@@ -360,6 +411,60 @@ const barcodeCases: BarcodeCase[] = [
     transparent: false,
     dpi: 96,
   },
+  {
+    name: 'barcode-upca',
+    format: 'upca',
+    data: '03600029145',
+    xdim: 0.33,
+    height: 22.85,
+    showText: true,
+    quiet: true,
+    fg: '#000000',
+    bg: '#ffffff',
+    transparent: false,
+    dpi: 300,
+  },
+  {
+    name: 'barcode-upce-addon',
+    format: 'upce',
+    data: '0425261',
+    addon: '52495',
+    xdim: 0.4,
+    height: 20,
+    showText: true,
+    quiet: true,
+    fg: '#202020',
+    bg: '#ffffff',
+    transparent: true,
+    dpi: 600,
+  },
+  {
+    name: 'barcode-code39-check',
+    format: 'code39',
+    data: 'CODE-39 $/+%',
+    c39check: true,
+    xdim: 0.25,
+    height: 12,
+    showText: true,
+    quiet: true,
+    fg: '#000000',
+    bg: '#f0f0f0',
+    transparent: false,
+    dpi: 1200,
+  },
+  {
+    name: 'barcode-gs1128',
+    format: 'gs1128',
+    data: '(01)09501101530003(17)261231(10)ABC123',
+    xdim: 0.495,
+    height: 25,
+    showText: true,
+    quiet: true,
+    fg: '#000000',
+    bg: '#ffffff',
+    transparent: false,
+    dpi: 300,
+  },
 ];
 
 test.describe('Barcode Generator exports', () => {
@@ -377,7 +482,7 @@ test.describe('Barcode Generator exports', () => {
         showText: c.showText,
         quiet: c.quiet,
         bearer: c.bearer ?? true,
-        c39check: false,
+        c39check: c.c39check ?? false,
         fg: c.fg,
         bg: c.bg,
         transparent: c.transparent,
@@ -402,7 +507,7 @@ test.describe('Barcode Generator exports', () => {
         ).BarcodeCore;
         const value = b.format === 'code128' ? b.data : b.data.trim();
         const addon = core.ADDON_FORMATS[b.format] ? (b.addon ?? '').trim() : '';
-        const enc = core.encode(b.format, value, { c39check: false, addon });
+        const enc = core.encode(b.format, value, { c39check: b.c39check ?? false, addon });
         const lay = core.layout(b.format, enc, {
           height: b.height / b.xdim,
           showText: b.showText,
@@ -440,11 +545,201 @@ test.describe('Barcode Generator exports', () => {
   }
 });
 
+// ---------- Barcode Generator label sheets ----------
+
+interface SheetInput {
+  name: string;
+  format: string;
+  sheet: string;
+  lines: string[];
+  copies: number;
+  startAt: number;
+  xdim: number;
+  height: number;
+  fg: string;
+  bg: string;
+}
+
+const sheetCases: SheetInput[] = [
+  {
+    name: 'sheet-ean13-outlines',
+    format: 'ean13',
+    sheet: 'l7160',
+    lines: ['590123412345', '400638133393', '978030640615'],
+    copies: 2,
+    startAt: 20,
+    xdim: 0.33,
+    height: 22.85,
+    fg: '#000000',
+    bg: '#ffffff',
+  },
+];
+
+test.describe('Barcode Generator label sheets', () => {
+  test.skip(!existsSync(`${root}/public/barcode/index.html`), 'The legacy barcode page is gone');
+
+  for (const c of sheetCases) {
+    test(c.name, async ({ page }) => {
+      await page.goto('barcode/');
+      await page.click(`#tabs [data-format="${c.format}"]`);
+      await page.selectOption('#sheet', c.sheet);
+      await setFields(page, {
+        xdim: String(c.xdim),
+        height: String(c.height),
+        showText: true,
+        quiet: true,
+        bearer: true,
+        c39check: false,
+        fg: c.fg,
+        bg: c.bg,
+        transparent: false,
+        batch: c.lines.join('\n'),
+        copies: String(c.copies),
+        startAt: String(c.startAt),
+        skipBad: true,
+        outlines: true,
+      });
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.click('#batchPdf'),
+      ]);
+      const legacy = (await readFile(await download.path())).toString('latin1');
+      const producer = 'quick-tools Barcode Generator';
+
+      // The same pages as the barcode page lays them out: an outline for every
+      // label, then each barcode centred in its label.
+      await page.addScriptTag({ content: bundle });
+      const pages = await page.evaluate((b) => {
+        interface Layout {
+          W: number;
+          H: number;
+          rects: [number, number, number, number][];
+          texts: Drawing['texts'];
+        }
+        const core = (
+          globalThis as unknown as {
+            BarcodeCore: {
+              encode(format: string, value: string, opts: object): { error?: string };
+              layout(format: string, enc: object, opts: object): Layout;
+            };
+          }
+        ).BarcodeCore;
+        const S = (globalThis as unknown as SharedGlobal).SharedExport;
+        const field = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+        const g = {
+          paper: field('paper'),
+          cols: parseFloat(field('cols')),
+          rows: parseFloat(field('rows')),
+          lw: parseFloat(field('lw')),
+          lh: parseFloat(field('lh')),
+          mt: parseFloat(field('mt')),
+          ml: parseFloat(field('ml')),
+          gx: parseFloat(field('gx')),
+          gy: parseFloat(field('gy')),
+        };
+        const MM = 72 / 25.4;
+        const paper = g.paper === 'letter' ? [215.9, 279.4] : [210, 297];
+        const Wpt = (paper[0] ?? 0) * MM;
+        const Hpt = (paper[1] ?? 0) * MM;
+        const pad = 1.5;
+        const items = b.lines.map((line) => {
+          const enc = core.encode(b.format, line, { c39check: false, addon: '' });
+          if (enc.error) throw new Error(enc.error);
+          const lay = core.layout(b.format, enc, {
+            height: b.height / b.xdim,
+            showText: true,
+            quiet: true,
+            bearer: true,
+          });
+          // These cases fit their labels as set, so the page neither shrinks nor shortens them.
+          if (lay.W * b.xdim > g.lw - 2 * pad || lay.H * b.xdim > g.lh - 2 * pad) {
+            throw new Error(`${line} does not fit its label as set`);
+          }
+          return lay;
+        });
+        let outline = '';
+        for (let r = 0; r < g.rows; r++) {
+          for (let col = 0; col < g.cols; col++) {
+            outline +=
+              [
+                (g.ml + col * (g.lw + g.gx)) * MM,
+                Hpt - (g.mt + r * (g.lh + g.gy) + g.lh) * MM,
+                g.lw * MM,
+                g.lh * MM,
+              ]
+                .map(S.num)
+                .join(' ') + ' re\n';
+          }
+        }
+        outline = 'q\n0.7 G 0.3 w\n' + outline + 'S\nQ\n';
+        const per = g.cols * g.rows;
+        const labels = items.length * b.copies;
+        const pageCount = Math.ceil((b.startAt - 1 + labels) / per);
+        const measure = S.canvasTextMeasure();
+        const out: SheetPage[] = [];
+        for (let p = 0; p < pageCount; p++) {
+          const sheetPage: SheetPage = { width: Wpt, height: Hpt, outline, labels: [] };
+          for (let within = 0; within < per; within++) {
+            const k = p * per + within - (b.startAt - 1);
+            const L = k >= 0 && k < labels ? items[Math.floor(k / b.copies)] : undefined;
+            if (!L) continue;
+            const col = within % g.cols;
+            const row = Math.floor(within / g.cols);
+            const wmm = L.W * b.xdim;
+            const hmm = L.H * b.xdim;
+            const ox = g.ml + col * (g.lw + g.gx) + (g.lw - wmm) / 2;
+            const oyTop = g.mt + row * (g.lh + g.gy) + (g.lh - hmm) / 2;
+            sheetPage.labels.push({
+              drawing: {
+                width: L.W,
+                height: L.H,
+                rects: L.rects,
+                texts: L.texts,
+                fg: b.fg,
+                bg: b.bg,
+              },
+              scale: b.xdim * MM,
+              x: ox * MM,
+              y: Hpt - (oyTop + hmm) * MM,
+              widths: (L.texts ?? []).map((t) => measure(t.s, t.size)),
+            });
+          }
+          out.push(sheetPage);
+        }
+        return out;
+      }, c);
+      expect(pages.length, `${c.name}: page count`).toBe(2);
+
+      const shared = await page.evaluate(
+        ({ pages, producer }) => {
+          const S = (globalThis as unknown as SharedGlobal).SharedExport;
+          const measure = S.canvasTextMeasure();
+          return S.pdfDocument(
+            pages.map((p) => ({
+              width: p.width,
+              height: p.height,
+              content:
+                p.outline +
+                p.labels
+                  .map((l) => S.pdfPlaced(l.drawing, { scale: l.scale, x: l.x, y: l.y, measure }))
+                  .join(''),
+            })),
+            { producer, helvetica: true },
+          );
+        },
+        { pages, producer },
+      );
+      expect(shared, `${c.name}: PDF`).toBe(legacy);
+      recorded.sheets.push({ name: c.name, producer, pages, output: legacy });
+    });
+  }
+});
+
 // ---------- without the legacy pages ----------
 
 test('PNG size and resolution match the recorded legacy files', async ({ page }) => {
   test.skip(updating, 'The fixture is being rewritten');
-  const { cases } = JSON.parse(await readFile(fixturePath, 'utf8')) as { cases: FixtureCase[] };
+  const { cases } = JSON.parse(await readFile(fixturePath, 'utf8')) as Fixture;
   expect(cases.length).toBeGreaterThan(0);
   await page.goto('');
   await page.addScriptTag({ content: bundle });

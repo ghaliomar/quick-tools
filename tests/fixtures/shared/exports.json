@@ -91,6 +91,128 @@
       }
     },
     {
+      "name": "barcode-code39-check",
+      "drawing": {
+        "width": 259,
+        "height": 60.33,
+        "rects": [
+          [10, 0, 1, 48],
+          [14, 0, 1, 48],
+          [16, 0, 3, 48],
+          [20, 0, 3, 48],
+          [24, 0, 1, 48],
+          [26, 0, 3, 48],
+          [30, 0, 3, 48],
+          [34, 0, 1, 48],
+          [38, 0, 1, 48],
+          [40, 0, 1, 48],
+          [42, 0, 3, 48],
+          [46, 0, 1, 48],
+          [48, 0, 3, 48],
+          [52, 0, 1, 48],
+          [56, 0, 1, 48],
+          [58, 0, 1, 48],
+          [60, 0, 1, 48],
+          [62, 0, 3, 48],
+          [68, 0, 1, 48],
+          [70, 0, 3, 48],
+          [74, 0, 3, 48],
+          [78, 0, 1, 48],
+          [80, 0, 3, 48],
+          [86, 0, 1, 48],
+          [88, 0, 1, 48],
+          [90, 0, 1, 48],
+          [94, 0, 1, 48],
+          [96, 0, 1, 48],
+          [98, 0, 3, 48],
+          [102, 0, 3, 48],
+          [106, 0, 3, 48],
+          [110, 0, 3, 48],
+          [116, 0, 1, 48],
+          [118, 0, 1, 48],
+          [120, 0, 1, 48],
+          [122, 0, 1, 48],
+          [124, 0, 3, 48],
+          [130, 0, 1, 48],
+          [132, 0, 3, 48],
+          [136, 0, 1, 48],
+          [138, 0, 1, 48],
+          [142, 0, 3, 48],
+          [146, 0, 1, 48],
+          [148, 0, 3, 48],
+          [152, 0, 1, 48],
+          [154, 0, 1, 48],
+          [158, 0, 1, 48],
+          [162, 0, 1, 48],
+          [166, 0, 1, 48],
+          [168, 0, 1, 48],
+          [170, 0, 1, 48],
+          [174, 0, 1, 48],
+          [178, 0, 1, 48],
+          [180, 0, 1, 48],
+          [184, 0, 1, 48],
+          [186, 0, 1, 48],
+          [190, 0, 1, 48],
+          [192, 0, 1, 48],
+          [196, 0, 1, 48],
+          [200, 0, 1, 48],
+          [202, 0, 1, 48],
+          [204, 0, 1, 48],
+          [208, 0, 1, 48],
+          [212, 0, 1, 48],
+          [216, 0, 1, 48],
+          [218, 0, 3, 48],
+          [222, 0, 1, 48],
+          [224, 0, 1, 48],
+          [228, 0, 1, 48],
+          [230, 0, 3, 48],
+          [234, 0, 1, 48],
+          [238, 0, 1, 48],
+          [240, 0, 3, 48],
+          [244, 0, 3, 48],
+          [248, 0, 1, 48]
+        ],
+        "texts": [
+          {
+            "s": "CODE-39 $/+%A",
+            "x": 129.5,
+            "y": 57.629999999999995,
+            "size": 9,
+            "anchor": "middle"
+          }
+        ],
+        "fg": "#000000",
+        "bg": "#f0f0f0"
+      },
+      "svg": {
+        "options": {
+          "width": "64.75mm",
+          "height": "15.0825mm",
+          "label": "Code 39 barcode CODE-39 $/+%A"
+        },
+        "output": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 259 60.33\" width=\"64.75mm\" height=\"15.0825mm\" role=\"img\" aria-label=\"Code 39 barcode CODE-39 $/+%A\"><rect width=\"259\" height=\"60.33\" fill=\"#f0f0f0\"/><path d=\"M10 0h1v48h-1zM14 0h1v48h-1zM16 0h3v48h-3zM20 0h3v48h-3zM24 0h1v48h-1zM26 0h3v48h-3zM30 0h3v48h-3zM34 0h1v48h-1zM38 0h1v48h-1zM40 0h1v48h-1zM42 0h3v48h-3zM46 0h1v48h-1zM48 0h3v48h-3zM52 0h1v48h-1zM56 0h1v48h-1zM58 0h1v48h-1zM60 0h1v48h-1zM62 0h3v48h-3zM68 0h1v48h-1zM70 0h3v48h-3zM74 0h3v48h-3zM78 0h1v48h-1zM80 0h3v48h-3zM86 0h1v48h-1zM88 0h1v48h-1zM90 0h1v48h-1zM94 0h1v48h-1zM96 0h1v48h-1zM98 0h3v48h-3zM102 0h3v48h-3zM106 0h3v48h-3zM110 0h3v48h-3zM116 0h1v48h-1zM118 0h1v48h-1zM120 0h1v48h-1zM122 0h1v48h-1zM124 0h3v48h-3zM130 0h1v48h-1zM132 0h3v48h-3zM136 0h1v48h-1zM138 0h1v48h-1zM142 0h3v48h-3zM146 0h1v48h-1zM148 0h3v48h-3zM152 0h1v48h-1zM154 0h1v48h-1zM158 0h1v48h-1zM162 0h1v48h-1zM166 0h1v48h-1zM168 0h1v48h-1zM170 0h1v48h-1zM174 0h1v48h-1zM178 0h1v48h-1zM180 0h1v48h-1zM184 0h1v48h-1zM186 0h1v48h-1zM190 0h1v48h-1zM192 0h1v48h-1zM196 0h1v48h-1zM200 0h1v48h-1zM202 0h1v48h-1zM204 0h1v48h-1zM208 0h1v48h-1zM212 0h1v48h-1zM216 0h1v48h-1zM218 0h3v48h-3zM222 0h1v48h-1zM224 0h1v48h-1zM228 0h1v48h-1zM230 0h3v48h-3zM234 0h1v48h-1zM238 0h1v48h-1zM240 0h3v48h-3zM244 0h3v48h-3zM248 0h1v48h-1z\" fill=\"#000000\" shape-rendering=\"crispEdges\"/><text x=\"129.5\" y=\"57.63\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">CODE-39 $/+%A</text></svg>\n"
+      },
+      "pdf": {
+        "options": {
+          "producer": "quick-tools Barcode Generator",
+          "helvetica": true,
+          "scale": 0.7086614173228346
+        },
+        "widths": [68.27783203125],
+        "output": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [5 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n4 0 obj\n<< /Producer (quick-tools Barcode Generator) >>\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 183.5433 42.7535] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 1461 >>\nstream\nq\n0.7087 0 0 0.7087 0 0 cm\n0.9412 0.9412 0.9412 rg\n0 0 259 60.33 re f\n0 0 0 rg\n10 12.33 1 48 re\n14 12.33 1 48 re\n16 12.33 3 48 re\n20 12.33 3 48 re\n24 12.33 1 48 re\n26 12.33 3 48 re\n30 12.33 3 48 re\n34 12.33 1 48 re\n38 12.33 1 48 re\n40 12.33 1 48 re\n42 12.33 3 48 re\n46 12.33 1 48 re\n48 12.33 3 48 re\n52 12.33 1 48 re\n56 12.33 1 48 re\n58 12.33 1 48 re\n60 12.33 1 48 re\n62 12.33 3 48 re\n68 12.33 1 48 re\n70 12.33 3 48 re\n74 12.33 3 48 re\n78 12.33 1 48 re\n80 12.33 3 48 re\n86 12.33 1 48 re\n88 12.33 1 48 re\n90 12.33 1 48 re\n94 12.33 1 48 re\n96 12.33 1 48 re\n98 12.33 3 48 re\n102 12.33 3 48 re\n106 12.33 3 48 re\n110 12.33 3 48 re\n116 12.33 1 48 re\n118 12.33 1 48 re\n120 12.33 1 48 re\n122 12.33 1 48 re\n124 12.33 3 48 re\n130 12.33 1 48 re\n132 12.33 3 48 re\n136 12.33 1 48 re\n138 12.33 1 48 re\n142 12.33 3 48 re\n146 12.33 1 48 re\n148 12.33 3 48 re\n152 12.33 1 48 re\n154 12.33 1 48 re\n158 12.33 1 48 re\n162 12.33 1 48 re\n166 12.33 1 48 re\n168 12.33 1 48 re\n170 12.33 1 48 re\n174 12.33 1 48 re\n178 12.33 1 48 re\n180 12.33 1 48 re\n184 12.33 1 48 re\n186 12.33 1 48 re\n190 12.33 1 48 re\n192 12.33 1 48 re\n196 12.33 1 48 re\n200 12.33 1 48 re\n202 12.33 1 48 re\n204 12.33 1 48 re\n208 12.33 1 48 re\n212 12.33 1 48 re\n216 12.33 1 48 re\n218 12.33 3 48 re\n222 12.33 1 48 re\n224 12.33 1 48 re\n228 12.33 1 48 re\n230 12.33 3 48 re\n234 12.33 1 48 re\n238 12.33 1 48 re\n240 12.33 3 48 re\n244 12.33 3 48 re\n248 12.33 1 48 re\nf\nBT /F1 9 Tf 1 0 0 1 95.3611 2.7 Tm (CODE-39 $/+%A) Tj ET\nQ\nendstream\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000212 00000 n \n0000000275 00000 n \n0000000410 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R /Info 4 0 R >>\nstartxref\n1922\n%%EOF\n"
+      },
+      "eps": {
+        "options": { "creator": "quick-tools Barcode Generator", "scale": 0.7086614173228346 },
+        "output": "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: quick-tools Barcode Generator\n%%BoundingBox: 0 0 184 43\n%%HiResBoundingBox: 0 0 183.5433 42.7535\n%%LanguageLevel: 2\n%%DocumentNeededResources: font Helvetica\n%%EndComments\ngsave\n0.7087 0.7087 scale\n0.9412 0.9412 0.9412 setrgbcolor\n0 0 259 60.33 rectfill\n0 0 0 setrgbcolor\n10 12.33 1 48 rectfill\n14 12.33 1 48 rectfill\n16 12.33 3 48 rectfill\n20 12.33 3 48 rectfill\n24 12.33 1 48 rectfill\n26 12.33 3 48 rectfill\n30 12.33 3 48 rectfill\n34 12.33 1 48 rectfill\n38 12.33 1 48 rectfill\n40 12.33 1 48 rectfill\n42 12.33 3 48 rectfill\n46 12.33 1 48 rectfill\n48 12.33 3 48 rectfill\n52 12.33 1 48 rectfill\n56 12.33 1 48 rectfill\n58 12.33 1 48 rectfill\n60 12.33 1 48 rectfill\n62 12.33 3 48 rectfill\n68 12.33 1 48 rectfill\n70 12.33 3 48 rectfill\n74 12.33 3 48 rectfill\n78 12.33 1 48 rectfill\n80 12.33 3 48 rectfill\n86 12.33 1 48 rectfill\n88 12.33 1 48 rectfill\n90 12.33 1 48 rectfill\n94 12.33 1 48 rectfill\n96 12.33 1 48 rectfill\n98 12.33 3 48 rectfill\n102 12.33 3 48 rectfill\n106 12.33 3 48 rectfill\n110 12.33 3 48 rectfill\n116 12.33 1 48 rectfill\n118 12.33 1 48 rectfill\n120 12.33 1 48 rectfill\n122 12.33 1 48 rectfill\n124 12.33 3 48 rectfill\n130 12.33 1 48 rectfill\n132 12.33 3 48 rectfill\n136 12.33 1 48 rectfill\n138 12.33 1 48 rectfill\n142 12.33 3 48 rectfill\n146 12.33 1 48 rectfill\n148 12.33 3 48 rectfill\n152 12.33 1 48 rectfill\n154 12.33 1 48 rectfill\n158 12.33 1 48 rectfill\n162 12.33 1 48 rectfill\n166 12.33 1 48 rectfill\n168 12.33 1 48 rectfill\n170 12.33 1 48 rectfill\n174 12.33 1 48 rectfill\n178 12.33 1 48 rectfill\n180 12.33 1 48 rectfill\n184 12.33 1 48 rectfill\n186 12.33 1 48 rectfill\n190 12.33 1 48 rectfill\n192 12.33 1 48 rectfill\n196 12.33 1 48 rectfill\n200 12.33 1 48 rectfill\n202 12.33 1 48 rectfill\n204 12.33 1 48 rectfill\n208 12.33 1 48 rectfill\n212 12.33 1 48 rectfill\n216 12.33 1 48 rectfill\n218 12.33 3 48 rectfill\n222 12.33 1 48 rectfill\n224 12.33 1 48 rectfill\n228 12.33 1 48 rectfill\n230 12.33 3 48 rectfill\n234 12.33 1 48 rectfill\n238 12.33 1 48 rectfill\n240 12.33 3 48 rectfill\n244 12.33 3 48 rectfill\n248 12.33 1 48 rectfill\n/Helvetica findfont 9 scalefont setfont\n129.5 2.7 moveto (CODE-39 $/+%A) dup stringwidth pop 2 div neg 0 rmoveto show\ngrestore\nshowpage\n%%EOF\n"
+      },
+      "png": {
+        "options": { "scale": 12, "dpi": 1200 },
+        "width": 3108,
+        "height": 724,
+        "pixelsPerMetre": 47244
+      }
+    },
+    {
       "name": "barcode-ean13-addon",
       "drawing": {
         "width": 140,
@@ -187,6 +309,126 @@
       }
     },
     {
+      "name": "barcode-gs1128",
+      "drawing": {
+        "width": 286,
+        "height": 62.8350505050505,
+        "rects": [
+          [10, 0, 2, 50.505050505050505],
+          [13, 0, 1, 50.505050505050505],
+          [16, 0, 3, 50.505050505050505],
+          [21, 0, 4, 50.505050505050505],
+          [26, 0, 1, 50.505050505050505],
+          [28, 0, 3, 50.505050505050505],
+          [32, 0, 2, 50.505050505050505],
+          [36, 0, 2, 50.505050505050505],
+          [39, 0, 2, 50.505050505050505],
+          [43, 0, 2, 50.505050505050505],
+          [47, 0, 1, 50.505050505050505],
+          [50, 0, 1, 50.505050505050505],
+          [54, 0, 2, 50.505050505050505],
+          [59, 0, 1, 50.505050505050505],
+          [61, 0, 3, 50.505050505050505],
+          [65, 0, 2, 50.505050505050505],
+          [70, 0, 1, 50.505050505050505],
+          [73, 0, 1, 50.505050505050505],
+          [76, 0, 2, 50.505050505050505],
+          [80, 0, 2, 50.505050505050505],
+          [83, 0, 2, 50.505050505050505],
+          [87, 0, 2, 50.505050505050505],
+          [90, 0, 3, 50.505050505050505],
+          [94, 0, 3, 50.505050505050505],
+          [98, 0, 2, 50.505050505050505],
+          [101, 0, 2, 50.505050505050505],
+          [105, 0, 2, 50.505050505050505],
+          [109, 0, 1, 50.505050505050505],
+          [112, 0, 1, 50.505050505050505],
+          [115, 0, 2, 50.505050505050505],
+          [120, 0, 1, 50.505050505050505],
+          [123, 0, 3, 50.505050505050505],
+          [128, 0, 2, 50.505050505050505],
+          [131, 0, 3, 50.505050505050505],
+          [136, 0, 1, 50.505050505050505],
+          [139, 0, 2, 50.505050505050505],
+          [142, 0, 1, 50.505050505050505],
+          [144, 0, 2, 50.505050505050505],
+          [148, 0, 3, 50.505050505050505],
+          [153, 0, 2, 50.505050505050505],
+          [156, 0, 2, 50.505050505050505],
+          [161, 0, 2, 50.505050505050505],
+          [164, 0, 2, 50.505050505050505],
+          [168, 0, 1, 50.505050505050505],
+          [172, 0, 1, 50.505050505050505],
+          [175, 0, 3, 50.505050505050505],
+          [179, 0, 1, 50.505050505050505],
+          [181, 0, 4, 50.505050505050505],
+          [186, 0, 1, 50.505050505050505],
+          [188, 0, 1, 50.505050505050505],
+          [192, 0, 2, 50.505050505050505],
+          [197, 0, 1, 50.505050505050505],
+          [201, 0, 1, 50.505050505050505],
+          [203, 0, 2, 50.505050505050505],
+          [208, 0, 1, 50.505050505050505],
+          [212, 0, 1, 50.505050505050505],
+          [216, 0, 2, 50.505050505050505],
+          [219, 0, 1, 50.505050505050505],
+          [222, 0, 3, 50.505050505050505],
+          [227, 0, 2, 50.505050505050505],
+          [230, 0, 2, 50.505050505050505],
+          [234, 0, 3, 50.505050505050505],
+          [239, 0, 1, 50.505050505050505],
+          [241, 0, 2, 50.505050505050505],
+          [245, 0, 1, 50.505050505050505],
+          [247, 0, 3, 50.505050505050505],
+          [252, 0, 4, 50.505050505050505],
+          [258, 0, 1, 50.505050505050505],
+          [261, 0, 1, 50.505050505050505],
+          [263, 0, 2, 50.505050505050505],
+          [268, 0, 3, 50.505050505050505],
+          [272, 0, 1, 50.505050505050505],
+          [274, 0, 2, 50.505050505050505]
+        ],
+        "texts": [
+          {
+            "s": "(01)09501101530003(17)261231(10)ABC123",
+            "x": 143,
+            "y": 60.1350505050505,
+            "size": 9,
+            "anchor": "middle"
+          }
+        ],
+        "fg": "#000000",
+        "bg": "#ffffff"
+      },
+      "svg": {
+        "options": {
+          "width": "141.57mm",
+          "height": "31.1034mm",
+          "label": "GS1-128 barcode (01)09501101530003(17)261231(10)ABC123"
+        },
+        "output": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 286 62.8351\" width=\"141.57mm\" height=\"31.1034mm\" role=\"img\" aria-label=\"GS1-128 barcode (01)09501101530003(17)261231(10)ABC123\"><rect width=\"286\" height=\"62.8351\" fill=\"#ffffff\"/><path d=\"M10 0h2v50.5051h-2zM13 0h1v50.5051h-1zM16 0h3v50.5051h-3zM21 0h4v50.5051h-4zM26 0h1v50.5051h-1zM28 0h3v50.5051h-3zM32 0h2v50.5051h-2zM36 0h2v50.5051h-2zM39 0h2v50.5051h-2zM43 0h2v50.5051h-2zM47 0h1v50.5051h-1zM50 0h1v50.5051h-1zM54 0h2v50.5051h-2zM59 0h1v50.5051h-1zM61 0h3v50.5051h-3zM65 0h2v50.5051h-2zM70 0h1v50.5051h-1zM73 0h1v50.5051h-1zM76 0h2v50.5051h-2zM80 0h2v50.5051h-2zM83 0h2v50.5051h-2zM87 0h2v50.5051h-2zM90 0h3v50.5051h-3zM94 0h3v50.5051h-3zM98 0h2v50.5051h-2zM101 0h2v50.5051h-2zM105 0h2v50.5051h-2zM109 0h1v50.5051h-1zM112 0h1v50.5051h-1zM115 0h2v50.5051h-2zM120 0h1v50.5051h-1zM123 0h3v50.5051h-3zM128 0h2v50.5051h-2zM131 0h3v50.5051h-3zM136 0h1v50.5051h-1zM139 0h2v50.5051h-2zM142 0h1v50.5051h-1zM144 0h2v50.5051h-2zM148 0h3v50.5051h-3zM153 0h2v50.5051h-2zM156 0h2v50.5051h-2zM161 0h2v50.5051h-2zM164 0h2v50.5051h-2zM168 0h1v50.5051h-1zM172 0h1v50.5051h-1zM175 0h3v50.5051h-3zM179 0h1v50.5051h-1zM181 0h4v50.5051h-4zM186 0h1v50.5051h-1zM188 0h1v50.5051h-1zM192 0h2v50.5051h-2zM197 0h1v50.5051h-1zM201 0h1v50.5051h-1zM203 0h2v50.5051h-2zM208 0h1v50.5051h-1zM212 0h1v50.5051h-1zM216 0h2v50.5051h-2zM219 0h1v50.5051h-1zM222 0h3v50.5051h-3zM227 0h2v50.5051h-2zM230 0h2v50.5051h-2zM234 0h3v50.5051h-3zM239 0h1v50.5051h-1zM241 0h2v50.5051h-2zM245 0h1v50.5051h-1zM247 0h3v50.5051h-3zM252 0h4v50.5051h-4zM258 0h1v50.5051h-1zM261 0h1v50.5051h-1zM263 0h2v50.5051h-2zM268 0h3v50.5051h-3zM272 0h1v50.5051h-1zM274 0h2v50.5051h-2z\" fill=\"#000000\" shape-rendering=\"crispEdges\"/><text x=\"143\" y=\"60.1351\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">(01)09501101530003(17)261231(10)ABC123</text></svg>\n"
+      },
+      "pdf": {
+        "options": {
+          "producer": "quick-tools Barcode Generator",
+          "helvetica": true,
+          "scale": 1.4031496062992126
+        },
+        "widths": [180.97998046875],
+        "output": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [5 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n4 0 obj\n<< /Producer (quick-tools Barcode Generator) >>\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 401.3008 88.167] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 1810 >>\nstream\nq\n1.4031 0 0 1.4031 0 0 cm\n1 1 1 rg\n0 0 286 62.8351 re f\n0 0 0 rg\n10 12.33 2 50.5051 re\n13 12.33 1 50.5051 re\n16 12.33 3 50.5051 re\n21 12.33 4 50.5051 re\n26 12.33 1 50.5051 re\n28 12.33 3 50.5051 re\n32 12.33 2 50.5051 re\n36 12.33 2 50.5051 re\n39 12.33 2 50.5051 re\n43 12.33 2 50.5051 re\n47 12.33 1 50.5051 re\n50 12.33 1 50.5051 re\n54 12.33 2 50.5051 re\n59 12.33 1 50.5051 re\n61 12.33 3 50.5051 re\n65 12.33 2 50.5051 re\n70 12.33 1 50.5051 re\n73 12.33 1 50.5051 re\n76 12.33 2 50.5051 re\n80 12.33 2 50.5051 re\n83 12.33 2 50.5051 re\n87 12.33 2 50.5051 re\n90 12.33 3 50.5051 re\n94 12.33 3 50.5051 re\n98 12.33 2 50.5051 re\n101 12.33 2 50.5051 re\n105 12.33 2 50.5051 re\n109 12.33 1 50.5051 re\n112 12.33 1 50.5051 re\n115 12.33 2 50.5051 re\n120 12.33 1 50.5051 re\n123 12.33 3 50.5051 re\n128 12.33 2 50.5051 re\n131 12.33 3 50.5051 re\n136 12.33 1 50.5051 re\n139 12.33 2 50.5051 re\n142 12.33 1 50.5051 re\n144 12.33 2 50.5051 re\n148 12.33 3 50.5051 re\n153 12.33 2 50.5051 re\n156 12.33 2 50.5051 re\n161 12.33 2 50.5051 re\n164 12.33 2 50.5051 re\n168 12.33 1 50.5051 re\n172 12.33 1 50.5051 re\n175 12.33 3 50.5051 re\n179 12.33 1 50.5051 re\n181 12.33 4 50.5051 re\n186 12.33 1 50.5051 re\n188 12.33 1 50.5051 re\n192 12.33 2 50.5051 re\n197 12.33 1 50.5051 re\n201 12.33 1 50.5051 re\n203 12.33 2 50.5051 re\n208 12.33 1 50.5051 re\n212 12.33 1 50.5051 re\n216 12.33 2 50.5051 re\n219 12.33 1 50.5051 re\n222 12.33 3 50.5051 re\n227 12.33 2 50.5051 re\n230 12.33 2 50.5051 re\n234 12.33 3 50.5051 re\n239 12.33 1 50.5051 re\n241 12.33 2 50.5051 re\n245 12.33 1 50.5051 re\n247 12.33 3 50.5051 re\n252 12.33 4 50.5051 re\n258 12.33 1 50.5051 re\n261 12.33 1 50.5051 re\n263 12.33 2 50.5051 re\n268 12.33 3 50.5051 re\n272 12.33 1 50.5051 re\n274 12.33 2 50.5051 re\nf\nBT /F1 9 Tf 1 0 0 1 52.51 2.7 Tm (\\(01\\)09501101530003\\(17\\)261231\\(10\\)ABC123) Tj ET\nQ\nendstream\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000212 00000 n \n0000000275 00000 n \n0000000409 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R /Info 4 0 R >>\nstartxref\n2270\n%%EOF\n"
+      },
+      "eps": {
+        "options": { "creator": "quick-tools Barcode Generator", "scale": 1.4031496062992126 },
+        "output": "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: quick-tools Barcode Generator\n%%BoundingBox: 0 0 402 89\n%%HiResBoundingBox: 0 0 401.3008 88.167\n%%LanguageLevel: 2\n%%DocumentNeededResources: font Helvetica\n%%EndComments\ngsave\n1.4031 1.4031 scale\n1 1 1 setrgbcolor\n0 0 286 62.8351 rectfill\n0 0 0 setrgbcolor\n10 12.33 2 50.5051 rectfill\n13 12.33 1 50.5051 rectfill\n16 12.33 3 50.5051 rectfill\n21 12.33 4 50.5051 rectfill\n26 12.33 1 50.5051 rectfill\n28 12.33 3 50.5051 rectfill\n32 12.33 2 50.5051 rectfill\n36 12.33 2 50.5051 rectfill\n39 12.33 2 50.5051 rectfill\n43 12.33 2 50.5051 rectfill\n47 12.33 1 50.5051 rectfill\n50 12.33 1 50.5051 rectfill\n54 12.33 2 50.5051 rectfill\n59 12.33 1 50.5051 rectfill\n61 12.33 3 50.5051 rectfill\n65 12.33 2 50.5051 rectfill\n70 12.33 1 50.5051 rectfill\n73 12.33 1 50.5051 rectfill\n76 12.33 2 50.5051 rectfill\n80 12.33 2 50.5051 rectfill\n83 12.33 2 50.5051 rectfill\n87 12.33 2 50.5051 rectfill\n90 12.33 3 50.5051 rectfill\n94 12.33 3 50.5051 rectfill\n98 12.33 2 50.5051 rectfill\n101 12.33 2 50.5051 rectfill\n105 12.33 2 50.5051 rectfill\n109 12.33 1 50.5051 rectfill\n112 12.33 1 50.5051 rectfill\n115 12.33 2 50.5051 rectfill\n120 12.33 1 50.5051 rectfill\n123 12.33 3 50.5051 rectfill\n128 12.33 2 50.5051 rectfill\n131 12.33 3 50.5051 rectfill\n136 12.33 1 50.5051 rectfill\n139 12.33 2 50.5051 rectfill\n142 12.33 1 50.5051 rectfill\n144 12.33 2 50.5051 rectfill\n148 12.33 3 50.5051 rectfill\n153 12.33 2 50.5051 rectfill\n156 12.33 2 50.5051 rectfill\n161 12.33 2 50.5051 rectfill\n164 12.33 2 50.5051 rectfill\n168 12.33 1 50.5051 rectfill\n172 12.33 1 50.5051 rectfill\n175 12.33 3 50.5051 rectfill\n179 12.33 1 50.5051 rectfill\n181 12.33 4 50.5051 rectfill\n186 12.33 1 50.5051 rectfill\n188 12.33 1 50.5051 rectfill\n192 12.33 2 50.5051 rectfill\n197 12.33 1 50.5051 rectfill\n201 12.33 1 50.5051 rectfill\n203 12.33 2 50.5051 rectfill\n208 12.33 1 50.5051 rectfill\n212 12.33 1 50.5051 rectfill\n216 12.33 2 50.5051 rectfill\n219 12.33 1 50.5051 rectfill\n222 12.33 3 50.5051 rectfill\n227 12.33 2 50.5051 rectfill\n230 12.33 2 50.5051 rectfill\n234 12.33 3 50.5051 rectfill\n239 12.33 1 50.5051 rectfill\n241 12.33 2 50.5051 rectfill\n245 12.33 1 50.5051 rectfill\n247 12.33 3 50.5051 rectfill\n252 12.33 4 50.5051 rectfill\n258 12.33 1 50.5051 rectfill\n261 12.33 1 50.5051 rectfill\n263 12.33 2 50.5051 rectfill\n268 12.33 3 50.5051 rectfill\n272 12.33 1 50.5051 rectfill\n274 12.33 2 50.5051 rectfill\n/Helvetica findfont 9 scalefont setfont\n143 2.7 moveto (\\(01\\)09501101530003\\(17\\)261231\\(10\\)ABC123) dup stringwidth pop 2 div neg 0 rmoveto show\ngrestore\nshowpage\n%%EOF\n"
+      },
+      "png": {
+        "options": { "scale": 6, "dpi": 300 },
+        "width": 1716,
+        "height": 377,
+        "pixelsPerMetre": 11811
+      }
+    },
+    {
       "name": "barcode-itf14-no-text",
       "drawing": {
         "width": 165,
@@ -266,6 +508,178 @@
         "width": 330,
         "height": 148,
         "pixelsPerMetre": 3780
+      }
+    },
+    {
+      "name": "barcode-upca",
+      "drawing": {
+        "width": 113,
+        "height": 78.22242424242425,
+        "rects": [
+          [9, 0, 1, 74.24242424242425],
+          [11, 0, 1, 74.24242424242425],
+          [15, 0, 2, 74.24242424242425],
+          [18, 0, 1, 74.24242424242425],
+          [20, 0, 4, 69.24242424242425],
+          [25, 0, 1, 69.24242424242425],
+          [27, 0, 1, 69.24242424242425],
+          [29, 0, 4, 69.24242424242425],
+          [36, 0, 2, 69.24242424242425],
+          [39, 0, 1, 69.24242424242425],
+          [43, 0, 2, 69.24242424242425],
+          [46, 0, 1, 69.24242424242425],
+          [50, 0, 2, 69.24242424242425],
+          [53, 0, 1, 69.24242424242425],
+          [55, 0, 1, 74.24242424242425],
+          [57, 0, 1, 74.24242424242425],
+          [59, 0, 2, 69.24242424242425],
+          [62, 0, 2, 69.24242424242425],
+          [66, 0, 3, 69.24242424242425],
+          [70, 0, 1, 69.24242424242425],
+          [73, 0, 2, 69.24242424242425],
+          [77, 0, 2, 69.24242424242425],
+          [80, 0, 1, 69.24242424242425],
+          [82, 0, 3, 69.24242424242425],
+          [87, 0, 1, 69.24242424242425],
+          [90, 0, 3, 69.24242424242425],
+          [94, 0, 2, 74.24242424242425],
+          [97, 0, 2, 74.24242424242425],
+          [101, 0, 1, 74.24242424242425],
+          [103, 0, 1, 74.24242424242425]
+        ],
+        "texts": [
+          { "s": "0", "x": 8, "y": 76.72242424242425, "size": 6.75, "anchor": "end" },
+          { "s": "3", "x": 22.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "6", "x": 29.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "0", "x": 36.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "0", "x": 43.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "0", "x": 50.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "2", "x": 62.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "9", "x": 69.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "1", "x": 76.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "4", "x": 83.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "5", "x": 90.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+          { "s": "2", "x": 105, "y": 76.72242424242425, "size": 6.75, "anchor": "start" }
+        ],
+        "fg": "#000000",
+        "bg": "#ffffff"
+      },
+      "svg": {
+        "options": {
+          "width": "37.29mm",
+          "height": "25.8134mm",
+          "label": "UPC-A barcode 036000291452"
+        },
+        "output": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 113 78.2224\" width=\"37.29mm\" height=\"25.8134mm\" role=\"img\" aria-label=\"UPC-A barcode 036000291452\"><rect width=\"113\" height=\"78.2224\" fill=\"#ffffff\"/><path d=\"M9 0h1v74.2424h-1zM11 0h1v74.2424h-1zM15 0h2v74.2424h-2zM18 0h1v74.2424h-1zM20 0h4v69.2424h-4zM25 0h1v69.2424h-1zM27 0h1v69.2424h-1zM29 0h4v69.2424h-4zM36 0h2v69.2424h-2zM39 0h1v69.2424h-1zM43 0h2v69.2424h-2zM46 0h1v69.2424h-1zM50 0h2v69.2424h-2zM53 0h1v69.2424h-1zM55 0h1v74.2424h-1zM57 0h1v74.2424h-1zM59 0h2v69.2424h-2zM62 0h2v69.2424h-2zM66 0h3v69.2424h-3zM70 0h1v69.2424h-1zM73 0h2v69.2424h-2zM77 0h2v69.2424h-2zM80 0h1v69.2424h-1zM82 0h3v69.2424h-3zM87 0h1v69.2424h-1zM90 0h3v69.2424h-3zM94 0h2v74.2424h-2zM97 0h2v74.2424h-2zM101 0h1v74.2424h-1zM103 0h1v74.2424h-1z\" fill=\"#000000\" shape-rendering=\"crispEdges\"/><text x=\"8\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"6.75\" text-anchor=\"end\" fill=\"#000000\">0</text><text x=\"22.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">3</text><text x=\"29.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">6</text><text x=\"36.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">0</text><text x=\"43.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">0</text><text x=\"50.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">0</text><text x=\"62.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">2</text><text x=\"69.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">9</text><text x=\"76.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">1</text><text x=\"83.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">4</text><text x=\"90.5\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#000000\">5</text><text x=\"105\" y=\"76.7224\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"6.75\" text-anchor=\"start\" fill=\"#000000\">2</text></svg>\n"
+      },
+      "pdf": {
+        "options": {
+          "producer": "quick-tools Barcode Generator",
+          "helvetica": true,
+          "scale": 0.9354330708661418
+        },
+        "widths": [
+          3.7540283203125, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+          5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+          3.7540283203125
+        ],
+        "output": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [5 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n4 0 obj\n<< /Producer (quick-tools Barcode Generator) >>\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 105.7039 73.1718] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 1241 >>\nstream\nq\n0.9354 0 0 0.9354 0 0 cm\n1 1 1 rg\n0 0 113 78.2224 re f\n0 0 0 rg\n9 3.98 1 74.2424 re\n11 3.98 1 74.2424 re\n15 3.98 2 74.2424 re\n18 3.98 1 74.2424 re\n20 8.98 4 69.2424 re\n25 8.98 1 69.2424 re\n27 8.98 1 69.2424 re\n29 8.98 4 69.2424 re\n36 8.98 2 69.2424 re\n39 8.98 1 69.2424 re\n43 8.98 2 69.2424 re\n46 8.98 1 69.2424 re\n50 8.98 2 69.2424 re\n53 8.98 1 69.2424 re\n55 3.98 1 74.2424 re\n57 3.98 1 74.2424 re\n59 8.98 2 69.2424 re\n62 8.98 2 69.2424 re\n66 8.98 3 69.2424 re\n70 8.98 1 69.2424 re\n73 8.98 2 69.2424 re\n77 8.98 2 69.2424 re\n80 8.98 1 69.2424 re\n82 8.98 3 69.2424 re\n87 8.98 1 69.2424 re\n90 8.98 3 69.2424 re\n94 3.98 2 74.2424 re\n97 3.98 2 74.2424 re\n101 3.98 1 74.2424 re\n103 3.98 1 74.2424 re\nf\nBT /F1 6.75 Tf 1 0 0 1 4.246 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 19.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 26.9973 1.5 Tm (6) Tj ET\nBT /F1 9 Tf 1 0 0 1 33.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 40.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 47.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 59.9973 1.5 Tm (2) Tj ET\nBT /F1 9 Tf 1 0 0 1 66.9973 1.5 Tm (9) Tj ET\nBT /F1 9 Tf 1 0 0 1 73.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 80.9973 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 87.9973 1.5 Tm (5) Tj ET\nBT /F1 6.75 Tf 1 0 0 1 105 1.5 Tm (2) Tj ET\nQ\nendstream\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000212 00000 n \n0000000275 00000 n \n0000000410 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R /Info 4 0 R >>\nstartxref\n1702\n%%EOF\n"
+      },
+      "eps": {
+        "options": { "creator": "quick-tools Barcode Generator", "scale": 0.9354330708661418 },
+        "output": "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: quick-tools Barcode Generator\n%%BoundingBox: 0 0 106 74\n%%HiResBoundingBox: 0 0 105.7039 73.1718\n%%LanguageLevel: 2\n%%DocumentNeededResources: font Helvetica\n%%EndComments\ngsave\n0.9354 0.9354 scale\n1 1 1 setrgbcolor\n0 0 113 78.2224 rectfill\n0 0 0 setrgbcolor\n9 3.98 1 74.2424 rectfill\n11 3.98 1 74.2424 rectfill\n15 3.98 2 74.2424 rectfill\n18 3.98 1 74.2424 rectfill\n20 8.98 4 69.2424 rectfill\n25 8.98 1 69.2424 rectfill\n27 8.98 1 69.2424 rectfill\n29 8.98 4 69.2424 rectfill\n36 8.98 2 69.2424 rectfill\n39 8.98 1 69.2424 rectfill\n43 8.98 2 69.2424 rectfill\n46 8.98 1 69.2424 rectfill\n50 8.98 2 69.2424 rectfill\n53 8.98 1 69.2424 rectfill\n55 3.98 1 74.2424 rectfill\n57 3.98 1 74.2424 rectfill\n59 8.98 2 69.2424 rectfill\n62 8.98 2 69.2424 rectfill\n66 8.98 3 69.2424 rectfill\n70 8.98 1 69.2424 rectfill\n73 8.98 2 69.2424 rectfill\n77 8.98 2 69.2424 rectfill\n80 8.98 1 69.2424 rectfill\n82 8.98 3 69.2424 rectfill\n87 8.98 1 69.2424 rectfill\n90 8.98 3 69.2424 rectfill\n94 3.98 2 74.2424 rectfill\n97 3.98 2 74.2424 rectfill\n101 3.98 1 74.2424 rectfill\n103 3.98 1 74.2424 rectfill\n/Helvetica findfont 6.75 scalefont setfont\n8 1.5 moveto (0) dup stringwidth pop neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n22.5 1.5 moveto (3) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n29.5 1.5 moveto (6) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n36.5 1.5 moveto (0) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n43.5 1.5 moveto (0) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n50.5 1.5 moveto (0) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n62.5 1.5 moveto (2) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n69.5 1.5 moveto (9) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n76.5 1.5 moveto (1) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n83.5 1.5 moveto (4) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n90.5 1.5 moveto (5) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 6.75 scalefont setfont\n105 1.5 moveto (2) show\ngrestore\nshowpage\n%%EOF\n"
+      },
+      "png": {
+        "options": { "scale": 4, "dpi": 300 },
+        "width": 452,
+        "height": 313,
+        "pixelsPerMetre": 11811
+      }
+    },
+    {
+      "name": "barcode-upce-addon",
+      "drawing": {
+        "width": 121,
+        "height": 58.98,
+        "rects": [
+          [9, 0, 1, 55],
+          [11, 0, 1, 55],
+          [14, 0, 3, 50],
+          [18, 0, 1, 50],
+          [21, 0, 1, 50],
+          [24, 0, 2, 50],
+          [27, 0, 3, 50],
+          [32, 0, 1, 50],
+          [35, 0, 2, 50],
+          [38, 0, 2, 50],
+          [41, 0, 1, 50],
+          [43, 0, 4, 50],
+          [49, 0, 2, 50],
+          [53, 0, 1, 50],
+          [55, 0, 1, 55],
+          [57, 0, 1, 55],
+          [59, 0, 1, 55],
+          [69, 8, 1, 47],
+          [71, 8, 2, 47],
+          [74, 8, 3, 47],
+          [79, 8, 1, 47],
+          [81, 8, 1, 47],
+          [84, 8, 1, 47],
+          [87, 8, 2, 47],
+          [90, 8, 1, 47],
+          [93, 8, 3, 47],
+          [97, 8, 1, 47],
+          [99, 8, 1, 47],
+          [103, 8, 1, 47],
+          [105, 8, 2, 47],
+          [108, 8, 1, 47],
+          [110, 8, 2, 47],
+          [115, 8, 1, 47]
+        ],
+        "texts": [
+          { "s": "0", "x": 8, "y": 57.48, "size": 6.75, "anchor": "end" },
+          { "s": "4", "x": 15.5, "y": 57.48, "size": 9, "anchor": "middle" },
+          { "s": "2", "x": 22.5, "y": 57.48, "size": 9, "anchor": "middle" },
+          { "s": "5", "x": 29.5, "y": 57.48, "size": 9, "anchor": "middle" },
+          { "s": "2", "x": 36.5, "y": 57.48, "size": 9, "anchor": "middle" },
+          { "s": "6", "x": 43.5, "y": 57.48, "size": 9, "anchor": "middle" },
+          { "s": "1", "x": 50.5, "y": 57.48, "size": 9, "anchor": "middle" },
+          { "s": "4", "x": 61, "y": 57.48, "size": 6.75, "anchor": "start" },
+          { "s": "5", "x": 76.5, "y": 6.4799999999999995, "size": 9, "anchor": "middle" },
+          { "s": "2", "x": 85.5, "y": 6.4799999999999995, "size": 9, "anchor": "middle" },
+          { "s": "4", "x": 94.5, "y": 6.4799999999999995, "size": 9, "anchor": "middle" },
+          { "s": "9", "x": 103.5, "y": 6.4799999999999995, "size": 9, "anchor": "middle" },
+          { "s": "5", "x": 112.5, "y": 6.4799999999999995, "size": 9, "anchor": "middle" }
+        ],
+        "fg": "#202020",
+        "bg": null
+      },
+      "svg": {
+        "options": { "width": "48.4mm", "height": "23.592mm", "label": "UPC-E barcode 04252614" },
+        "output": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 121 58.98\" width=\"48.4mm\" height=\"23.592mm\" role=\"img\" aria-label=\"UPC-E barcode 04252614\"><path d=\"M9 0h1v55h-1zM11 0h1v55h-1zM14 0h3v50h-3zM18 0h1v50h-1zM21 0h1v50h-1zM24 0h2v50h-2zM27 0h3v50h-3zM32 0h1v50h-1zM35 0h2v50h-2zM38 0h2v50h-2zM41 0h1v50h-1zM43 0h4v50h-4zM49 0h2v50h-2zM53 0h1v50h-1zM55 0h1v55h-1zM57 0h1v55h-1zM59 0h1v55h-1zM69 8h1v47h-1zM71 8h2v47h-2zM74 8h3v47h-3zM79 8h1v47h-1zM81 8h1v47h-1zM84 8h1v47h-1zM87 8h2v47h-2zM90 8h1v47h-1zM93 8h3v47h-3zM97 8h1v47h-1zM99 8h1v47h-1zM103 8h1v47h-1zM105 8h2v47h-2zM108 8h1v47h-1zM110 8h2v47h-2zM115 8h1v47h-1z\" fill=\"#202020\" shape-rendering=\"crispEdges\"/><text x=\"8\" y=\"57.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"6.75\" text-anchor=\"end\" fill=\"#202020\">0</text><text x=\"15.5\" y=\"57.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">4</text><text x=\"22.5\" y=\"57.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">2</text><text x=\"29.5\" y=\"57.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">5</text><text x=\"36.5\" y=\"57.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">2</text><text x=\"43.5\" y=\"57.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">6</text><text x=\"50.5\" y=\"57.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">1</text><text x=\"61\" y=\"57.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"6.75\" text-anchor=\"start\" fill=\"#202020\">4</text><text x=\"76.5\" y=\"6.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">5</text><text x=\"85.5\" y=\"6.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">2</text><text x=\"94.5\" y=\"6.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">4</text><text x=\"103.5\" y=\"6.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">9</text><text x=\"112.5\" y=\"6.48\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9\" text-anchor=\"middle\" fill=\"#202020\">5</text></svg>\n"
+      },
+      "pdf": {
+        "options": {
+          "producer": "quick-tools Barcode Generator",
+          "helvetica": true,
+          "scale": 1.1338582677165356
+        },
+        "widths": [
+          3.7540283203125, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+          5.00537109375, 5.00537109375, 3.7540283203125, 5.00537109375, 5.00537109375,
+          5.00537109375, 5.00537109375, 5.00537109375
+        ],
+        "output": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [5 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n4 0 obj\n<< /Producer (quick-tools Barcode Generator) >>\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 137.1969 66.875] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 1178 >>\nstream\nq\n1.1339 0 0 1.1339 0 0 cm\n0.1255 0.1255 0.1255 rg\n9 3.98 1 55 re\n11 3.98 1 55 re\n14 8.98 3 50 re\n18 8.98 1 50 re\n21 8.98 1 50 re\n24 8.98 2 50 re\n27 8.98 3 50 re\n32 8.98 1 50 re\n35 8.98 2 50 re\n38 8.98 2 50 re\n41 8.98 1 50 re\n43 8.98 4 50 re\n49 8.98 2 50 re\n53 8.98 1 50 re\n55 3.98 1 55 re\n57 3.98 1 55 re\n59 3.98 1 55 re\n69 3.98 1 47 re\n71 3.98 2 47 re\n74 3.98 3 47 re\n79 3.98 1 47 re\n81 3.98 1 47 re\n84 3.98 1 47 re\n87 3.98 2 47 re\n90 3.98 1 47 re\n93 3.98 3 47 re\n97 3.98 1 47 re\n99 3.98 1 47 re\n103 3.98 1 47 re\n105 3.98 2 47 re\n108 3.98 1 47 re\n110 3.98 2 47 re\n115 3.98 1 47 re\nf\nBT /F1 6.75 Tf 1 0 0 1 4.246 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 12.9973 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 19.9973 1.5 Tm (2) Tj ET\nBT /F1 9 Tf 1 0 0 1 26.9973 1.5 Tm (5) Tj ET\nBT /F1 9 Tf 1 0 0 1 33.9973 1.5 Tm (2) Tj ET\nBT /F1 9 Tf 1 0 0 1 40.9973 1.5 Tm (6) Tj ET\nBT /F1 9 Tf 1 0 0 1 47.9973 1.5 Tm (1) Tj ET\nBT /F1 6.75 Tf 1 0 0 1 61 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 73.9973 52.5 Tm (5) Tj ET\nBT /F1 9 Tf 1 0 0 1 82.9973 52.5 Tm (2) Tj ET\nBT /F1 9 Tf 1 0 0 1 91.9973 52.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 100.9973 52.5 Tm (9) Tj ET\nBT /F1 9 Tf 1 0 0 1 109.9973 52.5 Tm (5) Tj ET\nQ\nendstream\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000212 00000 n \n0000000275 00000 n \n0000000409 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R /Info 4 0 R >>\nstartxref\n1638\n%%EOF\n"
+      },
+      "eps": {
+        "options": { "creator": "quick-tools Barcode Generator", "scale": 1.1338582677165356 },
+        "output": "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: quick-tools Barcode Generator\n%%BoundingBox: 0 0 138 67\n%%HiResBoundingBox: 0 0 137.1969 66.875\n%%LanguageLevel: 2\n%%DocumentNeededResources: font Helvetica\n%%EndComments\ngsave\n1.1339 1.1339 scale\n0.1255 0.1255 0.1255 setrgbcolor\n9 3.98 1 55 rectfill\n11 3.98 1 55 rectfill\n14 8.98 3 50 rectfill\n18 8.98 1 50 rectfill\n21 8.98 1 50 rectfill\n24 8.98 2 50 rectfill\n27 8.98 3 50 rectfill\n32 8.98 1 50 rectfill\n35 8.98 2 50 rectfill\n38 8.98 2 50 rectfill\n41 8.98 1 50 rectfill\n43 8.98 4 50 rectfill\n49 8.98 2 50 rectfill\n53 8.98 1 50 rectfill\n55 3.98 1 55 rectfill\n57 3.98 1 55 rectfill\n59 3.98 1 55 rectfill\n69 3.98 1 47 rectfill\n71 3.98 2 47 rectfill\n74 3.98 3 47 rectfill\n79 3.98 1 47 rectfill\n81 3.98 1 47 rectfill\n84 3.98 1 47 rectfill\n87 3.98 2 47 rectfill\n90 3.98 1 47 rectfill\n93 3.98 3 47 rectfill\n97 3.98 1 47 rectfill\n99 3.98 1 47 rectfill\n103 3.98 1 47 rectfill\n105 3.98 2 47 rectfill\n108 3.98 1 47 rectfill\n110 3.98 2 47 rectfill\n115 3.98 1 47 rectfill\n/Helvetica findfont 6.75 scalefont setfont\n8 1.5 moveto (0) dup stringwidth pop neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n15.5 1.5 moveto (4) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n22.5 1.5 moveto (2) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n29.5 1.5 moveto (5) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n36.5 1.5 moveto (2) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n43.5 1.5 moveto (6) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n50.5 1.5 moveto (1) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 6.75 scalefont setfont\n61 1.5 moveto (4) show\n/Helvetica findfont 9 scalefont setfont\n76.5 52.5 moveto (5) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n85.5 52.5 moveto (2) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n94.5 52.5 moveto (4) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n103.5 52.5 moveto (9) dup stringwidth pop 2 div neg 0 rmoveto show\n/Helvetica findfont 9 scalefont setfont\n112.5 52.5 moveto (5) dup stringwidth pop 2 div neg 0 rmoveto show\ngrestore\nshowpage\n%%EOF\n"
+      },
+      "png": {
+        "options": { "scale": 9, "dpi": 600 },
+        "width": 1089,
+        "height": 531,
+        "pixelsPerMetre": 23622
       }
     },
     {
@@ -1369,6 +1783,407 @@
         "output": "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: quick-tools QR Code Generator\n%%BoundingBox: 0 0 144 144\n%%HiResBoundingBox: 0 0 144 144\n%%LanguageLevel: 2\n%%EndComments\ngsave\n3.8919 3.8919 scale\n1 1 1 setrgbcolor\n0 0 37 37 rectfill\n0 0 0 setrgbcolor\n4 32 7 1 rectfill\n12 32 1 1 rectfill\n14 32 1 1 rectfill\n16 32 4 1 rectfill\n23 32 2 1 rectfill\n26 32 7 1 rectfill\n4 31 1 1 rectfill\n10 31 1 1 rectfill\n12 31 2 1 rectfill\n16 31 2 1 rectfill\n20 31 2 1 rectfill\n26 31 1 1 rectfill\n32 31 1 1 rectfill\n4 30 1 1 rectfill\n6 30 3 1 rectfill\n10 30 1 1 rectfill\n13 30 1 1 rectfill\n15 30 2 1 rectfill\n20 30 1 1 rectfill\n22 30 1 1 rectfill\n24 30 1 1 rectfill\n26 30 1 1 rectfill\n28 30 3 1 rectfill\n32 30 1 1 rectfill\n4 29 1 1 rectfill\n6 29 3 1 rectfill\n10 29 1 1 rectfill\n12 29 2 1 rectfill\n15 29 1 1 rectfill\n18 29 2 1 rectfill\n21 29 1 1 rectfill\n23 29 1 1 rectfill\n26 29 1 1 rectfill\n28 29 3 1 rectfill\n32 29 1 1 rectfill\n4 28 1 1 rectfill\n6 28 3 1 rectfill\n10 28 1 1 rectfill\n15 28 2 1 rectfill\n18 28 1 1 rectfill\n20 28 5 1 rectfill\n26 28 1 1 rectfill\n28 28 3 1 rectfill\n32 28 1 1 rectfill\n4 27 1 1 rectfill\n10 27 1 1 rectfill\n13 27 1 1 rectfill\n15 27 1 1 rectfill\n17 27 1 1 rectfill\n19 27 2 1 rectfill\n22 27 3 1 rectfill\n26 27 1 1 rectfill\n32 27 1 1 rectfill\n4 26 7 1 rectfill\n12 26 1 1 rectfill\n14 26 1 1 rectfill\n16 26 1 1 rectfill\n18 26 1 1 rectfill\n20 26 1 1 rectfill\n22 26 1 1 rectfill\n24 26 1 1 rectfill\n26 26 7 1 rectfill\n12 25 1 1 rectfill\n14 25 2 1 rectfill\n19 25 4 1 rectfill\n4 24 1 1 rectfill\n6 24 2 1 rectfill\n9 24 3 1 rectfill\n13 24 2 1 rectfill\n16 24 2 1 rectfill\n19 24 4 1 rectfill\n26 24 1 1 rectfill\n29 24 1 1 rectfill\n31 24 2 1 rectfill\n5 23 2 1 rectfill\n8 23 1 1 rectfill\n17 23 3 1 rectfill\n21 23 8 1 rectfill\n32 23 1 1 rectfill\n5 22 1 1 rectfill\n7 22 2 1 rectfill\n10 22 2 1 rectfill\n15 22 3 1 rectfill\n20 22 2 1 rectfill\n26 22 2 1 rectfill\n30 22 2 1 rectfill\n4 21 3 1 rectfill\n8 21 1 1 rectfill\n11 21 3 1 rectfill\n15 21 1 1 rectfill\n19 21 1 1 rectfill\n22 21 1 1 rectfill\n24 21 5 1 rectfill\n32 21 1 1 rectfill\n4 20 1 1 rectfill\n6 20 1 1 rectfill\n8 20 5 1 rectfill\n14 20 3 1 rectfill\n18 20 1 1 rectfill\n21 20 1 1 rectfill\n23 20 1 1 rectfill\n29 20 2 1 rectfill\n4 19 3 1 rectfill\n9 19 1 1 rectfill\n12 19 1 1 rectfill\n15 19 2 1 rectfill\n18 19 2 1 rectfill\n21 19 1 1 rectfill\n23 19 1 1 rectfill\n26 19 1 1 rectfill\n30 19 3 1 rectfill\n8 18 1 1 rectfill\n10 18 1 1 rectfill\n14 18 1 1 rectfill\n16 18 2 1 rectfill\n21 18 1 1 rectfill\n23 18 3 1 rectfill\n27 18 1 1 rectfill\n30 18 3 1 rectfill\n12 17 1 1 rectfill\n14 17 2 1 rectfill\n18 17 1 1 rectfill\n23 17 1 1 rectfill\n26 17 1 1 rectfill\n28 17 1 1 rectfill\n31 17 1 1 rectfill\n4 16 1 1 rectfill\n6 16 1 1 rectfill\n8 16 1 1 rectfill\n10 16 2 1 rectfill\n13 16 1 1 rectfill\n16 16 1 1 rectfill\n18 16 1 1 rectfill\n20 16 1 1 rectfill\n22 16 1 1 rectfill\n24 16 2 1 rectfill\n27 16 3 1 rectfill\n31 16 1 1 rectfill\n5 15 1 1 rectfill\n7 15 1 1 rectfill\n11 15 1 1 rectfill\n13 15 1 1 rectfill\n15 15 2 1 rectfill\n18 15 2 1 rectfill\n21 15 1 1 rectfill\n24 15 1 1 rectfill\n27 15 1 1 rectfill\n29 15 3 1 rectfill\n4 14 1 1 rectfill\n7 14 1 1 rectfill\n9 14 2 1 rectfill\n16 14 4 1 rectfill\n21 14 2 1 rectfill\n26 14 1 1 rectfill\n28 14 1 1 rectfill\n30 14 1 1 rectfill\n7 13 2 1 rectfill\n11 13 1 1 rectfill\n14 13 5 1 rectfill\n20 13 4 1 rectfill\n25 13 1 1 rectfill\n27 13 2 1 rectfill\n30 13 1 1 rectfill\n5 12 1 1 rectfill\n9 12 3 1 rectfill\n13 12 1 1 rectfill\n16 12 6 1 rectfill\n24 12 7 1 rectfill\n12 11 1 1 rectfill\n15 11 1 1 rectfill\n20 11 3 1 rectfill\n24 11 1 1 rectfill\n28 11 5 1 rectfill\n4 10 7 1 rectfill\n12 10 4 1 rectfill\n18 10 1 1 rectfill\n20 10 5 1 rectfill\n26 10 1 1 rectfill\n28 10 2 1 rectfill\n31 10 1 1 rectfill\n4 9 1 1 rectfill\n10 9 1 1 rectfill\n12 9 1 1 rectfill\n17 9 3 1 rectfill\n22 9 3 1 rectfill\n28 9 2 1 rectfill\n4 8 1 1 rectfill\n6 8 3 1 rectfill\n10 8 1 1 rectfill\n13 8 1 1 rectfill\n16 8 1 1 rectfill\n21 8 1 1 rectfill\n24 8 5 1 rectfill\n30 8 2 1 rectfill\n4 7 1 1 rectfill\n6 7 3 1 rectfill\n10 7 1 1 rectfill\n12 7 3 1 rectfill\n17 7 1 1 rectfill\n19 7 4 1 rectfill\n25 7 1 1 rectfill\n27 7 3 1 rectfill\n32 7 1 1 rectfill\n4 6 1 1 rectfill\n6 6 3 1 rectfill\n10 6 1 1 rectfill\n12 6 3 1 rectfill\n22 6 2 1 rectfill\n27 6 1 1 rectfill\n30 6 1 1 rectfill\n32 6 1 1 rectfill\n4 5 1 1 rectfill\n10 5 1 1 rectfill\n13 5 1 1 rectfill\n15 5 4 1 rectfill\n20 5 1 1 rectfill\n22 5 4 1 rectfill\n27 5 1 1 rectfill\n29 5 1 1 rectfill\n31 5 1 1 rectfill\n4 4 7 1 rectfill\n12 4 1 1 rectfill\n15 4 1 1 rectfill\n17 4 1 1 rectfill\n19 4 1 1 rectfill\n22 4 4 1 rectfill\n31 4 1 1 rectfill\ngrestore\nshowpage\n%%EOF\n"
       },
       "png": { "options": { "scale": 28 }, "width": 1036, "height": 1036, "pixelsPerMetre": null }
+    }
+  ],
+  "sheets": [
+    {
+      "name": "sheet-ean13-outlines",
+      "producer": "quick-tools Barcode Generator",
+      "pages": [
+        {
+          "width": 595.2755905511812,
+          "height": 841.8897637795277,
+          "outline": "q\n0.7 G 0.3 w\n20.5512 690.9449 180 108 re\n207.6378 690.9449 180 108 re\n394.7244 690.9449 180 108 re\n20.5512 582.9449 180 108 re\n207.6378 582.9449 180 108 re\n394.7244 582.9449 180 108 re\n20.5512 474.9449 180 108 re\n207.6378 474.9449 180 108 re\n394.7244 474.9449 180 108 re\n20.5512 366.9449 180 108 re\n207.6378 366.9449 180 108 re\n394.7244 366.9449 180 108 re\n20.5512 258.9449 180 108 re\n207.6378 258.9449 180 108 re\n394.7244 258.9449 180 108 re\n20.5512 150.9449 180 108 re\n207.6378 150.9449 180 108 re\n394.7244 150.9449 180 108 re\n20.5512 42.9449 180 108 re\n207.6378 42.9449 180 108 re\n394.7244 42.9449 180 108 re\nS\nQ\n",
+          "labels": [
+            {
+              "drawing": {
+                "width": 113,
+                "height": 78.22242424242425,
+                "rects": [
+                  [11, 0, 1, 74.24242424242425],
+                  [13, 0, 1, 74.24242424242425],
+                  [17, 0, 1, 69.24242424242425],
+                  [19, 0, 2, 69.24242424242425],
+                  [22, 0, 1, 69.24242424242425],
+                  [25, 0, 3, 69.24242424242425],
+                  [29, 0, 2, 69.24242424242425],
+                  [33, 0, 2, 69.24242424242425],
+                  [37, 0, 1, 69.24242424242425],
+                  [40, 0, 2, 69.24242424242425],
+                  [43, 0, 4, 69.24242424242425],
+                  [48, 0, 1, 69.24242424242425],
+                  [51, 0, 3, 69.24242424242425],
+                  [55, 0, 1, 69.24242424242425],
+                  [57, 0, 1, 74.24242424242425],
+                  [59, 0, 1, 74.24242424242425],
+                  [61, 0, 2, 69.24242424242425],
+                  [65, 0, 2, 69.24242424242425],
+                  [68, 0, 2, 69.24242424242425],
+                  [71, 0, 2, 69.24242424242425],
+                  [75, 0, 1, 69.24242424242425],
+                  [80, 0, 1, 69.24242424242425],
+                  [82, 0, 1, 69.24242424242425],
+                  [84, 0, 3, 69.24242424242425],
+                  [89, 0, 1, 69.24242424242425],
+                  [92, 0, 3, 69.24242424242425],
+                  [96, 0, 1, 69.24242424242425],
+                  [100, 0, 1, 69.24242424242425],
+                  [103, 0, 1, 74.24242424242425],
+                  [105, 0, 1, 74.24242424242425]
+                ],
+                "texts": [
+                  { "s": "5", "x": 10, "y": 76.72242424242425, "size": 9, "anchor": "end" },
+                  { "s": "9", "x": 17.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 64.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 24.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "2", "x": 71.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 31.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 78.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "2", "x": 38.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "4", "x": 85.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 45.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "5", "x": 92.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "4", "x": 52.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "7", "x": 99.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" }
+                ],
+                "fg": "#000000",
+                "bg": "#ffffff"
+              },
+              "scale": 0.9354330708661419,
+              "x": 244.78582677165357,
+              "y": 60.35896062992117,
+              "widths": [
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375
+              ]
+            },
+            {
+              "drawing": {
+                "width": 113,
+                "height": 78.22242424242425,
+                "rects": [
+                  [11, 0, 1, 74.24242424242425],
+                  [13, 0, 1, 74.24242424242425],
+                  [17, 0, 1, 69.24242424242425],
+                  [19, 0, 2, 69.24242424242425],
+                  [22, 0, 1, 69.24242424242425],
+                  [25, 0, 3, 69.24242424242425],
+                  [29, 0, 2, 69.24242424242425],
+                  [33, 0, 2, 69.24242424242425],
+                  [37, 0, 1, 69.24242424242425],
+                  [40, 0, 2, 69.24242424242425],
+                  [43, 0, 4, 69.24242424242425],
+                  [48, 0, 1, 69.24242424242425],
+                  [51, 0, 3, 69.24242424242425],
+                  [55, 0, 1, 69.24242424242425],
+                  [57, 0, 1, 74.24242424242425],
+                  [59, 0, 1, 74.24242424242425],
+                  [61, 0, 2, 69.24242424242425],
+                  [65, 0, 2, 69.24242424242425],
+                  [68, 0, 2, 69.24242424242425],
+                  [71, 0, 2, 69.24242424242425],
+                  [75, 0, 1, 69.24242424242425],
+                  [80, 0, 1, 69.24242424242425],
+                  [82, 0, 1, 69.24242424242425],
+                  [84, 0, 3, 69.24242424242425],
+                  [89, 0, 1, 69.24242424242425],
+                  [92, 0, 3, 69.24242424242425],
+                  [96, 0, 1, 69.24242424242425],
+                  [100, 0, 1, 69.24242424242425],
+                  [103, 0, 1, 74.24242424242425],
+                  [105, 0, 1, 74.24242424242425]
+                ],
+                "texts": [
+                  { "s": "5", "x": 10, "y": 76.72242424242425, "size": 9, "anchor": "end" },
+                  { "s": "9", "x": 17.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 64.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 24.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "2", "x": 71.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 31.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 78.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "2", "x": 38.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "4", "x": 85.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 45.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "5", "x": 92.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "4", "x": 52.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "7", "x": 99.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" }
+                ],
+                "fg": "#000000",
+                "bg": "#ffffff"
+              },
+              "scale": 0.9354330708661419,
+              "x": 431.87244094488193,
+              "y": 60.35896062992117,
+              "widths": [
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375
+              ]
+            }
+          ]
+        },
+        {
+          "width": 595.2755905511812,
+          "height": 841.8897637795277,
+          "outline": "q\n0.7 G 0.3 w\n20.5512 690.9449 180 108 re\n207.6378 690.9449 180 108 re\n394.7244 690.9449 180 108 re\n20.5512 582.9449 180 108 re\n207.6378 582.9449 180 108 re\n394.7244 582.9449 180 108 re\n20.5512 474.9449 180 108 re\n207.6378 474.9449 180 108 re\n394.7244 474.9449 180 108 re\n20.5512 366.9449 180 108 re\n207.6378 366.9449 180 108 re\n394.7244 366.9449 180 108 re\n20.5512 258.9449 180 108 re\n207.6378 258.9449 180 108 re\n394.7244 258.9449 180 108 re\n20.5512 150.9449 180 108 re\n207.6378 150.9449 180 108 re\n394.7244 150.9449 180 108 re\n20.5512 42.9449 180 108 re\n207.6378 42.9449 180 108 re\n394.7244 42.9449 180 108 re\nS\nQ\n",
+          "labels": [
+            {
+              "drawing": {
+                "width": 113,
+                "height": 78.22242424242425,
+                "rects": [
+                  [11, 0, 1, 74.24242424242425],
+                  [13, 0, 1, 74.24242424242425],
+                  [17, 0, 2, 69.24242424242425],
+                  [20, 0, 1, 69.24242424242425],
+                  [22, 0, 1, 69.24242424242425],
+                  [25, 0, 3, 69.24242424242425],
+                  [29, 0, 1, 69.24242424242425],
+                  [31, 0, 4, 69.24242424242425],
+                  [36, 0, 4, 69.24242424242425],
+                  [41, 0, 1, 69.24242424242425],
+                  [45, 0, 1, 69.24242424242425],
+                  [48, 0, 1, 69.24242424242425],
+                  [50, 0, 2, 69.24242424242425],
+                  [54, 0, 2, 69.24242424242425],
+                  [57, 0, 1, 74.24242424242425],
+                  [59, 0, 1, 74.24242424242425],
+                  [61, 0, 1, 69.24242424242425],
+                  [66, 0, 1, 69.24242424242425],
+                  [68, 0, 1, 69.24242424242425],
+                  [73, 0, 1, 69.24242424242425],
+                  [75, 0, 1, 69.24242424242425],
+                  [80, 0, 1, 69.24242424242425],
+                  [82, 0, 3, 69.24242424242425],
+                  [86, 0, 1, 69.24242424242425],
+                  [89, 0, 1, 69.24242424242425],
+                  [94, 0, 1, 69.24242424242425],
+                  [96, 0, 2, 69.24242424242425],
+                  [100, 0, 2, 69.24242424242425],
+                  [103, 0, 1, 74.24242424242425],
+                  [105, 0, 1, 74.24242424242425]
+                ],
+                "texts": [
+                  { "s": "4", "x": 10, "y": 76.72242424242425, "size": 9, "anchor": "end" },
+                  { "s": "0", "x": 17.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 64.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 24.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 71.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "6", "x": 31.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 78.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 38.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "9", "x": 85.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "8", "x": 45.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 92.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 52.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 99.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" }
+                ],
+                "fg": "#000000",
+                "bg": "#ffffff"
+              },
+              "scale": 0.9354330708661419,
+              "x": 57.699212598425206,
+              "y": 708.3589606299214,
+              "widths": [
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375
+              ]
+            },
+            {
+              "drawing": {
+                "width": 113,
+                "height": 78.22242424242425,
+                "rects": [
+                  [11, 0, 1, 74.24242424242425],
+                  [13, 0, 1, 74.24242424242425],
+                  [17, 0, 2, 69.24242424242425],
+                  [20, 0, 1, 69.24242424242425],
+                  [22, 0, 1, 69.24242424242425],
+                  [25, 0, 3, 69.24242424242425],
+                  [29, 0, 1, 69.24242424242425],
+                  [31, 0, 4, 69.24242424242425],
+                  [36, 0, 4, 69.24242424242425],
+                  [41, 0, 1, 69.24242424242425],
+                  [45, 0, 1, 69.24242424242425],
+                  [48, 0, 1, 69.24242424242425],
+                  [50, 0, 2, 69.24242424242425],
+                  [54, 0, 2, 69.24242424242425],
+                  [57, 0, 1, 74.24242424242425],
+                  [59, 0, 1, 74.24242424242425],
+                  [61, 0, 1, 69.24242424242425],
+                  [66, 0, 1, 69.24242424242425],
+                  [68, 0, 1, 69.24242424242425],
+                  [73, 0, 1, 69.24242424242425],
+                  [75, 0, 1, 69.24242424242425],
+                  [80, 0, 1, 69.24242424242425],
+                  [82, 0, 3, 69.24242424242425],
+                  [86, 0, 1, 69.24242424242425],
+                  [89, 0, 1, 69.24242424242425],
+                  [94, 0, 1, 69.24242424242425],
+                  [96, 0, 2, 69.24242424242425],
+                  [100, 0, 2, 69.24242424242425],
+                  [103, 0, 1, 74.24242424242425],
+                  [105, 0, 1, 74.24242424242425]
+                ],
+                "texts": [
+                  { "s": "4", "x": 10, "y": 76.72242424242425, "size": 9, "anchor": "end" },
+                  { "s": "0", "x": 17.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 64.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 24.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 71.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "6", "x": 31.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 78.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 38.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "9", "x": 85.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "8", "x": 45.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 92.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 52.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 99.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" }
+                ],
+                "fg": "#000000",
+                "bg": "#ffffff"
+              },
+              "scale": 0.9354330708661419,
+              "x": 244.78582677165357,
+              "y": 708.3589606299214,
+              "widths": [
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375
+              ]
+            },
+            {
+              "drawing": {
+                "width": 113,
+                "height": 78.22242424242425,
+                "rects": [
+                  [11, 0, 1, 74.24242424242425],
+                  [13, 0, 1, 74.24242424242425],
+                  [15, 0, 3, 69.24242424242425],
+                  [19, 0, 2, 69.24242424242425],
+                  [24, 0, 1, 69.24242424242425],
+                  [27, 0, 1, 69.24242424242425],
+                  [29, 0, 1, 69.24242424242425],
+                  [32, 0, 3, 69.24242424242425],
+                  [36, 0, 4, 69.24242424242425],
+                  [41, 0, 1, 69.24242424242425],
+                  [43, 0, 1, 69.24242424242425],
+                  [46, 0, 3, 69.24242424242425],
+                  [50, 0, 1, 69.24242424242425],
+                  [52, 0, 4, 69.24242424242425],
+                  [57, 0, 1, 74.24242424242425],
+                  [59, 0, 1, 74.24242424242425],
+                  [61, 0, 1, 69.24242424242425],
+                  [63, 0, 3, 69.24242424242425],
+                  [68, 0, 3, 69.24242424242425],
+                  [73, 0, 1, 69.24242424242425],
+                  [75, 0, 1, 69.24242424242425],
+                  [77, 0, 1, 69.24242424242425],
+                  [82, 0, 2, 69.24242424242425],
+                  [86, 0, 2, 69.24242424242425],
+                  [89, 0, 1, 69.24242424242425],
+                  [92, 0, 3, 69.24242424242425],
+                  [96, 0, 1, 69.24242424242425],
+                  [100, 0, 1, 69.24242424242425],
+                  [103, 0, 1, 74.24242424242425],
+                  [105, 0, 1, 74.24242424242425]
+                ],
+                "texts": [
+                  { "s": "9", "x": 10, "y": 76.72242424242425, "size": 9, "anchor": "end" },
+                  { "s": "7", "x": 17.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "4", "x": 64.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "8", "x": 24.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 71.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 31.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "6", "x": 78.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 38.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 85.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 45.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "5", "x": 92.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "6", "x": 52.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "7", "x": 99.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" }
+                ],
+                "fg": "#000000",
+                "bg": "#ffffff"
+              },
+              "scale": 0.9354330708661419,
+              "x": 431.87244094488193,
+              "y": 708.3589606299214,
+              "widths": [
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375
+              ]
+            },
+            {
+              "drawing": {
+                "width": 113,
+                "height": 78.22242424242425,
+                "rects": [
+                  [11, 0, 1, 74.24242424242425],
+                  [13, 0, 1, 74.24242424242425],
+                  [15, 0, 3, 69.24242424242425],
+                  [19, 0, 2, 69.24242424242425],
+                  [24, 0, 1, 69.24242424242425],
+                  [27, 0, 1, 69.24242424242425],
+                  [29, 0, 1, 69.24242424242425],
+                  [32, 0, 3, 69.24242424242425],
+                  [36, 0, 4, 69.24242424242425],
+                  [41, 0, 1, 69.24242424242425],
+                  [43, 0, 1, 69.24242424242425],
+                  [46, 0, 3, 69.24242424242425],
+                  [50, 0, 1, 69.24242424242425],
+                  [52, 0, 4, 69.24242424242425],
+                  [57, 0, 1, 74.24242424242425],
+                  [59, 0, 1, 74.24242424242425],
+                  [61, 0, 1, 69.24242424242425],
+                  [63, 0, 3, 69.24242424242425],
+                  [68, 0, 3, 69.24242424242425],
+                  [73, 0, 1, 69.24242424242425],
+                  [75, 0, 1, 69.24242424242425],
+                  [77, 0, 1, 69.24242424242425],
+                  [82, 0, 2, 69.24242424242425],
+                  [86, 0, 2, 69.24242424242425],
+                  [89, 0, 1, 69.24242424242425],
+                  [92, 0, 3, 69.24242424242425],
+                  [96, 0, 1, 69.24242424242425],
+                  [100, 0, 1, 69.24242424242425],
+                  [103, 0, 1, 74.24242424242425],
+                  [105, 0, 1, 74.24242424242425]
+                ],
+                "texts": [
+                  { "s": "9", "x": 10, "y": 76.72242424242425, "size": 9, "anchor": "end" },
+                  { "s": "7", "x": 17.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "4", "x": 64.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "8", "x": 24.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 71.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 31.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "6", "x": 78.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "3", "x": 38.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "1", "x": 85.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "0", "x": 45.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "5", "x": 92.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "6", "x": 52.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" },
+                  { "s": "7", "x": 99.5, "y": 76.72242424242425, "size": 9, "anchor": "middle" }
+                ],
+                "fg": "#000000",
+                "bg": "#ffffff"
+              },
+              "scale": 0.9354330708661419,
+              "x": 57.699212598425206,
+              "y": 600.3589606299214,
+              "widths": [
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375, 5.00537109375,
+                5.00537109375, 5.00537109375, 5.00537109375
+              ]
+            }
+          ]
+        }
+      ],
+      "output": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>\nendobj\n3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n4 0 obj\n<< /Producer (quick-tools Barcode Generator) >>\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.2756 841.8898] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 3215 >>\nstream\nq\n0.7 G 0.3 w\n20.5512 690.9449 180 108 re\n207.6378 690.9449 180 108 re\n394.7244 690.9449 180 108 re\n20.5512 582.9449 180 108 re\n207.6378 582.9449 180 108 re\n394.7244 582.9449 180 108 re\n20.5512 474.9449 180 108 re\n207.6378 474.9449 180 108 re\n394.7244 474.9449 180 108 re\n20.5512 366.9449 180 108 re\n207.6378 366.9449 180 108 re\n394.7244 366.9449 180 108 re\n20.5512 258.9449 180 108 re\n207.6378 258.9449 180 108 re\n394.7244 258.9449 180 108 re\n20.5512 150.9449 180 108 re\n207.6378 150.9449 180 108 re\n394.7244 150.9449 180 108 re\n20.5512 42.9449 180 108 re\n207.6378 42.9449 180 108 re\n394.7244 42.9449 180 108 re\nS\nQ\nq\n0.9354 0 0 0.9354 244.7858 60.359 cm\n1 1 1 rg\n0 0 113 78.2224 re f\n0 0 0 rg\n11 3.98 1 74.2424 re\n13 3.98 1 74.2424 re\n17 8.98 1 69.2424 re\n19 8.98 2 69.2424 re\n22 8.98 1 69.2424 re\n25 8.98 3 69.2424 re\n29 8.98 2 69.2424 re\n33 8.98 2 69.2424 re\n37 8.98 1 69.2424 re\n40 8.98 2 69.2424 re\n43 8.98 4 69.2424 re\n48 8.98 1 69.2424 re\n51 8.98 3 69.2424 re\n55 8.98 1 69.2424 re\n57 3.98 1 74.2424 re\n59 3.98 1 74.2424 re\n61 8.98 2 69.2424 re\n65 8.98 2 69.2424 re\n68 8.98 2 69.2424 re\n71 8.98 2 69.2424 re\n75 8.98 1 69.2424 re\n80 8.98 1 69.2424 re\n82 8.98 1 69.2424 re\n84 8.98 3 69.2424 re\n89 8.98 1 69.2424 re\n92 8.98 3 69.2424 re\n96 8.98 1 69.2424 re\n100 8.98 1 69.2424 re\n103 3.98 1 74.2424 re\n105 3.98 1 74.2424 re\nf\nBT /F1 9 Tf 1 0 0 1 4.9946 1.5 Tm (5) Tj ET\nBT /F1 9 Tf 1 0 0 1 14.9973 1.5 Tm (9) Tj ET\nBT /F1 9 Tf 1 0 0 1 61.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 21.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 68.9973 1.5 Tm (2) Tj ET\nBT /F1 9 Tf 1 0 0 1 28.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 75.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 35.9973 1.5 Tm (2) Tj ET\nBT /F1 9 Tf 1 0 0 1 82.9973 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 42.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 89.9973 1.5 Tm (5) Tj ET\nBT /F1 9 Tf 1 0 0 1 49.9973 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 96.9973 1.5 Tm (7) Tj ET\nQ\nq\n0.9354 0 0 0.9354 431.8724 60.359 cm\n1 1 1 rg\n0 0 113 78.2224 re f\n0 0 0 rg\n11 3.98 1 74.2424 re\n13 3.98 1 74.2424 re\n17 8.98 1 69.2424 re\n19 8.98 2 69.2424 re\n22 8.98 1 69.2424 re\n25 8.98 3 69.2424 re\n29 8.98 2 69.2424 re\n33 8.98 2 69.2424 re\n37 8.98 1 69.2424 re\n40 8.98 2 69.2424 re\n43 8.98 4 69.2424 re\n48 8.98 1 69.2424 re\n51 8.98 3 69.2424 re\n55 8.98 1 69.2424 re\n57 3.98 1 74.2424 re\n59 3.98 1 74.2424 re\n61 8.98 2 69.2424 re\n65 8.98 2 69.2424 re\n68 8.98 2 69.2424 re\n71 8.98 2 69.2424 re\n75 8.98 1 69.2424 re\n80 8.98 1 69.2424 re\n82 8.98 1 69.2424 re\n84 8.98 3 69.2424 re\n89 8.98 1 69.2424 re\n92 8.98 3 69.2424 re\n96 8.98 1 69.2424 re\n100 8.98 1 69.2424 re\n103 3.98 1 74.2424 re\n105 3.98 1 74.2424 re\nf\nBT /F1 9 Tf 1 0 0 1 4.9946 1.5 Tm (5) Tj ET\nBT /F1 9 Tf 1 0 0 1 14.9973 1.5 Tm (9) Tj ET\nBT /F1 9 Tf 1 0 0 1 61.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 21.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 68.9973 1.5 Tm (2) Tj ET\nBT /F1 9 Tf 1 0 0 1 28.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 75.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 35.9973 1.5 Tm (2) Tj ET\nBT /F1 9 Tf 1 0 0 1 82.9973 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 42.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 89.9973 1.5 Tm (5) Tj ET\nBT /F1 9 Tf 1 0 0 1 49.9973 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 96.9973 1.5 Tm (7) Tj ET\nQ\nendstream\nendobj\n7 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.2756 841.8898] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>\nendobj\n8 0 obj\n<< /Length 5815 >>\nstream\nq\n0.7 G 0.3 w\n20.5512 690.9449 180 108 re\n207.6378 690.9449 180 108 re\n394.7244 690.9449 180 108 re\n20.5512 582.9449 180 108 re\n207.6378 582.9449 180 108 re\n394.7244 582.9449 180 108 re\n20.5512 474.9449 180 108 re\n207.6378 474.9449 180 108 re\n394.7244 474.9449 180 108 re\n20.5512 366.9449 180 108 re\n207.6378 366.9449 180 108 re\n394.7244 366.9449 180 108 re\n20.5512 258.9449 180 108 re\n207.6378 258.9449 180 108 re\n394.7244 258.9449 180 108 re\n20.5512 150.9449 180 108 re\n207.6378 150.9449 180 108 re\n394.7244 150.9449 180 108 re\n20.5512 42.9449 180 108 re\n207.6378 42.9449 180 108 re\n394.7244 42.9449 180 108 re\nS\nQ\nq\n0.9354 0 0 0.9354 57.6992 708.359 cm\n1 1 1 rg\n0 0 113 78.2224 re f\n0 0 0 rg\n11 3.98 1 74.2424 re\n13 3.98 1 74.2424 re\n17 8.98 2 69.2424 re\n20 8.98 1 69.2424 re\n22 8.98 1 69.2424 re\n25 8.98 3 69.2424 re\n29 8.98 1 69.2424 re\n31 8.98 4 69.2424 re\n36 8.98 4 69.2424 re\n41 8.98 1 69.2424 re\n45 8.98 1 69.2424 re\n48 8.98 1 69.2424 re\n50 8.98 2 69.2424 re\n54 8.98 2 69.2424 re\n57 3.98 1 74.2424 re\n59 3.98 1 74.2424 re\n61 8.98 1 69.2424 re\n66 8.98 1 69.2424 re\n68 8.98 1 69.2424 re\n73 8.98 1 69.2424 re\n75 8.98 1 69.2424 re\n80 8.98 1 69.2424 re\n82 8.98 3 69.2424 re\n86 8.98 1 69.2424 re\n89 8.98 1 69.2424 re\n94 8.98 1 69.2424 re\n96 8.98 2 69.2424 re\n100 8.98 2 69.2424 re\n103 3.98 1 74.2424 re\n105 3.98 1 74.2424 re\nf\nBT /F1 9 Tf 1 0 0 1 4.9946 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 14.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 61.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 21.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 68.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 28.9973 1.5 Tm (6) Tj ET\nBT /F1 9 Tf 1 0 0 1 75.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 35.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 82.9973 1.5 Tm (9) Tj ET\nBT /F1 9 Tf 1 0 0 1 42.9973 1.5 Tm (8) Tj ET\nBT /F1 9 Tf 1 0 0 1 89.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 49.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 96.9973 1.5 Tm (1) Tj ET\nQ\nq\n0.9354 0 0 0.9354 244.7858 708.359 cm\n1 1 1 rg\n0 0 113 78.2224 re f\n0 0 0 rg\n11 3.98 1 74.2424 re\n13 3.98 1 74.2424 re\n17 8.98 2 69.2424 re\n20 8.98 1 69.2424 re\n22 8.98 1 69.2424 re\n25 8.98 3 69.2424 re\n29 8.98 1 69.2424 re\n31 8.98 4 69.2424 re\n36 8.98 4 69.2424 re\n41 8.98 1 69.2424 re\n45 8.98 1 69.2424 re\n48 8.98 1 69.2424 re\n50 8.98 2 69.2424 re\n54 8.98 2 69.2424 re\n57 3.98 1 74.2424 re\n59 3.98 1 74.2424 re\n61 8.98 1 69.2424 re\n66 8.98 1 69.2424 re\n68 8.98 1 69.2424 re\n73 8.98 1 69.2424 re\n75 8.98 1 69.2424 re\n80 8.98 1 69.2424 re\n82 8.98 3 69.2424 re\n86 8.98 1 69.2424 re\n89 8.98 1 69.2424 re\n94 8.98 1 69.2424 re\n96 8.98 2 69.2424 re\n100 8.98 2 69.2424 re\n103 3.98 1 74.2424 re\n105 3.98 1 74.2424 re\nf\nBT /F1 9 Tf 1 0 0 1 4.9946 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 14.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 61.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 21.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 68.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 28.9973 1.5 Tm (6) Tj ET\nBT /F1 9 Tf 1 0 0 1 75.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 35.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 82.9973 1.5 Tm (9) Tj ET\nBT /F1 9 Tf 1 0 0 1 42.9973 1.5 Tm (8) Tj ET\nBT /F1 9 Tf 1 0 0 1 89.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 49.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 96.9973 1.5 Tm (1) Tj ET\nQ\nq\n0.9354 0 0 0.9354 431.8724 708.359 cm\n1 1 1 rg\n0 0 113 78.2224 re f\n0 0 0 rg\n11 3.98 1 74.2424 re\n13 3.98 1 74.2424 re\n15 8.98 3 69.2424 re\n19 8.98 2 69.2424 re\n24 8.98 1 69.2424 re\n27 8.98 1 69.2424 re\n29 8.98 1 69.2424 re\n32 8.98 3 69.2424 re\n36 8.98 4 69.2424 re\n41 8.98 1 69.2424 re\n43 8.98 1 69.2424 re\n46 8.98 3 69.2424 re\n50 8.98 1 69.2424 re\n52 8.98 4 69.2424 re\n57 3.98 1 74.2424 re\n59 3.98 1 74.2424 re\n61 8.98 1 69.2424 re\n63 8.98 3 69.2424 re\n68 8.98 3 69.2424 re\n73 8.98 1 69.2424 re\n75 8.98 1 69.2424 re\n77 8.98 1 69.2424 re\n82 8.98 2 69.2424 re\n86 8.98 2 69.2424 re\n89 8.98 1 69.2424 re\n92 8.98 3 69.2424 re\n96 8.98 1 69.2424 re\n100 8.98 1 69.2424 re\n103 3.98 1 74.2424 re\n105 3.98 1 74.2424 re\nf\nBT /F1 9 Tf 1 0 0 1 4.9946 1.5 Tm (9) Tj ET\nBT /F1 9 Tf 1 0 0 1 14.9973 1.5 Tm (7) Tj ET\nBT /F1 9 Tf 1 0 0 1 61.9973 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 21.9973 1.5 Tm (8) Tj ET\nBT /F1 9 Tf 1 0 0 1 68.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 28.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 75.9973 1.5 Tm (6) Tj ET\nBT /F1 9 Tf 1 0 0 1 35.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 82.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 42.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 89.9973 1.5 Tm (5) Tj ET\nBT /F1 9 Tf 1 0 0 1 49.9973 1.5 Tm (6) Tj ET\nBT /F1 9 Tf 1 0 0 1 96.9973 1.5 Tm (7) Tj ET\nQ\nq\n0.9354 0 0 0.9354 57.6992 600.359 cm\n1 1 1 rg\n0 0 113 78.2224 re f\n0 0 0 rg\n11 3.98 1 74.2424 re\n13 3.98 1 74.2424 re\n15 8.98 3 69.2424 re\n19 8.98 2 69.2424 re\n24 8.98 1 69.2424 re\n27 8.98 1 69.2424 re\n29 8.98 1 69.2424 re\n32 8.98 3 69.2424 re\n36 8.98 4 69.2424 re\n41 8.98 1 69.2424 re\n43 8.98 1 69.2424 re\n46 8.98 3 69.2424 re\n50 8.98 1 69.2424 re\n52 8.98 4 69.2424 re\n57 3.98 1 74.2424 re\n59 3.98 1 74.2424 re\n61 8.98 1 69.2424 re\n63 8.98 3 69.2424 re\n68 8.98 3 69.2424 re\n73 8.98 1 69.2424 re\n75 8.98 1 69.2424 re\n77 8.98 1 69.2424 re\n82 8.98 2 69.2424 re\n86 8.98 2 69.2424 re\n89 8.98 1 69.2424 re\n92 8.98 3 69.2424 re\n96 8.98 1 69.2424 re\n100 8.98 1 69.2424 re\n103 3.98 1 74.2424 re\n105 3.98 1 74.2424 re\nf\nBT /F1 9 Tf 1 0 0 1 4.9946 1.5 Tm (9) Tj ET\nBT /F1 9 Tf 1 0 0 1 14.9973 1.5 Tm (7) Tj ET\nBT /F1 9 Tf 1 0 0 1 61.9973 1.5 Tm (4) Tj ET\nBT /F1 9 Tf 1 0 0 1 21.9973 1.5 Tm (8) Tj ET\nBT /F1 9 Tf 1 0 0 1 68.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 28.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 75.9973 1.5 Tm (6) Tj ET\nBT /F1 9 Tf 1 0 0 1 35.9973 1.5 Tm (3) Tj ET\nBT /F1 9 Tf 1 0 0 1 82.9973 1.5 Tm (1) Tj ET\nBT /F1 9 Tf 1 0 0 1 42.9973 1.5 Tm (0) Tj ET\nBT /F1 9 Tf 1 0 0 1 89.9973 1.5 Tm (5) Tj ET\nBT /F1 9 Tf 1 0 0 1 49.9973 1.5 Tm (6) Tj ET\nBT /F1 9 Tf 1 0 0 1 96.9973 1.5 Tm (7) Tj ET\nQ\nendstream\nendobj\nxref\n0 9\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000121 00000 n \n0000000218 00000 n \n0000000281 00000 n \n0000000417 00000 n \n0000003683 00000 n \n0000003819 00000 n \ntrailer\n<< /Size 9 /Root 1 0 R /Info 4 0 R >>\nstartxref\n9685\n%%EOF\n"
     }
   ]
 }
