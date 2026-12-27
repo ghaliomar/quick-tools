@@ -77,6 +77,179 @@ describe('svgMarkup', () => {
   });
 });
 
+/** Two stroke groups, a hairline arc and a circle group, without rectangles. */
+const groups: Drawing = {
+  width: 10,
+  height: 10,
+  rects: [],
+  fg: '#000000',
+  bg: null,
+  groups: [
+    {
+      type: 'stroke',
+      color: '#c8c8c8',
+      width: 0.25,
+      path: [
+        ['M', 1, 2],
+        ['L', 9, 2],
+        ['M', 3, 0],
+        ['L', 3, 10],
+      ],
+    },
+    {
+      type: 'stroke',
+      color: '#ff0000',
+      width: 0.5,
+      dash: [1, 0.5],
+      cap: 'round',
+      join: 'bevel',
+      path: [['M', 1, 1], ['L', 4, 5], ['L', 7, 1], ['Z']],
+    },
+    { type: 'stroke', color: '#0000ff', width: 0, path: [['A', 5, 5, 2, 0, 90]] },
+    {
+      type: 'circles',
+      color: '#336699',
+      circles: [
+        [2, 8, 0.5],
+        [3, 8, 0],
+      ],
+    },
+  ],
+};
+
+describe('svgMarkup with groups', () => {
+  it('writes a path per stroke group and circles per circle group, in order', () => {
+    expect(svgMarkup(groups)).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' +
+        '<path d="M1 2H9M3 0V10" fill="none" stroke="#c8c8c8" stroke-width="0.25"/>' +
+        '<path d="M1 1L4 5L7 1z" fill="none" stroke="#ff0000" stroke-width="0.5"' +
+        ' stroke-dasharray="1 0.5" stroke-linecap="round" stroke-linejoin="bevel"/>' +
+        '<path d="M7 5A2 2 0 0 1 5 7" fill="none" stroke="#0000ff" stroke-width="1"' +
+        ' vector-effect="non-scaling-stroke"/>' +
+        '<g fill="#336699"><circle cx="2" cy="8" r="0.5"/></g></svg>',
+    );
+  });
+
+  it('splits arcs into parts of at most 180 degrees and keeps their direction', () => {
+    const svg = svgMarkup({
+      ...groups,
+      groups: [
+        {
+          type: 'stroke',
+          color: '#000000',
+          width: 1,
+          path: [
+            ['A', 2, 2, 1, 0, 360],
+            ['A', 2, 2, 1.5, 90, -200],
+          ],
+        },
+      ],
+    });
+    expect(svg).toContain(
+      '<path d="M3 2A1 1 0 0 1 1 2A1 1 0 0 1 3 2' +
+        'L2 3.5A1.5 1.5 0 0 0 2.8604 0.7713A1.5 1.5 0 0 0 0.5905 2.513"',
+    );
+  });
+
+  it('keeps the rectangles, then the groups, then the text', () => {
+    const svg = svgMarkup(
+      {
+        ...groups,
+        rects: [[0, 0, 1, 1]],
+        texts: [{ s: 'x', x: 1, y: 9, size: 1, anchor: 'start' }],
+      },
+      { pathSeparator: ',' },
+    );
+    expect(svg).toMatch(
+      /^<svg[^>]*><path d="M0,0h1v1h-1z" fill="#000000" shape-rendering="crispEdges"\/>/,
+    );
+    expect(svg).toContain('<path d="M1,2H9M3,0V10"');
+    expect(svg.indexOf('<g fill')).toBeLessThan(svg.indexOf('<text'));
+  });
+
+  it('writes nothing for groups that draw nothing', () => {
+    expect(
+      svgMarkup({
+        ...groups,
+        groups: [
+          {
+            type: 'stroke',
+            color: '#000000',
+            width: 1,
+            path: [
+              ['M', 1, 1],
+              ['L', 1, 1],
+            ],
+          },
+          { type: 'circles', color: '#000000', circles: [[1, 1, 0]] },
+        ],
+      }),
+    ).toBe('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>');
+  });
+});
+
+describe('svgMarkup with fill groups and dash offsets', () => {
+  it('writes a filled path and a dash offset', () => {
+    expect(
+      svgMarkup({
+        ...groups,
+        groups: [
+          {
+            type: 'fill',
+            color: '#eeeeee',
+            path: [
+              ['M', 0, 0],
+              ['L', 10, 0],
+              ['L', 10, 1.5],
+              ['L', 0, 1.5],
+              ['Z'],
+              ['M', 6, 5],
+              ['A', 5, 5, 1, 0, 360],
+            ],
+          },
+          {
+            type: 'stroke',
+            color: '#000000',
+            width: 0.25,
+            dash: [1, 0.5],
+            dashOffset: -0.25,
+            path: [
+              ['M', 0, 5],
+              ['L', 10, 5],
+            ],
+          },
+          { type: 'fill', color: '#000000', path: [['M', 1, 1]] },
+        ],
+      }),
+    ).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' +
+        '<path d="M0 0H10V1.5H0zM6 5A1 1 0 0 1 4 5A1 1 0 0 1 6 5" fill="#eeeeee"/>' +
+        '<path d="M0 5H10" fill="none" stroke="#000000" stroke-width="0.25"' +
+        ' stroke-dasharray="1 0.5" stroke-dashoffset="1.25"/></svg>',
+    );
+  });
+
+  it('refuses a dashed hairline', () => {
+    expect(() =>
+      svgMarkup({
+        ...groups,
+        groups: [
+          {
+            type: 'stroke',
+            color: '#000000',
+            width: 0,
+            dash: [1, 1],
+            path: [
+              ['M', 0, 0],
+              ['L', 1, 0],
+            ],
+          },
+        ],
+      }),
+    ).toThrow(RangeError);
+  });
+});
+
 describe('svgDocument and svgBlob', () => {
   it('add the XML declaration and a final newline', async () => {
     expect(svgDocument('<svg/>')).toBe('<?xml version="1.0" encoding="UTF-8"?>\n<svg/>\n');
