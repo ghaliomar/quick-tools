@@ -23,7 +23,7 @@
     "test:unit": "vitest run",
     "test:e2e": "npm run build && playwright test",
     "test:golden": "npm run build && playwright test tests/golden/",
-    "golden": "node tests/golden/pdf-fixtures.ts && npm run build && GOLDEN_UPDATE=1 playwright test tests/golden/",
+    "golden": "node tests/golden/pdf-fixtures.ts && npm run build && node tests/golden/staging.ts clear && GOLDEN_UPDATE=1 playwright test tests/golden/ && node tests/golden/staging.ts apply",
     "fixtures:shared": "npm run build && UPDATE_SHARED_FIXTURES=1 playwright test tests/shared-exports.spec.ts"
   },
   "dependencies": {
@@ -44,6 +44,7 @@
     "globals": "17.15.1",
     "happy-dom": "21.0.4",
     "pdf-lib": "1.17.1",
+    "preact-render-to-string": "6.8.4",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",

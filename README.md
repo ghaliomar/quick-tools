@@ -15,12 +15,12 @@ unchanged.
 
 | Tool | What it does | Network |
 | --- | --- | --- |
-| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
-| [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Paste cells from a spreadsheet (merged cells included), CSV, Markdown or LaTeX and get a LaTeX, Markdown, HTML, CSV, TSV or JSON table. | Works fully offline |
-| [PDF Toolkit](https://ghaliomar.com/quick-tools/pdf/) | Merge, split, reorder, rotate and delete PDF pages, or turn images into a PDF, without uploading anything. | Works fully offline |
-| [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E (with EAN-2/EAN-5 add-ons), Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS, or as sheets of labels. | Works fully offline |
-| [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
-| [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files side by side or unified, with changed words highlighted; export a `.patch`. | Works fully offline |
+| [PDF Toolkit](https://ghaliomar.com/quick-tools/pdf/) | Merge, split, reorder, fill and sign PDFs. | Works fully offline |
+| [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Turn spreadsheet cells, CSV, Markdown or LaTeX into any of the others. | Works fully offline |
+| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation, see it rendered, save it as SVG or PNG. | Works fully offline |
+| [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
+| [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
+| [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
 
 ### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
 
@@ -504,8 +504,9 @@ The page tests need Playwright's Chromium, installed once with
 ## Adding a tool
 
 1. Create `src/tools/<id>/meta.ts`. Its default export gives the tool's name,
-   path, description, filter keywords, the file types it opens and the hosts it
-   sends data to (the `ToolMeta` type in
+   path, description, filter keywords, the file types it opens, the hosts it
+   sends data to, and its group, position, icon and file types for the index
+   page (the `ToolMeta` type in
    [`src/tools/types.ts`](src/tools/types.ts)). The registry in
    [`src/tools/registry.ts`](src/tools/registry.ts) finds every `meta.ts`, so
    there is no list to edit.
@@ -518,9 +519,10 @@ The page tests need Playwright's Chromium, installed once with
    every `.html` file under `pages/`, at any depth, and fails if the same page
    is also in `public/`, so a ported tool's old files leave `public/` in the
    same change.
-4. Until the index page is generated from the registry, add a card for the
-   tool to [`public/index.html`](public/index.html) as well. The page tests
-   check that the index links to every registered tool.
+4. Add the tool to the table under [Tools](#tools), with the description from
+   `meta.ts`, in the same order as the index page. A unit test fails when the
+   table and the registry differ. The index page lists every registered tool
+   on its own.
 
 URLs, `#hash` share links and `localStorage` keys (`quick-tools:<id>`) stay
 the same when a tool is rewritten. A tool that sends data to another site says
@@ -533,9 +535,9 @@ tests fail when a page contacts a host that isn't listed.
 and tests every pull request and every push to `main`. For `main` it then
 deploys `dist/` to GitHub Pages at <https://ghaliomar.com/quick-tools/>, which
 is why the Vite `base` is `/quick-tools/`.
-[`public/index.html`](public/index.html) is the landing page: a card for each
-tool, with a filter box (<kbd>/</kbd> focuses it, <kbd>Enter</kbd> opens the
-first match).
+The index page ([`src/index/`](src/index/)) lists the tools from the registry
+in groups, with a filter box: <kbd>/</kbd> focuses it, <kbd>Enter</kbd> opens
+the first match and <kbd>Esc</kbd> clears it.
 
 ## License
 

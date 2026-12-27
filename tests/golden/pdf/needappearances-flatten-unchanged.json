@@ -1,0 +1,35 @@
+{
+  "case": {
+    "id": "needappearances-flatten-unchanged",
+    "file": "form-needappearances.pdf",
+    "values": {},
+    "flatten": true
+  },
+  "fieldList": [
+    ["Prefilled", "From /V", "text · p. 1"],
+    ["Yes only", "not checked", "checkbox · p. 1"],
+    ["Was checked", "checked", "checkbox · p. 1"],
+    ["Stale", "Fresh", "text · p. 1"]
+  ],
+  "download": "form-needappearances-filled.pdf",
+  "pdf": {
+    "pageCount": 1,
+    "pages": [
+      {
+        "text": ["N1", "From /V", "Fresh"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": [],
+        "forms": [
+          { "box": [39.5, 699.5, 241, 23], "text": 1, "paths": 2, "hash": "6b109590188e" },
+          { "box": [39.5, 649.5, 17, 17], "text": 0, "paths": 2, "hash": "8e6ebde42945" },
+          { "box": [99.5, 649.5, 17, 17], "text": 0, "paths": 2, "hash": "e487ce32ca62" },
+          { "box": [39.5, 599.5, 241, 23], "text": 1, "paths": 2, "hash": "573a034bb6a9" }
+        ],
+        "annotations": 0
+      }
+    ],
+    "acroForm": false,
+    "fields": []
+  }
+}

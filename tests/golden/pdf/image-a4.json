@@ -16,6 +16,7 @@
         "mediaBox": [0, 0, 841.89, 595.28],
         "rotation": 90,
         "images": [[28.35, 101.34, 785.19, 392.6]],
+        "forms": [],
         "annotations": 0
       },
       {
@@ -23,6 +24,7 @@
         "mediaBox": [0, 0, 400, 300],
         "rotation": 0,
         "images": [],
+        "forms": [],
         "annotations": 0
       },
       {
@@ -30,6 +32,7 @@
         "mediaBox": [0, 0, 300, 400],
         "rotation": 180,
         "images": [],
+        "forms": [],
         "annotations": 0
       }
     ],

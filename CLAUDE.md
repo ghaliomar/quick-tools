@@ -43,7 +43,7 @@ Playwright needs Chromium: `npx playwright install chromium`.
 
 - `pages/`: HTML shells for the pages Vite builds. The folder mirrors the
   site: `pages/table.html` is served at `table.html`, `pages/qr/index.html` at
-  `qr/`, and later `pages/index.html` at the root. It is the Vite `root`, and
+  `qr/`, and `pages/index.html` at the root. It is the Vite `root`, and
   the build takes every `.html` file under `pages/` as an entry, at any
   depth, so there is no list of pages to edit. `pages/ui/index.html` is the
   UI components demo page.
@@ -58,7 +58,19 @@ Playwright needs Chromium: `npx playwright install chromium`.
 - `src/ui/`: design tokens, base styles and shared Preact components. See
   "UI components and tokens" below.
 - `src/tools/registry.ts`: collects every `meta.ts` with `import.meta.glob`
-  and exports `tools`, sorted by name.
+  and exports `tools`, sorted by name, and `groups`, the index groups in page
+  order with their tools by `order`.
+- `src/index/`: the index page (`pages/index.html`). It is not a tool, so it
+  lives outside `src/tools/`, where every folder is a tool id with a
+  `meta.ts`. `filter.ts` holds the filter rules and `keys.ts` the `/`
+  shortcut check, both with unit tests. The build renders the page to HTML
+  with `prerender.tsx` and puts it in `#app` (`fillApp` in `shell.ts`), so
+  the tool list works without JavaScript; `main.tsx` hydrates it. A
+  `<noscript>` style in `pages/index.html` hides the filter when JavaScript is
+  off. Text typed into the box before hydration is kept. Once hydrated, the
+  page's outer element gets `data-ready`. A row
+  shows "needs internet" when the tool's `network` lists a host, and the
+  filter matches "internet" for those tools and "offline" for the others.
 - `tests/`: Playwright page tests.
 - `vite.config.ts`: `root` is `pages/`, `publicDir` is `public/`, `outDir` is
   `dist/`, and `base` is `/quick-tools/`. The config throws if a page exists in
@@ -69,6 +81,7 @@ Playwright needs Chromium: `npx playwright install chromium`.
   Computer Modern font as well. A small plugin makes the dev and
   preview servers serve `folder/index.html` at `folder/` and redirect `folder`
   to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
+  Another, used only in the build, renders the index into its shell.
 - `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
   pull requests and on `main`; upload and deploy to Pages on `main` only.
 
@@ -76,7 +89,18 @@ Playwright needs Chromium: `npx playwright install chromium`.
 
 1. Create `src/tools/<id>/meta.ts` with a default export that `satisfies
    ToolMeta`. List every host the page contacts in `network` and the file types
-   it opens in `fileTypes`.
+   it opens in `fileTypes`. The index uses the rest:
+   - `group`: one of the ids in `toolGroups` in `src/tools/types.ts`
+     (`documents`, `images-codes`, `text-data`). Add a group there, with its
+     heading, when no existing one fits.
+   - `order`: position within the group, unique within it.
+   - `icon`: SVG path data for a 24 by 24 grid, drawn as a 1.6 px stroke in
+     the accent color with round caps and joins and no fill. Only path data
+     fits here, so circles and rectangles are written as path commands.
+   - `formats`: two or three file types the tool opens or saves, as short
+     lowercase names such as `svg` or `csv`, shown on the right of the row.
+   - `description`: one or two plain sentences. The README tool table repeats
+     it word for word.
 2. Put logic in plain TypeScript modules with `*.test.ts` files next to them,
    and UI in Preact components (`.tsx`), all under `src/tools/<id>/`.
 3. Add the HTML shell at the page's URL under `pages/`, for example
@@ -87,9 +111,12 @@ Playwright needs Chromium: `npx playwright install chromium`.
    change.
 4. Remove the tool's old files from `public/` in the same change. The build
    fails while a page is in both folders.
-5. Until the index page is generated from the registry, keep the tool's card
-   in `public/index.html` in step with `meta.ts`. The smoke test checks that
-   the index links to every registered tool.
+5. Add a row for the tool to the README tool table, with the name, the live
+   URL (`https://ghaliomar.com/quick-tools/<path>`) and the description from
+   `meta.ts`, in the order the index lists the tools. The Network column says
+   "Works fully offline" when `network` is empty and starts with "Needs
+   internet" otherwise. `src/tools/readme.test.ts` fails when the table and
+   the registry differ. The index needs no change: it lists every tool in the registry.
 
 Pages are served under `/quick-tools/`. Links and fetches in tool code use
 relative paths or `import.meta.env.BASE_URL`, never root paths such as `/qr/`.
@@ -164,6 +191,13 @@ and is not in the registry.
   contacts a host missing from its tool's `network`. A separate test opens
   `latex.html#tex=x`, waits for the equation to render and expects no request
   to another host.
+- `tests/index.spec.ts` checks that the index lists the registry's tools in
+  their groups, in the built HTML and with JavaScript off too, that hydration
+  keeps the rendered rows and the typed text and the page does not shift
+  while it loads, the filter (`/`, Enter, Escape, the no-match line,
+  hidden groups, the live region), the "needs internet" note, the layout at
+  390 px, focus rings and an axe check in light and dark mode. It waits for
+  `data-ready` before using the filter.
 - `tests/ui.spec.ts` opens the UI components demo page in light and dark
   mode. It runs an axe check, checks control heights, borders and focus
   rings, and fails on console errors.
@@ -186,18 +220,33 @@ and the recorded files in `tests/golden/<tool>/`:
 - Table: each output format as Copy puts it on the clipboard, for pasted text,
   spreadsheet and web page HTML, CSV, Markdown and LaTeX.
 - Diff: summary, side-by-side and unified rows, and the downloaded `.patch`.
-- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it: for
-  each page the text drawn (Form XObjects included), size, rotation and image
-  boxes, and for each form field its value and each widget's `/AS` and
-  appearance text. The input files are in `tests/golden/pdf/fixtures/`,
-  written by `tests/golden/pdf-fixtures.ts`.
+- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it.
+  For each page: the text drawn (Form XObjects included), size, rotation,
+  image boxes, and each Form XObject it draws (such as a flattened field) with
+  its box, the strings and path-painting operators inside it, and a hash of
+  its stream. For each form field: its value, and for each widget its `/AS`, a
+  hash of each appearance state, and the text, path count and hash of the
+  appearance in use. The input files are in `tests/golden/pdf/fixtures/`,
+  written by `tests/golden/pdf-fixtures.ts`. `form-needappearances.pdf` has
+  `/NeedAppearances true`, a text field with a value but no appearance, a text
+  field whose appearance shows an older value, and two check boxes with only a
+  `/Yes` appearance, one of them checked, as LaTeX hyperref writes them.
 
 While a legacy page exists, its spec runs with the other page tests and fails
 when the page's output no longer matches the files. `npm run test:golden` runs
 only these specs. `npm run golden` records the fixtures and the golden files
-again, deletes files that are no longer produced, and writes nothing if a test
-fails. Run it only when a change to a legacy page is meant to change its
-output.
+again. The specs stage what they record in
+`node_modules/.cache/quick-tools-golden/`, and the script copies it into
+`tests/golden/`, deleting files that are no longer produced, only when the
+whole run passed. A failing test in any spec leaves every tool's files as they
+were. Running the specs with `GOLDEN_UPDATE=1` outside the script only stages.
+Run `npm run golden` only when a change to a legacy page is meant to change
+its output. Arguments after `npm run golden --` go to the last step of the
+script (`staging.ts apply`), not to Playwright. To record only some specs, run
+the steps by hand: `npm run build`, `node tests/golden/staging.ts clear`,
+`GOLDEN_UPDATE=1 npx playwright test <spec>`, then
+`node tests/golden/staging.ts apply`. Once `public/pdf/index.html` is gone,
+`pdf-fixtures.ts` leaves the fixtures alone.
 
 Once a tool is ported and its page leaves `public/`, its spec is skipped and
 its golden files are frozen. The port compares against them in its own tests
@@ -215,7 +264,23 @@ port must reproduce:
   output files are compared exactly.
 - `diffFacts`: the patch text and both views as rows (`kind`, line numbers,
   text and highlighted pieces), without CSS classes.
-- `pdfFacts`: `describePdf` of each saved PDF.
+- `pdfFacts`: the facts of each saved PDF. Path counts and hashes depend on
+  how the legacy page and pdf-lib draw, so they become `drawn` (a widget or
+  flattened field draws text or paths) and `marked` (a check box or radio
+  button shows a look other than its `/Off` one). Flattened check boxes and
+  radio buttons also need `describePdf` of the fixture that was opened, and
+  are found by their box: flattened boxes are compared exactly and matched to
+  the opened PDF's widgets within 0.01. A port must therefore flatten each
+  field into a Form XObject whose `/BBox` maps onto the widget's `/Rect`, as
+  pdf-lib does. A field drawn straight into the page content leaves no `forms`
+  entry and fails. A flattened box is `marked: true` when it draws one of the
+  opened widget's non-Off looks or a new look with text (a check mark from a
+  font), `false` when it draws the widget's `/Off` look, and `'unknown'` when
+  it draws a new look without text, which could be an empty box or a check
+  mark made of paths. A port that flattens with new path drawings must check
+  those boxes another way: reuse the opened PDF's looks, or render the page.
+  The records already hold `'unknown'` for the new `/Off` looks that the
+  legacy page's `markAppearance` draws.
 
 A port builds the same shape from its own output and compares it with the
 helper's result for the golden file, read with `readGoldenJson` or
