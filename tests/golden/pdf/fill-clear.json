@@ -45,7 +45,13 @@
             "page": 0,
             "rect": [39.5, 699.5, 241, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["x"], "paths": 2 }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": ["x"],
+              "paths": 2,
+              "hash": "acc5d8a47675"
+            }
           }
         ]
       },
@@ -58,7 +64,13 @@
             "page": 0,
             "rect": [39.5, 599.5, 301, 71],
             "state": null,
-            "appearance": { "states": null, "text": [""], "paths": 1 }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": [""],
+              "paths": 1,
+              "hash": "c64ccaf8c156"
+            }
           }
         ]
       },
@@ -71,7 +83,13 @@
             "page": 0,
             "rect": [359.5, 699.5, 151, 23],
             "state": null,
-            "appearance": { "states": null, "text": [""], "paths": 2 }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": [""],
+              "paths": 2,
+              "hash": "84d92a3c119a"
+            }
           }
         ]
       },
@@ -84,7 +102,13 @@
             "page": 0,
             "rect": [39.5, 559.5, 17, 17],
             "state": "Off",
-            "appearance": { "states": ["Off", "Yes"], "text": [], "paths": 1 }
+            "appearance": {
+              "states": ["Off", "Yes"],
+              "looks": { "Off": "31e0d341743e", "Yes": "e487ce32ca62" },
+              "text": [],
+              "paths": 1,
+              "hash": "31e0d341743e"
+            }
           }
         ]
       },
@@ -97,19 +121,37 @@
             "page": 0,
             "rect": [39.5, 519.5, 17, 17],
             "state": "Off",
-            "appearance": { "states": ["0", "Off"], "text": [], "paths": 1 }
+            "appearance": {
+              "states": ["0", "Off"],
+              "looks": { "0": "6316d4bbe429", "Off": "acf815666cf5" },
+              "text": [],
+              "paths": 1,
+              "hash": "acf815666cf5"
+            }
           },
           {
             "page": 0,
             "rect": [99.5, 519.5, 17, 17],
             "state": "Off",
-            "appearance": { "states": ["1", "Off"], "text": [], "paths": 1 }
+            "appearance": {
+              "states": ["1", "Off"],
+              "looks": { "1": "6316d4bbe429", "Off": "acf815666cf5" },
+              "text": [],
+              "paths": 1,
+              "hash": "acf815666cf5"
+            }
           },
           {
             "page": 0,
             "rect": [159.5, 519.5, 17, 17],
             "state": "Off",
-            "appearance": { "states": ["2", "Off"], "text": [], "paths": 1 }
+            "appearance": {
+              "states": ["2", "Off"],
+              "looks": { "2": "6316d4bbe429", "Off": "acf815666cf5" },
+              "text": [],
+              "paths": 1,
+              "hash": "acf815666cf5"
+            }
           }
         ]
       },
@@ -122,7 +164,13 @@
             "page": 0,
             "rect": [39.5, 469.5, 161, 23],
             "state": null,
-            "appearance": { "states": null, "text": [""], "paths": 1 }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": [""],
+              "paths": 1,
+              "hash": "e9ba3bde1f52"
+            }
           }
         ]
       },
@@ -135,7 +183,13 @@
             "page": 1,
             "rect": [39.5, 699.5, 241, 23],
             "state": null,
-            "appearance": { "states": null, "text": [""], "paths": 1 }
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": [""],
+              "paths": 1,
+              "hash": "05b8a6b61161"
+            }
           }
         ]
       }

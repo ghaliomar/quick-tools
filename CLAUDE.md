@@ -186,13 +186,14 @@ and the recorded files in `tests/golden/<tool>/`:
 - PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it.
   For each page: the text drawn (Form XObjects included), size, rotation,
   image boxes, and each Form XObject it draws (such as a flattened field) with
-  its box and the number of path-painting operators inside, so a flattened
-  check box shows whether it was checked. For each form field: its value, and
-  each widget's `/AS`, appearance text and path count. The input files are in
-  `tests/golden/pdf/fixtures/`, written by `tests/golden/pdf-fixtures.ts`.
-  `form-needappearances.pdf` has `/NeedAppearances true`, a text field with a
-  value but no appearance, and a check box with only a `/Yes` appearance, as
-  LaTeX hyperref writes them.
+  its box, the strings and path-painting operators inside it, and a hash of
+  its stream. For each form field: its value, and for each widget its `/AS`, a
+  hash of each appearance state, and the text, path count and hash of the
+  appearance in use. The input files are in `tests/golden/pdf/fixtures/`,
+  written by `tests/golden/pdf-fixtures.ts`. `form-needappearances.pdf` has
+  `/NeedAppearances true`, a text field with a value but no appearance, a text
+  field whose appearance shows an older value, and two check boxes with only a
+  `/Yes` appearance, one of them checked, as LaTeX hyperref writes them.
 
 While a legacy page exists, its spec runs with the other page tests and fails
 when the page's output no longer matches the files. `npm run test:golden` runs
@@ -203,7 +204,11 @@ again. The specs stage what they record in
 whole run passed. A failing test in any spec leaves every tool's files as they
 were. Running the specs with `GOLDEN_UPDATE=1` outside the script only stages.
 Run `npm run golden` only when a change to a legacy page is meant to change
-its output. Once `public/pdf/index.html` is gone, `pdf-fixtures.ts` leaves the
+its output. Arguments after `npm run golden --` go to the last step of the
+script (`staging.ts apply`), not to Playwright. To record only some specs, run
+the steps by hand: `npm run build`, `node tests/golden/staging.ts clear`,
+`GOLDEN_UPDATE=1 npx playwright test <spec>`, then `node
+tests/golden/staging.ts apply`. Once `public/pdf/index.html` is gone, `pdf-fixtures.ts` leaves the
 fixtures alone.
 
 Once a tool is ported and its page leaves `public/`, its spec is skipped and
@@ -222,7 +227,11 @@ port must reproduce:
   output files are compared exactly.
 - `diffFacts`: the patch text and both views as rows (`kind`, line numbers,
   text and highlighted pieces), without CSS classes.
-- `pdfFacts`: `describePdf` of each saved PDF.
+- `pdfFacts`: the facts of each saved PDF. Path counts and hashes depend on
+  how the legacy page and pdf-lib draw, so they become `drawn` (a widget or
+  flattened field draws text or paths) and `marked` (a check box or radio
+  button shows a look other than its `/Off` one). Flattened check boxes and
+  radio buttons also need `describePdf` of the fixture that was opened.
 
 A port builds the same shape from its own output and compares it with the
 helper's result for the golden file, read with `readGoldenJson` or

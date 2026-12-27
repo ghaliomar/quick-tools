@@ -16,7 +16,7 @@ import {
   type PDFPage,
   type PDFWidgetAnnotation,
 } from 'pdf-lib';
-import { runContent, streamText, type Drawn } from './pdf-content.ts';
+import { runContent, streamHash, streamText, type Drawn } from './pdf-content.ts';
 
 // PDF Toolkit: the operations recorded in tests/golden/pdf/, and how a PDF is described. Saved
 // PDFs differ byte for byte from run to run, so the golden files hold what can be checked:
@@ -183,12 +183,18 @@ export const fillCases: readonly FillCase[] = [
   {
     id: 'needappearances-fill',
     file: 'form-needappearances.pdf',
-    values: { yes_only: { checked: true } },
+    values: { yes_only: { checked: true }, was_checked: { checked: false } },
   },
   {
     id: 'needappearances-fill-flatten',
     file: 'form-needappearances.pdf',
-    values: { yes_only: { checked: true } },
+    values: { yes_only: { checked: true }, was_checked: { checked: false } },
+    flatten: true,
+  },
+  {
+    id: 'needappearances-flatten-unchanged',
+    file: 'form-needappearances.pdf',
+    values: {},
     flatten: true,
   },
 ];
@@ -207,7 +213,7 @@ export interface PdfPageFacts {
    * Each Form XObject the page draws (such as a flattened field), with the box its /BBox
    * covers and the number of path-painting operators inside it.
    */
-  forms: { box: number[]; paths: number }[];
+  forms: { box: number[]; text: number; paths: number; hash: string }[];
   annotations: number;
 }
 
@@ -219,10 +225,19 @@ export interface PdfWidgetFacts {
   state: string | null;
   /**
    * The normal appearance /AP /N: null when missing. `states` lists its states when it has
-   * one appearance per state; `text` and `paths` are the text and the number of
-   * path-painting operators drawn by the appearance in use (none when /AS names no state).
+   * one appearance per state, and `looks` a hash of each state's stream. `text`, `paths` and
+   * `hash` describe the appearance in use (empty, 0 and null when /AS names no state).
+   *
+   * Path counts and hashes describe how the legacy page and pdf-lib draw; ports compare
+   * through pdfFacts, which only keeps whether something is drawn or marked.
    */
-  appearance: { states: string[] | null; text: string[]; paths: number } | null;
+  appearance: {
+    states: string[] | null;
+    looks: Record<string, string> | null;
+    text: string[];
+    paths: number;
+    hash: string | null;
+  } | null;
 }
 
 export interface PdfFieldFacts {
@@ -267,7 +282,7 @@ function widgetFacts(doc: PDFDocument, widget: PDFWidgetAnnotation, pages: Map<P
   const normal = ap instanceof PDFDict ? ap.lookup(PDFName.of('N')) : undefined;
   let appearance: PdfWidgetFacts['appearance'] = null;
   const drawn = (stream: PDFObject | undefined) => {
-    if (!(stream instanceof PDFStream)) return { text: [], paths: 0 };
+    if (!(stream instanceof PDFStream)) return { text: [], paths: 0, hash: null };
     const res = stream.dict.lookup(PDFName.of('Resources'));
     const out = runContent(
       doc.context,
@@ -280,15 +295,18 @@ function widgetFacts(doc: PDFDocument, widget: PDFWidgetAnnotation, pages: Map<P
         forms: [],
       },
     );
-    return { text: out.text, paths: out.paths };
+    return { text: out.text, paths: out.paths, hash: streamHash(stream) };
   };
-  if (normal instanceof PDFStream) appearance = { states: null, ...drawn(normal) };
+  if (normal instanceof PDFStream) appearance = { states: null, looks: null, ...drawn(normal) };
   else if (normal instanceof PDFDict) {
+    const looks: Record<string, string> = {};
+    for (const key of normal.keys().sort((x, y) => x.decodeText().localeCompare(y.decodeText()))) {
+      const look = normal.lookup(key);
+      if (look instanceof PDFStream) looks[key.decodeText()] = streamHash(look);
+    }
     appearance = {
-      states: normal
-        .keys()
-        .map((k) => k.decodeText())
-        .sort(),
+      states: Object.keys(looks),
+      looks,
       ...drawn(state instanceof PDFName ? normal.lookup(state) : undefined),
     };
   }
@@ -398,10 +416,83 @@ export type PdfRecord = { download: string } & (
   { pdf: PdfFacts } | { files: { name: string; pdf: PdfFacts }[] }
 );
 
+/** A Form XObject on a page, as pdfFacts gives it to ports. */
+export type PortForm =
+  | { box: number[]; kind: 'box'; marked: boolean }
+  | { box: number[]; kind: 'field' | 'other'; drawn: boolean };
+
+/** A widget, as pdfFacts gives it to ports. */
+export interface PortWidget {
+  page: number | null;
+  rect: number[];
+  state: string | null;
+  /** Null when the widget has no normal appearance. */
+  appearance:
+    null | { states: string[] | null; marked: boolean } | { text: string[]; drawn: boolean };
+}
+
+export interface PortPdfFacts {
+  pageCount: number;
+  pages: (Omit<PdfPageFacts, 'forms'> & { forms: PortForm[] })[];
+  acroForm: boolean;
+  fields: (Omit<PdfFieldFacts, 'widgets'> & { widgets: PortWidget[] })[];
+}
+
+const isBox = (type: string) => type === 'checkbox' || type === 'radio';
+const sameBox = (a: number[], b: number[]) =>
+  a.length === b.length && a.every((v, i) => Math.abs(v - (b[i] ?? 0)) < 0.01);
+
 /**
  * What a port must reproduce for an operation: the facts of each saved PDF, in order. File
  * names, the page labels shown and the field list are page text and may change.
+ *
+ * Path counts and hashes are reduced to what does not depend on how the legacy page and
+ * pdf-lib draw. A check box or radio button is `marked` when the look in use is not its /Off
+ * look. Any other widget, and any other flattened field, is `drawn` when it draws text or
+ * paths. Flattened check boxes and radio buttons are found by their box among the widgets of
+ * `input`, the facts of the PDF that was opened (`describePdf` of its fixture). One is
+ * `marked` when it draws one of that widget's own non-Off looks, or a new look with text in
+ * it (a check mark drawn with a font).
  */
-export function pdfFacts(r: PdfRecord): PdfFacts[] {
-  return 'pdf' in r ? [r.pdf] : r.files.map((f) => f.pdf);
+export function pdfFacts(r: PdfRecord, input?: PdfFacts): PortPdfFacts[] {
+  const inputWidgets = (input?.fields ?? []).flatMap((f) =>
+    f.widgets.map((w) => ({ type: f.type, w })),
+  );
+  const one = (pdf: PdfFacts): PortPdfFacts => ({
+    pageCount: pdf.pageCount,
+    acroForm: pdf.acroForm,
+    pages: pdf.pages.map((page, i) => ({
+      ...page,
+      forms: page.forms.map((form): PortForm => {
+        const from = inputWidgets.find((x) => x.w.page === i && sameBox(x.w.rect, form.box));
+        if (from && isBox(from.type)) {
+          const looks = from.w.appearance?.looks ?? {};
+          const on = Object.entries(looks).filter(([k]) => k !== 'Off');
+          const marked =
+            on.some(([, h]) => h === form.hash) || (form.hash !== looks.Off && form.text > 0);
+          return { box: form.box, kind: 'box', marked };
+        }
+        return {
+          box: form.box,
+          kind: from ? 'field' : 'other',
+          drawn: form.text > 0 || form.paths > 0,
+        };
+      }),
+    })),
+    fields: pdf.fields.map((f) => ({
+      ...f,
+      widgets: f.widgets.map((w): PortWidget => {
+        const a = w.appearance;
+        let appearance: PortWidget['appearance'] = null;
+        if (a && isBox(f.type))
+          appearance = {
+            states: a.states,
+            marked: a.hash !== null && a.hash !== (a.looks?.Off ?? null),
+          };
+        else if (a) appearance = { text: a.text, drawn: a.text.length > 0 || a.paths > 0 };
+        return { page: w.page, rect: w.rect, state: w.state, appearance };
+      }),
+    })),
+  });
+  return 'pdf' in r ? [one(r.pdf)] : r.files.map((f) => one(f.pdf));
 }

@@ -28,8 +28,9 @@ import { goldenRoot, writeGolden } from './files.ts';
 //           a radio group, a dropdown, and a text field on page 2
 // form-needappearances.pdf
 //           1 page with /NeedAppearances true in its AcroForm: a text field with a value
-//           (/V) and no appearance (/AP), and a check box whose normal appearance has only
-//           the /Yes state, as LaTeX hyperref writes them
+//           (/V) and no appearance (/AP), a text field whose appearance shows an older
+//           value, and two check boxes whose normal appearance has only the /Yes state, as
+//           LaTeX hyperref writes them, one of them checked
 // image.png 40 x 20 pixels, RGB
 
 const A4: [number, number] = [595.28, 841.89];
@@ -96,6 +97,19 @@ async function needAppearancesPdf() {
     ap.lookup(PDFName.of('N'), PDFDict).delete(PDFName.of('Off'));
     w.dict.set(PDFName.of('AS'), PDFName.of('Off'));
   }
+  const checked = form.createCheckBox('was_checked');
+  checked.addToPage(page, { x: 100, y: 650, width: 16, height: 16 });
+  checked.check();
+  for (const w of checked.acroField.getWidgets()) {
+    const ap = w.dict.lookup(PDFName.of('AP'), PDFDict);
+    ap.delete(PDFName.of('D'));
+    ap.lookup(PDFName.of('N'), PDFDict).delete(PDFName.of('Off'));
+  }
+  // An appearance that no longer matches the value: readers must redraw it.
+  const stale = form.createTextField('stale');
+  stale.setText('Stale');
+  stale.addToPage(page, { x: 40, y: 600, width: 240, height: 22, font });
+  stale.acroField.dict.set(PDFName.of('V'), PDFString.of('Fresh'));
   form.acroForm.dict.set(PDFName.of('NeedAppearances'), PDFBool.True);
   return doc.save({ useObjectStreams: false, updateFieldAppearances: false });
 }

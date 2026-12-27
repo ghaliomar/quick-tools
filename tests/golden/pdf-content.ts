@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   PDFArray,
   PDFDict,
@@ -69,17 +70,22 @@ export interface Drawn {
   /** Path-painting operators (f F f* S s B B* b b*), including those inside Form XObjects. */
   paths: number;
   /**
-   * Each Form XObject drawn by this content itself (not by another Form XObject), with the box
-   * its /BBox covers in page space and the path-painting operators inside it, so a check box
-   * drawn checked and one drawn empty tell apart.
+   * Each Form XObject drawn by this content itself (not by another Form XObject): the box its
+   * /BBox covers in page space, the strings and path-painting operators inside it, and a hash
+   * of its stream, so a check box drawn checked and one drawn empty can be told apart.
    */
-  forms: { box: number[]; paths: number }[];
+  forms: { box: number[]; text: number; paths: number; hash: string }[];
 }
 
 type Operand = number | string | { name: string } | Operand[] | null;
 
 function lookup(context: PDFContext, obj: PDFObject | undefined): PDFObject | undefined {
   return obj instanceof PDFRef ? context.lookup(obj) : obj;
+}
+
+/** A short hash of a stream's decoded bytes, to tell whether two drawings are the same. */
+export function streamHash(stream: PDFStream): string {
+  return createHash('sha256').update(streamText(stream), 'latin1').digest('hex').slice(0, 12);
 }
 
 /** The decoded bytes of a stream, as a Latin-1 string. */
@@ -219,6 +225,7 @@ export function runContent(
         const fm = multiply(matrix.length === 6 ? (matrix as Matrix) : identity, m);
         const own = lookup(context, xobject.dict.get(PDFName.of('Resources')));
         const before = out.paths;
+        const strings = out.text.length;
         runContent(
           context,
           streamText(xobject),
@@ -229,7 +236,12 @@ export function runContent(
         );
         if (depth === 0) {
           const bbox = numbers(context, xobject.dict.get(PDFName.of('BBox')));
-          out.forms.push({ box: boxAfter(bbox, fm), paths: out.paths - before });
+          out.forms.push({
+            box: boxAfter(bbox, fm),
+            text: out.text.length - strings,
+            paths: out.paths - before,
+            hash: streamHash(xobject),
+          });
         }
       }
     }
