@@ -283,3 +283,35 @@ ported.
 
 The repository is AGPL-3.0 (`LICENSE`). Vendored and npm code keeps its own
 license; the README's license section lists the vendored files.
+
+## PDF Toolkit: removed pages
+
+`tests/pdf-removal/` checks that pages removed from a document (deleted, or
+left out of a split or an extraction) are not in any saved file. Issue #31
+replaces the code these tests run against, and the new page has to pass them
+with the checks unchanged.
+
+- `fixtures.ts` lists the fixture PDFs and what each page draws. Every object
+  that belongs to one page carries a marker such as `QTMARK-P2-TEXT`.
+  `npm run fixtures:pdf-removal` rewrites the PDFs in `fixtures/` from
+  `make-fixtures.ts`, with the same bytes on every run.
+- `removal.spec.ts` drops pages through an adapter and checks each saved PDF.
+  No marker of a removed page may appear in the raw bytes, in inflated
+  streams or in parsed strings, and no object that belongs only to removed
+  pages may remain. Each kept page must still draw its text, fonts and images
+  and keep its field values.
+- `adapters.ts` holds one adapter per implementation.
+  `removePagesAndSave(page, fixture, removal)` opens the fixture in the page,
+  carries out the `Removal` (delete, extract, or split by page, every n pages
+  or by ranges) with the page's own controls, and returns the saved PDFs.
+- To test a new page, add its adapter to `adapters` in `adapters.ts` and
+  leave the cases, fixtures and checks in `removal.spec.ts` as they are. Once
+  `public/pdf/index.html` is gone, `legacyAdapter` reports itself unavailable
+  and its tests are skipped; remove it then.
+- `knownFailures` in `removal.spec.ts` lists checks known to fail, with the
+  reason, keyed by adapter. A listed check that passes fails the run. The
+  legacy page keeps a whole shared resource dictionary when a page draws a
+  form without its own `/Resources` (`inherited-forms.pdf`). The new page's
+  adapter gets no entries.
+- `npm run test:pdf-removal` runs only these tests. CI runs them with the
+  other page tests.
