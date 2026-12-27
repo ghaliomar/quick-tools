@@ -4,7 +4,9 @@ import { basename, resolve, sep } from 'node:path';
 import preact from '@preact/preset-vite';
 import { defineConfig, runnerImport, type Connect, type Plugin } from 'vite';
 import { fillApp } from './src/index/shell';
+import { addFavicon } from './src/tools/favicon';
 import { langPath, langSource, languages } from './src/tools/ocr/langs';
+import type { Tool } from './src/tools/types';
 
 const base = '/quick-tools/';
 const pagesDir = resolve(import.meta.dirname, 'pages');
@@ -12,8 +14,8 @@ const publicDir = resolve(import.meta.dirname, 'public');
 const outDir = resolve(import.meta.dirname, 'dist');
 
 // HTML pages that Vite builds. pages/ mirrors the site: pages/table.html is
-// served at table.html and pages/qr/index.html at qr/. Pages not yet ported are
-// static files in public/, which Vite copies to dist/ unchanged.
+// served at table.html and pages/qr/index.html at qr/. Files in public/ are
+// copied to dist/ unchanged.
 const pages = globSync('**/*.html', { cwd: pagesDir }).sort();
 
 // A page in both folders would make the build overwrite one with the other.
@@ -59,6 +61,29 @@ function prerenderIndex(): Plugin {
           plugins: [preact()],
         });
         return fillApp(html, module.html);
+      },
+    },
+  };
+}
+
+// Each page gets a generated icon: a tool page its tool's icon from meta.ts,
+// found through the /src/tools/<id>/ path of its script, and the other pages
+// the icons in pageIcons (src/tools/favicon.ts). A page with neither fails.
+// The registry uses import.meta.glob, so it is loaded through Vite, once.
+function favicons(): Plugin {
+  let registry: Promise<readonly Tool[]> | undefined;
+  const loadTools = () =>
+    (registry ??= runnerImport<{ tools: readonly Tool[] }>('/src/tools/registry.ts', {
+      root: import.meta.dirname,
+      configFile: false,
+      logLevel: 'silent',
+    }).then(({ module }) => module.tools));
+  return {
+    name: 'quick-tools:favicons',
+    transformIndexHtml: {
+      order: 'pre',
+      async handler(html, ctx) {
+        return addFavicon(html, `pages${ctx.path}`, await loadTools());
       },
     },
   };
@@ -191,6 +216,7 @@ export default defineConfig({
   plugins: [
     preact(),
     prerenderIndex(),
+    favicons(),
     folderIndexes(),
     npmFiles(languages.map((l) => ({ from: langSource(l.code), to: langPath(l.code) }))),
     blockCdns(),

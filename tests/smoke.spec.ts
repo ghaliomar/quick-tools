@@ -1,7 +1,9 @@
+import { globSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { runnerImport } from 'vite';
 import type { Tool } from '../src/tools/types';
+import { colorTokens } from '../src/ui/tokens';
 
 // The registry uses import.meta.glob, so it is loaded through Vite.
 const { module: registry } = await runnerImport<{ tools: readonly Tool[] }>(
@@ -9,6 +11,11 @@ const { module: registry } = await runnerImport<{ tools: readonly Tool[] }>(
   { root: fileURLToPath(new URL('..', import.meta.url)), configFile: false, logLevel: 'silent' },
 );
 const { tools } = registry;
+
+/** Every page the build makes, as a path relative to the site root (`qr/`, `table.html`). */
+const pages = globSync('**/*.html', { cwd: fileURLToPath(new URL('../pages', import.meta.url)) })
+  .map((file) => file.replace(/(^|\/)index\.html$/, '$1'))
+  .sort();
 
 /** The site's root URL, from `use.baseURL` in playwright.config.ts. */
 function siteURL(): URL {
@@ -108,4 +115,19 @@ test('LaTeX Scratchpad renders without contacting other hosts', async ({ page })
   await expect(page.locator('.latex-math svg path').first()).toBeAttached();
   expect(problems).toEqual([]);
   expect([...hosts]).toEqual([]);
+});
+
+// The build adds each page's icon from the registry (src/tools/favicon.ts).
+test('every page has one icon, drawn in the accent color', async ({ page }) => {
+  expect(pages.length).toBeGreaterThan(tools.length);
+  for (const path of pages) {
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(response?.status(), `status of ${path}`).toBe(200);
+    const hrefs = await page
+      .locator('link[rel~="icon"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+    expect(hrefs, `icon links of ${path || 'index'}`).toHaveLength(1);
+    const svg = decodeURIComponent(hrefs[0]?.replace(/^data:image\/svg\+xml,/, '') ?? '');
+    expect(svg, `icon of ${path || 'index'}`).toContain(`fill='${colorTokens.accent.light}'`);
+  }
 });
