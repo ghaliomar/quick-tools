@@ -29,6 +29,7 @@
         "mediaBox": [0, 0, 595.28, 841.89],
         "rotation": 0,
         "images": [],
+        "forms": [],
         "annotations": 8
       },
       {
@@ -36,6 +37,7 @@
         "mediaBox": [0, 0, 595.28, 841.89],
         "rotation": 0,
         "images": [],
+        "forms": [],
         "annotations": 1
       }
     ],
@@ -50,7 +52,7 @@
             "page": 0,
             "rect": [39.5, 699.5, 241, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["Ada Lovelace"] }
+            "appearance": { "states": null, "text": ["Ada Lovelace"], "paths": 2 }
           }
         ]
       },
@@ -63,7 +65,7 @@
             "page": 0,
             "rect": [39.5, 599.5, 301, 71],
             "state": null,
-            "appearance": { "states": null, "text": ["First line", "Second"] }
+            "appearance": { "states": null, "text": ["First line", "Second"], "paths": 2 }
           }
         ]
       },
@@ -76,7 +78,7 @@
             "page": 0,
             "rect": [359.5, 699.5, 151, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["Q-123"] }
+            "appearance": { "states": null, "text": ["Q-123"], "paths": 1 }
           }
         ]
       },
@@ -89,7 +91,7 @@
             "page": 0,
             "rect": [39.5, 559.5, 17, 17],
             "state": "Yes",
-            "appearance": { "states": ["Off", "Yes"], "text": [] }
+            "appearance": { "states": ["Off", "Yes"], "text": [], "paths": 2 }
           }
         ]
       },
@@ -102,19 +104,19 @@
             "page": 0,
             "rect": [39.5, 519.5, 17, 17],
             "state": "Off",
-            "appearance": { "states": ["0", "Off"], "text": [] }
+            "appearance": { "states": ["0", "Off"], "text": [], "paths": 1 }
           },
           {
             "page": 0,
             "rect": [99.5, 519.5, 17, 17],
             "state": "1",
-            "appearance": { "states": ["1", "Off"], "text": [] }
+            "appearance": { "states": ["1", "Off"], "text": [], "paths": 2 }
           },
           {
             "page": 0,
             "rect": [159.5, 519.5, 17, 17],
             "state": "Off",
-            "appearance": { "states": ["2", "Off"], "text": [] }
+            "appearance": { "states": ["2", "Off"], "text": [], "paths": 1 }
           }
         ]
       },
@@ -127,7 +129,7 @@
             "page": 0,
             "rect": [39.5, 469.5, 161, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["France"] }
+            "appearance": { "states": null, "text": ["France"], "paths": 2 }
           }
         ]
       },
@@ -140,7 +142,7 @@
             "page": 1,
             "rect": [39.5, 699.5, 241, 23],
             "state": null,
-            "appearance": { "states": null, "text": ["On page 2"] }
+            "appearance": { "states": null, "text": ["On page 2"], "paths": 2 }
           }
         ]
       }

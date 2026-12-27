@@ -24,7 +24,13 @@ import { runContent, streamText, type Drawn } from './pdf-content.ts';
 // text of each widget's appearance.
 
 /** Fixture files in tests/golden/pdf/fixtures/, made by pdf-fixtures.ts. */
-export const pdfFixtures = ['a.pdf', 'b.pdf', 'form.pdf', 'image.png'] as const;
+export const pdfFixtures = [
+  'a.pdf',
+  'b.pdf',
+  'form.pdf',
+  'form-needappearances.pdf',
+  'image.png',
+] as const;
 export type PdfFixture = (typeof pdfFixtures)[number];
 
 /** A step in Arrange pages. Positions count from 1 in the order shown at that moment. */
@@ -174,6 +180,17 @@ export const fillCases: readonly FillCase[] = [
   { id: 'fill-flatten', file: 'form.pdf', values: formValues, flatten: true },
   { id: 'fill-clear', file: 'form.pdf', values: { reference: { text: '' }, name: { text: 'x' } } },
   { id: 'fill-unchanged', file: 'form.pdf', values: {} },
+  {
+    id: 'needappearances-fill',
+    file: 'form-needappearances.pdf',
+    values: { yes_only: { checked: true } },
+  },
+  {
+    id: 'needappearances-fill-flatten',
+    file: 'form-needappearances.pdf',
+    values: { yes_only: { checked: true } },
+    flatten: true,
+  },
 ];
 
 export interface PdfPageFacts {
@@ -186,6 +203,11 @@ export interface PdfPageFacts {
   rotation: number;
   /** Each image drawn on the page, as the box [x, y, width, height] it covers. */
   images: number[][];
+  /**
+   * Each Form XObject the page draws (such as a flattened field), with the box its /BBox
+   * covers and the number of path-painting operators inside it.
+   */
+  forms: { box: number[]; paths: number }[];
   annotations: number;
 }
 
@@ -197,9 +219,10 @@ export interface PdfWidgetFacts {
   state: string | null;
   /**
    * The normal appearance /AP /N: null when missing. `states` lists its states when it has
-   * one appearance per state; `text` is the text drawn by the appearance in use.
+   * one appearance per state; `text` and `paths` are the text and the number of
+   * path-painting operators drawn by the appearance in use (none when /AS names no state).
    */
-  appearance: { states: string[] | null; text: string[] } | null;
+  appearance: { states: string[] | null; text: string[]; paths: number } | null;
 }
 
 export interface PdfFieldFacts {
@@ -229,7 +252,12 @@ function pageDrawing(doc: PDFDocument, page: PDFPage): Drawn {
   const src = streamsOf(doc, page.node.get(PDFName.of('Contents')))
     .map(streamText)
     .join('\n');
-  return runContent(doc.context, src, page.node.Resources(), { text: [], images: [] });
+  return runContent(doc.context, src, page.node.Resources(), {
+    text: [],
+    images: [],
+    paths: 0,
+    forms: [],
+  });
 }
 
 function widgetFacts(doc: PDFDocument, widget: PDFWidgetAnnotation, pages: Map<PDFObject, number>) {
@@ -239,24 +267,29 @@ function widgetFacts(doc: PDFDocument, widget: PDFWidgetAnnotation, pages: Map<P
   const normal = ap instanceof PDFDict ? ap.lookup(PDFName.of('N')) : undefined;
   let appearance: PdfWidgetFacts['appearance'] = null;
   const drawn = (stream: PDFObject | undefined) => {
-    if (!(stream instanceof PDFStream)) return [];
+    if (!(stream instanceof PDFStream)) return { text: [], paths: 0 };
     const res = stream.dict.lookup(PDFName.of('Resources'));
-    const out = { text: [], images: [] };
-    return runContent(
+    const out = runContent(
       doc.context,
       streamText(stream),
       res instanceof PDFDict ? res : undefined,
-      out,
-    ).text;
+      {
+        text: [],
+        images: [],
+        paths: 0,
+        forms: [],
+      },
+    );
+    return { text: out.text, paths: out.paths };
   };
-  if (normal instanceof PDFStream) appearance = { states: null, text: drawn(normal) };
+  if (normal instanceof PDFStream) appearance = { states: null, ...drawn(normal) };
   else if (normal instanceof PDFDict) {
     appearance = {
       states: normal
         .keys()
         .map((k) => k.decodeText())
         .sort(),
-      text: state instanceof PDFName ? drawn(normal.lookup(state)) : [],
+      ...drawn(state instanceof PDFName ? normal.lookup(state) : undefined),
     };
   }
   return {
@@ -305,6 +338,7 @@ export async function describePdf(bytes: Uint8Array): Promise<PdfFacts> {
         mediaBox: [box.x, box.y, box.width, box.height].map(round),
         rotation: page.getRotation().angle,
         images: drawing.images,
+        forms: drawing.forms,
         annotations: page.node.Annots()?.size() ?? 0,
       };
     }),
@@ -318,24 +352,43 @@ export async function describePdf(bytes: Uint8Array): Promise<PdfFacts> {
   };
 }
 
-/** The entries of a ZIP file (stored or deflated entries). */
+/**
+ * The entries of a ZIP file, stored or deflated. Sizes and offsets come from the central
+ * directory, so entries written with a data descriptor (sizes after the data) work too.
+ */
 export function readZip(bytes: Uint8Array): { name: string; bytes: Uint8Array }[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // The end of central directory record: 22 bytes plus a comment of up to 65,535.
+  let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new Error('not a ZIP file: no end of central directory record');
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
   const entries: { name: string; bytes: Uint8Array }[] = [];
-  let at = 0;
-  while (at + 30 <= bytes.length && view.getUint32(at, true) === 0x04034b50) {
-    const method = view.getUint16(at + 8, true);
-    const size = view.getUint32(at + 18, true);
-    const nameLength = view.getUint16(at + 26, true);
-    const extra = view.getUint16(at + 28, true);
-    const start = at + 30 + nameLength + extra;
+  for (let k = 0; k < count; k++) {
+    if (view.getUint32(at, true) !== 0x02014b50)
+      throw new Error(`bad central directory entry ${k}`);
+    const method = view.getUint16(at + 10, true);
+    const size = view.getUint32(at + 20, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const extraLength = view.getUint16(at + 30, true);
+    const commentLength = view.getUint16(at + 32, true);
+    const local = view.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+    if (view.getUint32(local, true) !== 0x04034b50) throw new Error(`bad local header for ${name}`);
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     const data = bytes.subarray(start, start + size);
-    if (method !== 0 && method !== 8) throw new Error(`ZIP compression method ${method}`);
+    if (method !== 0 && method !== 8) throw new Error(`${name}: ZIP compression method ${method}`);
     entries.push({
-      name: new TextDecoder().decode(bytes.subarray(at + 30, at + 30 + nameLength)),
+      name,
       bytes: method === 8 ? new Uint8Array(inflateRawSync(data)) : data.slice(),
     });
-    at = start + size;
+    at += 46 + nameLength + extraLength + commentLength;
   }
   return entries;
 }

@@ -1,0 +1,46 @@
+{
+  "case": {
+    "id": "needappearances-fill",
+    "file": "form-needappearances.pdf",
+    "values": { "yes_only": { "checked": true } }
+  },
+  "fieldList": [["Prefilled", "From /V", "text · p. 1"], ["Yes only", "checked", "checkbox · p. 1"]],
+  "download": "form-needappearances-filled.pdf",
+  "pdf": {
+    "pageCount": 1,
+    "pages": [
+      {
+        "text": ["N1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": [],
+        "forms": [],
+        "annotations": 2
+      }
+    ],
+    "acroForm": true,
+    "fields": [
+      {
+        "name": "prefilled",
+        "type": "text",
+        "value": "From /V",
+        "widgets": [
+          { "page": 0, "rect": [39.5, 699.5, 241, 23], "state": null, "appearance": null }
+        ]
+      },
+      {
+        "name": "yes_only",
+        "type": "checkbox",
+        "value": true,
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 649.5, 17, 17],
+            "state": "Yes",
+            "appearance": { "states": ["Yes"], "text": [], "paths": 2 }
+          }
+        ]
+      }
+    ]
+  }
+}
