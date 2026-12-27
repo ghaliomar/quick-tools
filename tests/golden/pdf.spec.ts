@@ -7,10 +7,11 @@ import { arrangeCases, describePdf, fillCases, pdfFixtures, readZip } from './pd
 // fixtures in tests/golden/pdf/fixtures/: the file name, and for each PDF its pages and form
 // fields (see describePdf).
 //
-// The Arrange records were made with the legacy page (public/pdf/index.html), which is gone:
-// they are frozen, and tests/pdf.spec.ts and src/tools/pdf/golden.test.ts compare the new page
-// with them. Fill & sign still runs the legacy code, on its own page (pdf/sign/), so its
-// records are still checked, and recorded again by `npm run golden`, here.
+// Both pages that made these records are gone: the legacy PDF page (public/pdf/index.html) and
+// the legacy Fill & sign code (src/tools/pdf/sign/legacy/sign.js). The records are frozen and
+// every test here is skipped. tests/pdf.spec.ts and src/tools/pdf/golden.test.ts compare the
+// Arrange page with them, and tests/pdf-sign.spec.ts and src/tools/pdf/sign/golden.test.ts the
+// Fill & sign page. The tests below stay as the record of how the files were made.
 
 const golden = goldenSpec('pdf', 'src/tools/pdf/sign/legacy/sign.js', () => [
   ...pdfFixtures.map((name) => `pdf/fixtures/${name}`),

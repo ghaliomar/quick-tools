@@ -1,8 +1,9 @@
-// The PDF writer as the page sees it: open files, then build new PDFs from their pages and
-// from images. The page talks to it through this interface only, so the library behind it
-// can change; Fill & sign (#32, #33) is meant to add its operations here as well.
+// The PDF writer as the pages see it: open files, then build new PDFs from their pages and
+// from images (Arrange pages), or read a form and save a filled and signed copy (Fill & sign).
+// The pages talk to it through these interfaces only, so the library behind it can change.
 
 import type { ImageOptions } from '../images';
+import type { FillRequest, FillResult, FormInfo } from '../sign/types';
 
 /** An image ready to be put on a page: PNG or JPEG bytes and its size in CSS pixels. */
 export interface PageImage {
@@ -33,4 +34,15 @@ export interface PdfWriter {
   addImage(image: number, data: PageImage): void;
   /** One PDF made of `items`. */
   build(items: readonly BuildItem[], options: ImageOptions): Promise<Uint8Array<ArrayBuffer>>;
+}
+
+export type OpenFormResult =
+  { ok: true; pageCount: number; form: FormInfo } | Extract<OpenResult, { ok: false }>;
+
+/** The writer of Fill & sign: one document at a time, saved whole. */
+export interface FormWriter extends PdfWriter {
+  /** Reads a PDF and its form, and keeps the file as `source` for `fill`. */
+  openForm(source: number, bytes: Uint8Array): Promise<OpenFormResult>;
+  /** A copy of `source` with the fields filled, items placed and, on request, flattened. */
+  fill(source: number, request: FillRequest): Promise<FillResult>;
 }

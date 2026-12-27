@@ -262,12 +262,15 @@ Once a tool is ported and its page leaves `public/`, its spec is skipped and
 its golden files are frozen. The port compares against them in its own tests
 and never records them again.
 
-The PDF Arrange records are frozen: `src/tools/pdf/golden.test.ts` (page model
-and writer) and `tests/pdf.spec.ts` (through the page) compare the new page
-with them. Fill & sign still runs the legacy code on `pdf/sign/`, so
-`tests/golden/pdf.spec.ts` keeps checking, and `npm run golden` keeps
-recording, the Fill & sign records there, for as long as
-`src/tools/pdf/sign/legacy/sign.js` exists.
+The PDF records are frozen. `src/tools/pdf/golden.test.ts` (page model and
+writer) and `tests/pdf.spec.ts` (through the page) compare the Arrange page
+with them; `src/tools/pdf/sign/golden.test.ts` (form writer) and
+`tests/pdf-sign.spec.ts` (through the page) compare Fill & sign. Fill & sign
+draws looks for every field of `form-needappearances.pdf`, where the legacy
+page left the fields it did not change as they were; `goldenOverrides` in
+`tests/pdf-sign/golden.ts` changes the expected facts of
+`needappearances-fill` to match, and `valuesFor` turns a case's inputs into
+field values.
 
 Some recorded text belongs to the old interface (info lines, notes, messages,
 file names) and will change. Each tool module has a helper that picks what a
@@ -421,13 +424,16 @@ ported.
 - TypeScript stays on 6.0 because typescript-eslint 8 supports `typescript`
   below 6.1 only.
 - Prettier skips Markdown, `public/` and `dist/`. ESLint and Prettier also
-  skip `.claude/` and `src/tools/pdf/sign/legacy/`.
-- `pdf-lib` 1.17.1 is a dependency only for the legacy Fill & sign code and
-  for the PDF tests, which read files with it. The PDF Toolkit writes with
-  `@cantoo/pdf-lib`, whose open-ended dependency ranges are pinned with
-  `overrides` in `package.json`. `src/tools/pdf/LICENSE-pdf-lib.txt` holds
-  the notices of both and of the libraries they bundle; update it with
-  them.
+  skip `.claude/`.
+- `pdf-lib` 1.17.1 is only used by the PDF tests and fixture scripts, which
+  read and write files with it; nothing in the build uses it. The PDF Toolkit
+  writes with `@cantoo/pdf-lib`, whose open-ended dependency ranges are
+  pinned with `overrides` in `package.json`, and Fill & sign embeds fonts
+  with `@cantoo/fontkit`. `src/tools/pdf/LICENSE-pdf-lib.txt` holds the
+  notices of both and of the libraries they bundle; update it with them.
+  The fonts of Fill & sign (Noto Sans from `@expo-google-fonts/noto-sans`,
+  Dancing Script, Great Vibes and Caveat from `@fontsource`) have their
+  licenses in `src/tools/pdf/sign/LICENSE-fonts.txt`.
 
 ## License
 
@@ -473,18 +479,22 @@ must keep it that way.
 ## PDF Toolkit
 
 The Arrange page is `pages/pdf/index.html` with its code in `src/tools/pdf/`.
-Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
+Fill & sign is `pages/pdf/sign/index.html` with its code in
+`src/tools/pdf/sign/` (see "PDF Toolkit: Fill & sign" below).
 
 - `model.ts` (the page list, every change a new list, kept for undo),
   `reorder.ts`, `ranges.ts`, `names.ts` (file names and page labels),
   `images.ts` (image placement, EXIF orientation) and `settings.ts`
   (`quick-tools:pdf`, in the legacy page's shape) are plain modules with unit
   tests. Splits are saved with `src/shared/zip.ts`.
-- `writer/types.ts` is the interface the page writes PDFs through:
-  `open`, `close`, `addImage` and `build`. `writer/build.ts` implements it with
-  `@cantoo/pdf-lib`; the page runs it in `writer/writer.worker.ts` through
-  `writer/client.ts`, and unit tests call it directly. Forms and signing (#32,
-  #33) are meant to add their operations to this interface.
+- `writer/types.ts` is the interface the pages write PDFs through:
+  `open`, `close`, `addImage` and `build` (`PdfWriter`), and for Fill & sign
+  `openForm` and `fill` (`FormWriter`). `writer/build.ts` implements the first
+  with `@cantoo/pdf-lib` and `writer/forms.ts` the second. The pages run them
+  in `writer/writer.worker.ts` and `writer/sign.worker.ts` (both through
+  `writer/serve.ts`) with `startWriter` and `startFormWriter` from
+  `writer/client.ts`, and unit tests call them directly. Fill & sign has its
+  own worker so that the Arrange page does not load the font code.
 - `writer/strip.ts` cleans a document before its pages are copied, so removed
   pages cannot come along (see "PDF Toolkit: removed pages" above). It prunes
   the resources of pages, forms, tiling patterns and Type 3 fonts to the names
@@ -508,15 +518,64 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
   stopped; reload the page."
 - `Grid.tsx` is the page list with mouse, touch and keyboard moves;
   `PdfPage.tsx` holds the state and the rest of the page.
-- `pdf/#sign` redirects to `pdf/sign/`. That page (`pages/pdf/sign/index.html`,
-  `src/tools/pdf/sign/main.ts`) sets the globals the legacy page had
-  (`pdfjsLib` from `pdfjs-dist`, `PDFLib` from `pdf-lib` 1.17.1) and runs
-  `sign/legacy/sign.js`, the legacy scripts with the changes listed at its
-  top. The page's load event comes before that code has run, so a file chosen
-  sooner is ignored; `main.ts` sets `data-ready` on `#app` once it has run,
-  and page tests wait for it before choosing a file. `sign/legacy/` is not
-  linted, formatted or type-checked. Change it only to fix a bug before the
-  rewrite.
+- `pdf/#sign` redirects to `pdf/sign/`, the Fill & sign page.
+
+## PDF Toolkit: Fill & sign
+
+One PDF at a time, saved whole: every page, its links and, unless flattened,
+its form. Form fields are live inputs on the pages; signatures and text are
+placed on the pages and written into their content, not as annotations.
+
+- `geometry.ts`: how a page shows (the CropBox clipped to the MediaBox, and
+  `/Rotate`) and the pdf.js viewport transform between PDF space and view
+  units (points from the top left of the page as shown). Placements are kept
+  in view units, so they land where they show on rotated and cropped pages.
+- `text.ts` (WinAnsi, cleaning values, names, automatic font sizes, `/DA`,
+  wrapping, today's date), `fields.ts` (kinds, values and the note above the
+  field list, widgets in reading order), `placement.ts` (moving, resizing and
+  the keys), `strokes.ts` (drawn strokes, cropping, white removal) and
+  `settings.ts` (the saved style) are plain modules with unit tests.
+  `types.ts` is the plain data the page and the writer exchange.
+- `writer/form/` does the PDF work in the worker. `read.ts` reads the field
+  model through the widgets on the pages (same-named fields are one field,
+  invisible signed signatures are found through the field tree) and tells
+  dynamic XFA (`/XFA` and no fields) from hybrid. `appearance.ts` draws
+  looks: text, comb, multi-line and list fields with the field's own font,
+  size, color, `/MK` background and border and `/MK /R` turn; check boxes
+  and radio buttons keep the form's own looks, and one without a look for
+  its state gets one drawn from `/MK`. `fonts.ts` picks the font: the
+  field's `/DR` font when the reader supplies it and it can encode the text,
+  else Helvetica, else Noto Sans (whole when the field stays fillable, a
+  subset when the text goes into the page), added to `/DR` and `/DA`. Text
+  Noto Sans lacks is drawn as a picture on an OffscreenCanvas
+  (`textImage.ts`), and the page says so. `fill.ts` sets values (read-only
+  fields never change, passwords are saved as a fixed mask without `/V`,
+  text is cut to `/MaxLen`), draws looks for changed fields, for fields with
+  a value and no look and, under `/NeedAppearances`, for every field, then
+  removes `/NeedAppearances` when every field has a look. It removes `/XFA`
+  from hybrid forms. `flatten.ts` turns each widget into one Form XObject
+  whose `/BBox`, through its `/Matrix`, maps onto the widget's `/Rect`;
+  signed signature fields stay fields. `place.ts` flattens fields under
+  placed items first, then draws images and text (Helvetica, Noto Sans, or
+  the page's picture of the text). `save.ts` warns about digital signatures,
+  removes Reader extensions, recovers a lost `/Info` and drops objects
+  nothing points to.
+- `SignPage.tsx` holds the state; `FieldInput.tsx` is a field's input on the
+  page, `PlacedBox.tsx` a placed item (drag to move, corner handles to
+  resize), `SignaturePanel.tsx` the Draw, Type and Image tabs and the preview
+  that can be dragged onto a page, and `canvases.ts` draws pages near the
+  screen with pdf.js (`drawPage` in `render/pdfjs.ts`, form widgets left out)
+  and gives far pages' canvases back. The typed-signature fonts load from
+  this site through their `@fontsource` CSS; Noto Sans is fetched by the
+  worker, and by the page to show placed text in it.
+- The saved style is `quick-tools:pdf:sign`, `{ font, ink }`, as the legacy
+  page kept it; legacy system font names fall back to the default font.
+- `#app` gets `data-ready` once the page has rendered. Page tests use the
+  fixtures in `tests/pdf-sign/fixtures/`, written by
+  `npm run fixtures:pdf-sign` (`tests/pdf-sign/make-fixtures.ts`): pages
+  turned 90, 180 and 270 degrees and a page with a CropBox away from the
+  origin, a form with every kind of field, and dynamic and hybrid XFA forms.
+  Placed items carry their view rectangle in `data-view`.
 
 ## Image Toolkit
 

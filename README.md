@@ -210,58 +210,60 @@ Page-level PDF editing in the browser. Files are not uploaded.
   language, and changeable) or at the image's own size, with an optional 1 cm
   margin, turned to landscape when wider than tall. Phone photos are turned
   upright using their EXIF orientation, which PDFs would otherwise ignore.
-- **Fill & sign** is on its own page for now,
+- **Fill & sign** is on its own page,
   [`pdf/sign/`](https://ghaliomar.com/quick-tools/pdf/sign/), linked from the
-  Arrange page; old `pdf/#sign` links go there. It runs the code of the old
-  page unchanged until issues #32 and #33 rewrite it. It works on one PDF at a
-  time and saves the whole document, so its pages, links and form stay intact.
+  Arrange page; old `pdf/#sign` links go there. It works on one PDF at a time
+  and saves the whole document, so its pages, links and form stay intact.
   - *Forms.* Every field appears as a live input on the page: text (multi-line,
     maximum length, comb and password fields included), check boxes, radio
     buttons, drop-downs (editable ones too) and list boxes (multi-select too).
     Read-only fields are shown locked and required ones marked; a field list
-    in the side panel names each field (by its tooltip when it has one), gives
+    beside the pages names each field (by its tooltip when it has one), gives
     its page and jumps to it. Choices show their display names and save their
-    export values. Text fields get fresh appearances in the field's own font
-    when it can show the text (Helvetica otherwise); check boxes and radio
-    buttons keep the form's own look (one is drawn from the field's own
-    settings when the form has none), and fields sharing a name are all
-    updated. Password fields save a fixed row of asterisks, never the password
-    or its length. On request the form is flattened into the page (every value
-    shown on screen is drawn, hidden fields stay hidden and buttons keep their
-    look; fields that hold a digital signature stay real signature fields,
-    even invisible ones), and flattened fields leave no old values in the
-    file.
-    Text the standard PDF fonts can't show (Greek, Chinese, symbols…) is saved
-    as a picture of the text in the field, with a note saying so. Forms that also carry an XFA
+    export values. Saved fields get fresh appearances, so readers that do not
+    draw fields themselves still show the values: text in the field's own
+    font when it can show the text, Helvetica otherwise, and Noto Sans
+    (embedded) for Greek, Cyrillic and other Latin letters. Text Noto Sans
+    does not have either (Chinese, Arabic and so on) is saved as a picture of
+    the text in the field, and the page says which characters. Check boxes
+    and radio buttons keep the form's own look (one is drawn from the field's
+    own settings when the form has none, as with LaTeX hyperref check boxes),
+    and fields sharing a name are all updated. Forms that ask readers to draw
+    their fields (`/NeedAppearances`), and fields with a value but no look or
+    an out-of-date one, get looks for every field. Password fields save a
+    fixed row of asterisks, never the password or its length. On request the
+    form is flattened into the page, each field as one drawing in its own
+    rectangle (hidden fields stay hidden; fields that hold a digital
+    signature stay real signature fields, even invisible ones), and flattened
+    fields leave no old values in the file. Forms that also carry an XFA
     (Adobe LiveCycle) version have it removed on saving, so readers show the
-    values; dynamic XFA-only forms are recognized and explained, since only
-    Adobe software can display them. Saving a PDF that already carries a
-    digital signature invalidates it (you're warned), and Adobe Reader
-    extensions, which any change breaks, are removed with a note. Scripts in
-    the PDF are never run here; the document's own are kept in the saved file,
-    and those of form fields go with the fields when the form is flattened
-    (signed signature fields are kept as they are).
+    values, and the page says so; dynamic XFA-only forms are recognized and
+    explained, since only Adobe software can display them. Saving a PDF that
+    already carries a digital signature invalidates it (the page warns), and
+    Adobe Reader extensions, which any change breaks, are removed with a note.
+    Scripts in the PDF are never run here.
   - *Signatures.* Draw one with a mouse, pen or finger (smoothed, with undo),
-    type your name in a handwriting font from your system, or use an image
-    (a paper-white background can be made transparent). Drag it onto a page,
-    press *Sign here* on a signature field, or use *Add signature* to place it
-    on the page chosen in the toolbar; move it by dragging or with the arrow
-    keys, to another page with <kbd>Page Up</kbd> / <kbd>Page Down</kbd>,
-    resize it from the corners or with <kbd>+</kbd> / <kbd>−</kbd>
-    (proportions kept), and place as many as needed. Form fields under a
-    signature or text are flattened so they can't cover it. The page says plainly
-    that this is a picture of a signature, not a cryptographic digital
-    signature.
-  - *Text*, such as a name or today's date in your locale's format, in any
-    size and color. It's real text (Helvetica) when the standard fonts can
-    show it, and a picture otherwise.
+    type a name in one of three handwriting fonts that come with the page
+    (Dancing Script, Great Vibes, Caveat), or use an image (a paper-white
+    background can be made transparent). Drag it onto a page, press *Sign
+    here* on a signature field, or use *Add signature* to place it on the
+    page chosen in the toolbar. Move it by dragging or with the arrow keys, to
+    another page with <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, resize it
+    from the corners or with <kbd>+</kbd> / <kbd>−</kbd> (proportions kept),
+    and place as many as needed. Form fields under a signature or text are
+    flattened so they can't cover it. The page says plainly that this is a
+    picture of a signature, not a cryptographic digital signature.
+  - *Text*, such as a name or today's date in the browser's format, in any
+    size and color, placed and moved the same way. It's real text: Helvetica,
+    or Noto Sans for other scripts, and a picture when neither has the
+    characters.
   - Zoom in and out or fit pages to the width; on small screens the toolbar
-    stays at the top and pages keep a readable minimum size.
+    keeps a zoom menu and pages keep a readable minimum size.
   - Positions are exact on rotated pages, on pages whose visible area
     (CropBox) doesn't start at the corner and on pages whose drawing
-    instructions leave the graphics state changed. Nothing typed, drawn or uploaded is
-    stored; only the typed-signature style and ink color are remembered, under
-    `quick-tools:pdf:sign`.
+    instructions leave the graphics state changed. Nothing typed, drawn or
+    uploaded is stored; only the typed-signature style and ink color are
+    remembered, under `quick-tools:pdf:sign`.
   - *Limits.* Encrypted PDFs (even ones that open without a password but
     restrict editing) can't be filled in or signed here, because the editing
     library can't save them. The form-field limits listed below apply to
@@ -300,12 +302,15 @@ files in its module worker and draws pages in its renderer worker on an
 OffscreenCanvas. [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib)
 2.11.1 (MIT), a maintained fork of pdf-lib with the same API, builds the new
 files in a worker of its own. pdf.js and the writer load with the first file.
-Fill & sign still uses [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1
-(MIT), the version its code was written for. The license notices of both and
-of the libraries they bundle are in
+Fill & sign's writer runs in a worker of its own too, with
+[@cantoo/fontkit](https://github.com/cantoo-scribe/fontkit) 2.0.12 (MIT) to
+embed Noto Sans. The license notices of both and of the libraries they bundle
+are in
 [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt),
-linked from both pages. The code is in
-[`src/tools/pdf/`](src/tools/pdf/).
+linked from both pages. The fonts of Fill & sign come from npm under the SIL
+Open Font License 1.1, with their notices in
+[`src/tools/pdf/sign/LICENSE-fonts.txt`](src/tools/pdf/sign/LICENSE-fonts.txt).
+The code is in [`src/tools/pdf/`](src/tools/pdf/).
 
 ### Graph Paper ([`graphpaper.html`](https://ghaliomar.com/quick-tools/graphpaper.html))
 
@@ -760,7 +765,8 @@ keeps its own license:
 | [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
 | `assets/pdf*.mjs` and the PDF Toolkit's pdf.js chunks in the build, from npm | pdf.js 6.5.438 ([`pdfjs-dist`](https://github.com/mozilla/pdf.js)), used by the PDF Toolkit | Apache-2.0 | [`src/tools/pdf/LICENSE-pdfjs.txt`](src/tools/pdf/LICENSE-pdfjs.txt) |
 | `assets/writer.worker-*.js` in the build, from npm | [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1, used by the PDF Toolkit, with its copies of @pdf-lib/standard-fonts and UPNG.js, and with [fflate](https://github.com/101arrowz/fflate) 0.8.4, [culori](https://github.com/Evercoder/culori) 4.0.2, [node-html-better-parser](https://github.com/Sharcoux/node-html-parser) 1.5.9, [html-entities](https://github.com/mdevils/html-entities) 2.6.2 and [tslib](https://github.com/microsoft/tslib) 2.9.1 | MIT; tslib 0BSD; the standard font metrics come from Adobe's Core 14 AFM files | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
-| The PDF Toolkit's Fill & sign chunk in the build, from npm | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 with @pdf-lib/standard-fonts 1.0.0, @pdf-lib/upng 1.0.1, [pako](https://github.com/nodeca/pako) 1.0.11 and tslib 1.14.1 | MIT; pako MIT and Zlib; tslib 0BSD; the same Adobe font metrics | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
+| `assets/sign.worker-*.js` in the build, from npm | The same @cantoo/pdf-lib and libraries, with [@cantoo/fontkit](https://github.com/cantoo-scribe/fontkit) 2.0.12, [restructure](https://github.com/foliojs/restructure) 3.0.2, [dfa](https://github.com/foliojs/dfa) 1.2.0, [brotli.js](https://github.com/foliojs/brotli.js) 1.3.3 and [base64-js](https://github.com/beatgammit/base64-js) 1.5.1, used by the PDF Toolkit's Fill & sign | MIT; the Brotli decoder Apache-2.0 | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
+| `assets/NotoSans_400Regular-*.ttf`, `assets/dancing-script-*.woff2`, `assets/great-vibes-*.woff2` and `assets/caveat-*.woff2` in the build, from npm | Noto Sans Regular ([`@expo-google-fonts/noto-sans`](https://github.com/expo/google-fonts) 0.4.2), Dancing Script, Great Vibes and Caveat ([`@fontsource`](https://fontsource.org) 6.0.1), used by the PDF Toolkit's Fill & sign | OFL-1.1 | [`src/tools/pdf/sign/LICENSE-fonts.txt`](src/tools/pdf/sign/LICENSE-fonts.txt) |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/index-*.js` of the Diagram Scratchpad in the build, from npm | [WaveDrom](https://github.com/wavedrom/wavedrom) 3.11.1 with bit-field, logidrom, onml, tspan and json5 | MIT | [`src/tools/diagram/LICENSE-wavedrom.txt`](src/tools/diagram/LICENSE-wavedrom.txt) |
 | `assets/graphviz-worker-*.js` in the build, from npm | [viz.js](https://github.com/mdaines/viz-js) 3.32.0 (`@viz-js/viz`) with Graphviz 16.1.3 and Expat 2.11.0, used by the Diagram Scratchpad | MIT; Graphviz EPL-2.0 | [`src/tools/diagram/LICENSE-graphviz.txt`](src/tools/diagram/LICENSE-graphviz.txt) |

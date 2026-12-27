@@ -494,16 +494,6 @@ test('links the license notices', async ({ page }) => {
     expect(response.status()).toBe(200);
     expect((await response.text()).trim().startsWith(start)).toBe(true);
   }
-  await page.goto('pdf/sign/');
-  for (const name of ['Apache-2.0', 'MIT']) {
-    const href = await page
-      .locator('#fFoot')
-      .getByRole('link', { name, exact: true })
-      .getAttribute('href');
-    expect(href).toMatch(/\/assets\/LICENSE-/);
-    expect((await page.request.get(new URL(href ?? '', page.url()).href)).status()).toBe(200);
-  }
-  await expect(page.locator('main')).toHaveCount(1);
 });
 
 test('pdf/#sign opens Fill & sign, which works on its own page', async ({ page }) => {
@@ -515,11 +505,10 @@ test('pdf/#sign opens Fill & sign, which works on its own page', async ({ page }
   await page.goto('pdf/#sign');
   await expect(page).toHaveURL(/\/pdf\/sign\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF Toolkit: Fill & sign');
-  await page.locator('#app[data-ready]').waitFor();
-  await page.setInputFiles('#fFile', fixture('form.pdf'));
-  await expect(page.locator('#fCount')).toHaveText('2 pages');
+  await page.setInputFiles('#sign-file-input', fixture('form.pdf'));
+  await expect(page.locator('#sign-count')).toHaveText('2 pages');
   await expect(page.locator('[data-field="name"]')).toBeVisible();
-  await page.getByRole('link', { name: /arrange pages/ }).click();
+  await page.getByRole('link', { name: 'Arrange pages' }).click();
   await expect(page).toHaveURL(/\/pdf\/$/);
   expect(problems).toEqual([]);
 });

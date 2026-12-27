@@ -28,12 +28,18 @@
     "fixtures:shared": "npm run build && UPDATE_SHARED_FIXTURES=1 playwright test tests/shared-exports.spec.ts",
     "test:pdf-removal": "npm run build && playwright test tests/pdf-removal/",
     "fixtures:pdf-removal": "node tests/pdf-removal/make-fixtures.ts",
+    "fixtures:pdf-sign": "node tests/pdf-sign/make-fixtures.ts",
     "fixtures:image": "node tests/fixtures/image/make-fixtures.ts",
     "fixtures:query": "node tests/fixtures/query/make-fixtures.ts"
   },
   "dependencies": {
+    "@cantoo/fontkit": "2.0.12",
     "@cantoo/pdf-lib": "2.11.1",
     "@duckdb/duckdb-wasm": "1.32.0",
+    "@expo-google-fonts/noto-sans": "0.4.2",
+    "@fontsource/caveat": "6.0.1",
+    "@fontsource/dancing-script": "6.0.1",
+    "@fontsource/great-vibes": "6.0.1",
     "@jsquash/avif": "2.1.1",
     "@jsquash/jpeg": "1.6.0",
     "@jsquash/oxipng": "2.3.0",

@@ -1,10 +1,19 @@
 import type { ImageOptions } from '../images';
 import { ReloadNeeded } from '../lazy';
+import type { FillRequest, FillResult } from '../sign/types';
 import { WriterStopped } from './errors';
 import type { WriterReply, WriterRequest } from './protocol';
-import type { BuildItem, OpenResult, PageImage, PdfWriter } from './types';
+import type {
+  BuildItem,
+  FormWriter,
+  OpenFormResult,
+  OpenResult,
+  PageImage,
+  PdfWriter,
+} from './types';
 
-// The page's side of the writer: the same interface as LibWriter, carried out in a worker.
+// The page's side of the writer: the same interfaces as LibWriter and FormLibWriter, carried
+// out in a worker.
 
 /** A request without its id. */
 type Body = {
@@ -21,8 +30,9 @@ export interface WriterClient extends PdfWriter {
   failedToStart(): boolean;
 }
 
-export function startWriter(): WriterClient {
-  const worker = new Worker(new URL('./writer.worker.ts', import.meta.url), { type: 'module' });
+export interface FormWriterClient extends WriterClient, FormWriter {}
+
+function connect(worker: Worker): FormWriterClient {
   const pending = new Map<number, Pending>();
   let next = 1;
   let started = false;
@@ -80,5 +90,22 @@ export function startWriter(): WriterClient {
     build(items: readonly BuildItem[], options: ImageOptions) {
       return call<Uint8Array<ArrayBuffer>>({ op: 'build', items, options });
     },
+    openForm(source: number, bytes: Uint8Array) {
+      const copy = bytes.slice();
+      return call<OpenFormResult>({ op: 'openForm', source, bytes: copy }, [copy.buffer]);
+    },
+    fill(source: number, request: FillRequest) {
+      return call<FillResult>({ op: 'fill', source, request });
+    },
   };
+}
+
+/** The writer of Arrange pages. */
+export function startWriter(): WriterClient {
+  return connect(new Worker(new URL('./writer.worker.ts', import.meta.url), { type: 'module' }));
+}
+
+/** The writer of Fill & sign, which also reads and fills forms. */
+export function startFormWriter(): FormWriterClient {
+  return connect(new Worker(new URL('./sign.worker.ts', import.meta.url), { type: 'module' }));
 }
