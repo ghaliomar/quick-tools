@@ -76,7 +76,9 @@ Playwright needs Chromium: `npx playwright install chromium`.
   `dist/`, and `base` is `/quick-tools/`. The config throws if a page exists in
   both `pages/` and `public/`. While `pages/` has no HTML file, a placeholder
   entry satisfies Rolldown and its output is dropped. `/src/` in a page shell
-  is an alias for the repository's `src/`. A small plugin makes the dev and
+  is an alias for the repository's `src/`. `#default-font/` points MathJax's
+  default font at the MathJax TeX font, so the build does not bundle the New
+  Computer Modern font as well. A small plugin makes the dev and
   preview servers serve `folder/index.html` at `folder/` and redirect `folder`
   to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
   Another, used only in the build, renders the index into its shell.
@@ -187,7 +189,8 @@ and is not in the registry.
   and a title that differs from the tool's name. It blocks requests to other
   hosts, so it does not depend on outside services, and fails when a page
   contacts a host missing from its tool's `network`. A separate test opens
-  `latex.html#tex=x` and expects exactly the hosts in LaTeX's `network`.
+  `latex.html#tex=x`, waits for the equation to render and expects no request
+  to another host.
 - `tests/index.spec.ts` checks that the index lists the registry's tools in
   their groups, in the built HTML and with JavaScript off too, that hydration
   keeps the rendered rows and the typed text and the page does not shift

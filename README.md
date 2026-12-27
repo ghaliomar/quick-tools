@@ -17,40 +17,62 @@ unchanged.
 | --- | --- | --- |
 | [PDF Toolkit](https://ghaliomar.com/quick-tools/pdf/) | Merge, split, reorder, fill and sign PDFs. | Works fully offline |
 | [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Turn spreadsheet cells, CSV, Markdown or LaTeX into any of the others. | Works fully offline |
-| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation, see it rendered, save it as SVG or PNG. | Needs internet (renders through CodeCogs) |
+| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation, see it rendered, save it as SVG or PNG. | Works fully offline |
 | [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
 | [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
 
-### LaTeX Scratchpad — [`latex.html`](https://ghaliomar.com/quick-tools/latex.html)
+### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
 
-A scratchpad for checking how an equation looks, or for getting an image of it
-to paste into slides, docs or chat.
+For checking how an equation looks, or for getting an image of it to paste into
+slides, documents or chat.
 
-- **Live preview.** Renders about 0.7 s after you stop typing.
-  <kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> renders immediately; <kbd>Tab</kbd> inserts
-  two spaces.
-- **Options.** Size (`normal` through `\Huge`) and an *inline* toggle
-  (`\inline`, i.e. text-style rather than display-style math).
+- **Live preview.** Renders about 0.7 s after typing stops.
+  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac)
+  renders at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
+  <kbd>Tab</kbd> moves to the next control.
+- **Options.** Size (`normal` through `\Huge`) and an *inline* toggle, which
+  renders in text style instead of display style. Sizes use the LaTeX factors
+  (`\Large` is 1.44 times normal), and so do size commands typed in the
+  equation.
 - **Export.**
   - *Copy LaTeX*: the source.
-  - *Copy image URL*: a CodeCogs SVG link you can embed anywhere that accepts
-    an image URL.
   - *Share link*: a link to this page with the equation in the URL
-    (`latex.html#tex=…`).
-  - *SVG* / *PNG*: downloads; the PNG is 300 dpi.
-- **Remembers your work.** The last equation, size and inline setting are saved
-  in the browser's `localStorage` under `quick-tools:latex`. A `#tex=` share
-  link overrides the saved equation.
-- **Errors.** Render problems reported by the API show under the preview. If the
-  API rate-limits (HTTP 429), the page waits for the `Retry-After` delay and
-  retries on its own.
-- **Dark mode.** Follows the system setting; rendered equations are inverted
-  to stay readable.
+    (`latex.html#tex=…`). Links typed by hand can contain a raw `&`, as in
+    matrices.
+  - *Download SVG* and *Download PNG*: a vector SVG, or a PNG at 300 dpi. Both
+    are black on a transparent background. Normal size is 10 pt text, the
+    LaTeX default, so the default `\Large` comes out at 14.4 pt. An equation
+    with a tag (`\tag` or a numbered environment) is cropped to the equation,
+    a gap and the tag. Tags need display style, so they are an error with
+    *inline* checked.
+- **Saved state.** The last equation, size and inline setting are kept in
+  `localStorage` under `quick-tools:latex`. A `#tex=` link replaces the saved
+  equation.
+- **Errors.** MathJax error messages show under the preview, and the last good
+  render stays on screen, dimmed. Nothing can be downloaded until the error is
+  fixed. Colors must be names, `#hex`, `rgb()` or the color package's models;
+  anything else, such as `\color{url(…)}`, is an error, since the browser
+  could fetch it.
+- **Dark mode.** The preview follows the system setting. Colors set in the
+  equation stay as they are, so `\color{black}` is hard to read on the dark
+  preview. Downloads always use black ink.
 
-Rendering is done by the
-[CodeCogs FxTex API](https://fxeditor.codecogs.com/docs/1-fxtexserver_api.php),
-so the equation text is sent to CodeCogs and the page doesn't work offline.
+Rendering uses [MathJax](https://www.mathjax.org/) 4 with the MathJax TeX font
+and its mhchem extension, all bundled into the page, so nothing is sent to or
+loaded from other sites. MathJax (about 720 KB compressed) loads after the page
+appears. Characters missing from the TeX font, such as accented letters in
+`\text{}` or Chinese and Japanese text, are drawn in the system serif font; in
+an SVG file they depend on the fonts of the computer that opens it.
+
+The TeX packages are base, ams, amscd, bbox, boldsymbol (with `\bm` as another
+name for `\boldsymbol`), braket, cancel, cases, centernot, color, colortbl,
+configmacros, empheq, enclose, extpfeil, fontsizev3, gensymb, mathtools,
+mhchem, newcommand, physics, textcomp, textmacros, unicode, units, upgreek and
+verb. MathJax has no siunitx, xfrac (`\sfrac`), `\intertext`,
+`\shortintertext` or TikZ. The packages that add links, CSS or raw HTML
+(`html`, `texhtml`) or load code at run time (`require`, `autoload`) are left
+out.
 
 ### Table Converter — [`table.html`](https://ghaliomar.com/quick-tools/table.html)
 
@@ -532,5 +554,6 @@ keeps its own license:
 | [`public/diff/jsdiff.js`](public/diff/jsdiff.js) | jsdiff 9.0.0 | BSD-3-Clause | file header |
 | [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
+| `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 
 The tool sections above describe how each one was converted or wrapped.

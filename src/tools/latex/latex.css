@@ -1,0 +1,48 @@
+/* LaTeX Scratchpad. */
+
+/* Scrolls sideways when the equation is wider than the panel. A centered flex
+   item that overflows would be cut off on the left, so the item centers itself
+   with auto margins instead. */
+.latex-output {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow-x: auto;
+  color: var(--fg);
+  font-size: 1.25rem;
+}
+
+.latex-math {
+  flex: none;
+  margin: auto;
+  line-height: 0;
+}
+
+.latex-math:empty {
+  display: none;
+}
+
+.latex-math svg {
+  display: block;
+}
+
+.latex-placeholder {
+  margin: auto;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.latex-stale .latex-math {
+  opacity: 0.45;
+}
+
+.latex-credit {
+  margin-top: 48px;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 600px) {
+  .latex-output {
+    font-size: 1rem;
+  }
+}
