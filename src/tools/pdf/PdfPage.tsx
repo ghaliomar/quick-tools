@@ -45,7 +45,7 @@ import { toSaved, type PdfOptions } from './settings';
 import type { WriterClient } from './writer/client';
 import { WriterStopped } from './writer/errors';
 import type { BuildItem } from './writer/types';
-import { zip } from './zip';
+import { zip } from '../../shared/zip';
 import pdfLibLicense from './LICENSE-pdf-lib.txt?url';
 import pdfjsLicense from './LICENSE-pdfjs.txt?url';
 import './pdf.css';

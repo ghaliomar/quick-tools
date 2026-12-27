@@ -336,6 +336,8 @@ each module. Use these instead of writing new copies.
 - `color.ts`: `validHex`, `normalizeHex` (also reads `#abc` and hex without
   `#`), `hexToRgb`, `luminance` and `contrastRatio` for `#rrggbb` colors.
   `src/ui/` uses these too and does not re-export them.
+- `zip.ts`: `zip` writes a ZIP file with entries stored uncompressed and
+  UTF-8 names, for files that are compressed already (PDFs, images).
 - `export/`: writes a `Drawing` as SVG (`svgMarkup`), PDF (`drawingPdf`, or
   `pdfDocument` for several pages), EPS (`drawingEps`) or PNG (`drawingPng`,
   with `setPngDpi` for the print resolution). `crc32` is here too. The
@@ -468,9 +470,9 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
 
 - `model.ts` (the page list, every change a new list, kept for undo),
   `reorder.ts`, `ranges.ts`, `names.ts` (file names and page labels),
-  `images.ts` (image placement, EXIF orientation), `zip.ts` and `settings.ts`
+  `images.ts` (image placement, EXIF orientation) and `settings.ts`
   (`quick-tools:pdf`, in the legacy page's shape) are plain modules with unit
-  tests.
+  tests. Splits are saved with `src/shared/zip.ts`.
 - `writer/types.ts` is the interface the page writes PDFs through:
   `open`, `close`, `addImage` and `build`. `writer/build.ts` implements it with
   `@cantoo/pdf-lib`; the page runs it in `writer/writer.worker.ts` through
@@ -508,6 +510,41 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
   and page tests wait for it before choosing a file. `sign/legacy/` is not
   linted, formatted or type-checked. Change it only to fix a bug before the
   rewrite.
+
+## Image Toolkit
+
+The page is `pages/image/index.html` with its code in `src/tools/image/`.
+
+- `containers.ts` reads size, orientation, ICC profile, CICP values and
+  metadata from JPEG, PNG, WebP and HEIF (HEIC and AVIF) files without
+  decoding them, including HEIF `Exif` items (through `iloc`), clean aperture,
+  and `irot` and `imir` (mode 0 flips top and bottom, mode 1 left and right).
+  `displayOrientation` is how a file is shown; `orientation` is what is left
+  to apply after decoding (1 for HEIC, which libheif turns itself). HEIC
+  shows its `clap` size (libheif crops), AVIF its `ispe` size (the decoder
+  does not); `pixels`, the larger of the two, is what the size limit and the
+  worker pool count. PNG `iCCP` profiles inflate to at most 4 MB, fed in
+  16 KB slices so a bomb stops after one short step. `icc.ts` parses profiles; `color.ts` converts matrix-and-curve
+  and gray profiles to sRGB (re-encoded files carry no profile). `strip.ts` is
+  "Remove metadata only", `pixels.ts` orientation and cropping, `resize.ts`
+  the output size, `names.ts` file names, `settings.ts` the saved settings
+  (`quick-tools:image`) and `summary.ts` the file list's facts (exifr's lite
+  build). All have unit tests.
+- `worker/process.ts` is what a worker does with one file. `worker/codecs.ts`
+  loads each codec on first use from the jSquash packages' single-thread
+  builds, importing the codec modules and their WASM files (`?url`) directly,
+  so the multi-threaded builds never enter the bundle. libheif's script and
+  WASM file are served unmodified (LGPL-3.0): the worker fetches the script
+  and runs it with `new Function`, since a module worker cannot use
+  `importScripts`. The worker is bundled as one file (Vite's default worker
+  format inlines dynamic imports), so the codecs' JavaScript loads with it and
+  only the WASM files load per codec.
+- `worker/pool.ts` runs at most two workers, an image above 40 million pixels
+  alone, and replaces a worker after a large image or a failed job.
+- Test images are in `tests/fixtures/image/`, written by
+  `npm run fixtures:image` (`make-fixtures.ts`). The HEIC, AVIF and Display P3
+  files come from macOS `sips` and are left as they are elsewhere.
+  `tests/image.spec.ts` is the page test.
 
 ## Graph Paper
 

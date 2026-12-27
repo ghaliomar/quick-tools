@@ -24,7 +24,7 @@ import { defaultName, groupName, outputBase, pageLabel, pageTitle, uniqueName } 
 import { splitGroups } from './ranges';
 import { LibWriter } from './writer/build';
 import type { BuildItem } from './writer/types';
-import { zip } from './zip';
+import { zip } from '../../shared/zip';
 
 /** Width and height of a PNG from its IHDR chunk. */
 function pngSize(bytes: Uint8Array): [number, number] {
