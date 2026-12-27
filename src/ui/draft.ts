@@ -1,3 +1,4 @@
+import type { RefObject } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
@@ -16,45 +17,89 @@ export interface Draft<T> {
   latest: () => T;
   /** Reports a value parsed from the text, unless it equals `latest`. */
   report: (value: T) => void;
+  /**
+   * Makes the next render show the `value` prop, whatever it is. Fields call
+   * this when editing ends (blur or Enter).
+   */
+  settle: () => void;
 }
 
 /**
  * Text of a field whose value is parsed from what is typed, such as a number
- * or a hex color. The text follows the `value` prop during render whenever
- * the prop differs from the last value seen, so outside changes show at once
- * and a parent that adjusts a reported value is followed. Reports that the
- * parent has not rendered yet do not overwrite what is being typed.
+ * or a hex color.
+ *
+ * A new `value` prop replaces the text during render, so changes from outside
+ * show at once. The exception is a parent that adjusts a value the field has
+ * just reported (for example by rounding it) while `element` has focus: the
+ * typed text stays until `settle` is called, so typing is not overwritten.
  */
 export function useDraft<T>(
   value: T,
   format: (value: T) => string,
   onChange: (value: T) => void,
+  element: RefObject<TextElement | null>,
 ): Draft<T> {
-  const latest = useRef(value);
-  const text = useRef<string | null>(null);
+  const state = useRef<{
+    text: string;
+    /** Last value reported or received. */
+    latest: T;
+    /** Last `value` prop seen during render. */
+    prop: T;
+    /** A report is waiting for the parent's next render. */
+    awaiting: boolean;
+    /** The next render shows the prop. */
+    settling: boolean;
+  } | null>(null);
   const [, rerender] = useState(0);
 
-  if (text.current === null) {
-    text.current = format(value);
-  } else if (!Object.is(value, latest.current)) {
+  if (state.current === null) {
+    state.current = {
+      text: format(value),
+      latest: value,
+      prop: value,
+      awaiting: false,
+      settling: false,
+    };
+  }
+  const s = state.current;
+  const focused = () => {
+    const el = element.current;
+    return el !== null && el.ownerDocument.activeElement === el;
+  };
+
+  if (s.settling) {
+    s.settling = false;
+    s.awaiting = false;
+    s.prop = value;
+    s.latest = value;
+    s.text = format(value);
+  } else if (!Object.is(value, s.prop)) {
     // Adjusting state from props during render avoids showing a stale value for a frame.
-    latest.current = value;
-    text.current = format(value);
+    const answer = s.awaiting && focused();
+    s.prop = value;
+    s.latest = value;
+    s.awaiting = false;
+    if (!answer) s.text = format(value);
   }
 
   return {
-    text: text.current,
-    setText: (next, element) => {
-      text.current = next;
-      if (element && element.value !== next) element.value = next;
+    text: s.text,
+    setText: (next, el) => {
+      s.text = next;
+      if (el && el.value !== next) el.value = next;
       rerender((count) => count + 1);
     },
-    current: () => text.current ?? '',
-    latest: () => latest.current,
+    current: () => s.text,
+    latest: () => s.latest,
     report: (next) => {
-      if (Object.is(next, latest.current)) return;
-      latest.current = next;
+      if (Object.is(next, s.latest)) return;
+      s.latest = next;
+      s.awaiting = true;
       onChange(next);
+    },
+    settle: () => {
+      s.settling = true;
+      rerender((count) => count + 1);
     },
   };
 }

@@ -1,5 +1,5 @@
 import type { TargetedKeyboardEvent } from 'preact';
-import { useId } from 'preact/hooks';
+import { useId, useRef } from 'preact/hooks';
 import { useDraft } from './draft';
 import { controlAria, FieldFrame, type BaseFieldProps } from './fields';
 import { fitNumber, readNumber, type NumberLimits } from './values';
@@ -41,22 +41,19 @@ export function NumberField(props: NumberFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const limits = { min, max, step };
-  const draft = useDraft<number | null>(props.value, format, onChange);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const draft = useDraft<number | null>(props.value, format, onChange, inputRef);
 
+  // Ends editing: reports what is typed, fitted to the limits, and then shows
+  // the value the parent keeps.
   const commit = (input: HTMLInputElement) => {
     if (input.value.trim() === '' && nullable) {
-      draft.setText('', input);
       draft.report(null);
-      return;
+    } else {
+      const typed = readNumber(input.value, step);
+      if (typed !== null) draft.report(fitNumber(typed, limits));
     }
-    const typed = readNumber(input.value, step);
-    if (typed === null) {
-      draft.setText(format(draft.latest()), input);
-      return;
-    }
-    const fitted = fitNumber(typed, limits);
-    draft.setText(String(fitted), input);
-    draft.report(fitted);
+    draft.settle();
   };
 
   const moveTo = (input: HTMLInputElement, next: number) => {
@@ -67,9 +64,11 @@ export function NumberField(props: NumberFieldProps) {
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     // Read the text as last set, since several keys can arrive before a render.
-    const current = readNumber(draft.current(), step) ?? draft.latest() ?? min ?? 0;
+    const current = readNumber(draft.current(), step) ?? draft.latest();
     const size = step ?? 1;
-    const stepBy = (count: number) => moveTo(input, fitNumber(current + count * size, limits));
+    // From an empty field, the first step goes to `min` (or 0).
+    const stepBy = (count: number) =>
+      moveTo(input, fitNumber(current === null ? (min ?? 0) : current + count * size, limits));
     switch (event.key) {
       case 'Enter':
         commit(input);
@@ -107,6 +106,7 @@ export function NumberField(props: NumberFieldProps) {
   const input = (
     <input
       {...controlAria(inputId, hint, error)}
+      ref={inputRef}
       id={inputId}
       name={name}
       class="ui-input"

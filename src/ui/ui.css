@@ -336,7 +336,7 @@ hr {
   cursor: pointer;
 }
 
-.ui-check input[aria-invalid='true'] {
+.ui-check input[aria-invalid='true']:not(:focus-visible) {
   outline: 1px solid var(--danger);
   outline-offset: 1px;
 }
@@ -420,20 +420,31 @@ hr {
 /* Tab row */
 
 .ui-tabs {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
   /* Tabs have 6px of padding for the focus ring; this keeps their text aligned with the column. */
   margin: 0 -6px;
-  border-bottom: 1px solid var(--rule);
+}
+
+/* The row's hairline, inset by the same 6px so it ends at the column edges. */
+.ui-tabs::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 1px;
+  background: var(--rule);
 }
 
 .ui-tab {
+  position: relative;
+  z-index: 1;
   min-height: var(--control-height);
   padding: 0 6px;
-  margin-bottom: -1px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
   color: var(--muted);
   font: inherit;
@@ -447,8 +458,18 @@ hr {
 }
 
 .ui-tab[aria-selected='true'] {
-  border-bottom-color: var(--accent);
   color: var(--fg);
+}
+
+/* The selected tab's underline spans its text, not its padding. */
+.ui-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
 }
 
 .ui-tab:focus-visible {
@@ -543,6 +564,14 @@ hr {
 @media (prefers-reduced-motion: no-preference) {
   .ui-toast {
     animation: ui-toast-in 150ms ease-out;
+  }
+}
+
+/* On narrow screens the toast sits at the top, away from the controls that show it. */
+@media (max-width: 639px) {
+  .ui-toast-region {
+    top: 16px;
+    bottom: auto;
   }
 }
 

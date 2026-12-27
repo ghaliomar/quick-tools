@@ -124,15 +124,49 @@ describe('NumberField', () => {
     expect(field().value).toBe('10');
   });
 
-  it('follows a parent that adjusts the reported value', () => {
+  it('keeps typed text while focused when the parent adjusts the value, then shows it on blur', () => {
     const onChange = vi.fn();
-    render(<Counter onChange={onChange} transform={(v) => v - (v % 2)} />);
-    fireEvent.input(field(), { target: { value: '43' } });
-    expect(onChange).toHaveBeenLastCalledWith(43);
-    expect(field().value).toBe('42');
+    render(<Counter onChange={onChange} transform={(v) => v - (v % 8)} />);
+    field().focus();
+    fireEvent.input(field(), { target: { value: '10' } });
+    fireEvent.input(field(), { target: { value: '100' } });
+    expect(onChange).toHaveBeenLastCalledWith(100);
+    expect(field().value).toBe('100');
+    expect(field().getAttribute('aria-valuenow')).toBe('96');
+    fireEvent.blur(field());
+    expect(field().value).toBe('96');
+  });
+
+  it('shows the adjusted value on Enter', () => {
+    render(<Counter transform={(v) => v - (v % 8)} />);
+    field().focus();
+    fireEvent.input(field(), { target: { value: '100' } });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(field().value).toBe('96');
+  });
+
+  it('keeps stepping when the parent rounds each step', () => {
+    const onChange = vi.fn();
+    render(<Counter onChange={onChange} start={42} transform={(v) => v - (v % 2)} />);
+    field().focus();
     fireEvent.keyDown(field(), { key: 'ArrowUp' });
-    expect(onChange).toHaveBeenLastCalledWith(43);
+    fireEvent.keyDown(field(), { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(44);
+    expect(field().value).toBe('44');
+  });
+
+  it('follows an adjusted value at once when the field is not focused', () => {
+    render(<Counter transform={(v) => v - (v % 2)} />);
+    fireEvent.input(field(), { target: { value: '43' } });
     expect(field().value).toBe('42');
+  });
+
+  it('applies a change from outside while focused', () => {
+    render(<Counter />);
+    field().focus();
+    fireEvent.input(field(), { target: { value: '55' } });
+    fireEvent.click(screen.getByText('Reset'));
+    expect(field().value).toBe('10');
   });
 });
 
@@ -169,10 +203,13 @@ describe('NumberField with nullable', () => {
     expect(input.value).toBe('');
   });
 
-  it('steps up from min when empty', () => {
+  it('goes to min on the first step from empty', () => {
     const onChange = vi.fn();
     render(<Margin onChange={onChange} />);
-    fireEvent.keyDown(screen.getByLabelText('Margin'), { key: 'ArrowUp' });
+    const input = screen.getByLabelText<HTMLInputElement>('Margin');
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(0);
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith(1);
   });
 });

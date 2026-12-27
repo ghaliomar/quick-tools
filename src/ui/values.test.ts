@@ -15,6 +15,13 @@ describe('parseNumber', () => {
     expect(parseNumber('0,25', { step: 0.05 })).toBe(0.25);
   });
 
+  it('rejects a comma before exactly three digits, whatever the step', () => {
+    expect(parseNumber('1,000')).toBeNull();
+    expect(parseNumber('1,000', { step: 0.001 })).toBeNull();
+    expect(parseNumber('2,5')).toBe(2.5);
+    expect(parseNumber('0,1234')).toBe(0.1234);
+  });
+
   it('rejects a comma when the step is 1 or more, since it may separate thousands', () => {
     expect(parseNumber('1,024', { min: 64, step: 1 })).toBeNull();
     expect(parseNumber('1,5', { step: 1 })).toBeNull();

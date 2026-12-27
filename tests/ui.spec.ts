@@ -94,6 +94,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('invalid controls show the accent focus ring', async ({ page }) => {
+      await openDemo(page);
+      // A key press first, so programmatic focus counts as keyboard focus.
+      await page.keyboard.press('Tab');
+      for (const control of [
+        page.getByRole('textbox', { name: 'With error' }),
+        page.getByRole('checkbox', { name: 'With error' }),
+      ]) {
+        await expect(control).toHaveAttribute('aria-invalid', 'true');
+        await control.focus();
+        const outline = await control.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor}`;
+        });
+        expect(outline).toBe(`2px solid ${rgb(colorTokens.accent[colorScheme])}`);
+      }
+    });
+
     test('form controls have a 3:1 border', async ({ page }) => {
       await openDemo(page);
       const borders = await page
@@ -175,6 +193,8 @@ test('long toast messages wrap inside a narrow window', async ({ page }) => {
   expect(box?.x).toBeGreaterThanOrEqual(0);
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
   expect(box?.height).toBeGreaterThan(40);
+  // Narrow screens show the toast at the top.
+  expect(box?.y).toBeLessThan(100);
 });
 
 test('file drop lists accepted and rejected files', async ({ page }) => {

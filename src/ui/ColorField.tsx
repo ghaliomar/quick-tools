@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useId } from 'preact/hooks';
+import { useId, useRef } from 'preact/hooks';
 import { useDraft } from './draft';
 import { controlAria, FieldFrame, type BaseFieldProps } from './fields';
 import { normalizeHex } from '../shared/color';
@@ -23,7 +23,8 @@ export function ColorField(props: ColorFieldProps) {
   const { label, hint, error, id, value, onChange, disabled, name } = props;
   const autoId = useId();
   const inputId = id ?? autoId;
-  const draft = useDraft(value, same, onChange);
+  const textRef = useRef<HTMLInputElement>(null);
+  const draft = useDraft(value, same, onChange, textRef);
   const swatchLabel =
     props.swatchLabel ?? (typeof label === 'string' ? `${label}, color picker` : '');
 
@@ -44,6 +45,7 @@ export function ColorField(props: ColorFieldProps) {
         />
         <input
           {...controlAria(inputId, hint, error)}
+          ref={textRef}
           id={inputId}
           class="ui-input"
           type="text"
@@ -59,7 +61,7 @@ export function ColorField(props: ColorFieldProps) {
             const next = normalizeHex(text);
             if (next !== null) draft.report(next);
           }}
-          onBlur={(event) => draft.setText(draft.latest(), event.currentTarget)}
+          onBlur={() => draft.settle()}
         />
       </span>
     </FieldFrame>
