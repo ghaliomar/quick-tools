@@ -180,6 +180,15 @@ test('an empty error line takes no space', async ({ page }) => {
   expect(gap).toBeLessThan(0.5);
 });
 
+test('mono fields use the mono font', async ({ page }) => {
+  await openDemo(page);
+  const fonts = await page.getByLabel('Monospace').evaluate((input) => ({
+    field: getComputedStyle(input).fontFamily,
+    mono: getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim(),
+  }));
+  expect(fonts.field).toBe(fonts.mono);
+});
+
 test('number field keeps every step when keys arrive faster than renders', async ({ page }) => {
   await openDemo(page);
   const size = page.getByLabel('Size');

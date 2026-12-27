@@ -36,12 +36,6 @@
   opacity: 0.45;
 }
 
-/* .ui-textarea sets `font: inherit` after .ui-mono in ui.css, which undoes
-   the mono font. Until that is fixed there, the LaTeX box sets it here. */
-textarea.ui-mono {
-  font-family: var(--font-mono);
-}
-
 .latex-credit {
   margin-top: 48px;
   font-size: 0.875rem;

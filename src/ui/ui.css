@@ -79,7 +79,11 @@ hr {
   border: 0;
 }
 
-.ui-mono {
+/* The field selectors outrank `font: inherit` on .ui-input and .ui-textarea,
+   which come later in this file. */
+.ui-mono,
+.ui-input.ui-mono,
+.ui-textarea.ui-mono {
   font-family: var(--font-mono);
 }
 
