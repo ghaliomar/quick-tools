@@ -137,8 +137,9 @@ and is not in the registry.
 ## Tests
 
 - Unit tests are `src/**/*.test.ts(x)`, run by Vitest from the repository
-  root. Tests that need a DOM start with `// @vitest-environment happy-dom`
-  and use `@testing-library/preact`.
+  root. They run in Node; a test that needs a DOM starts with
+  `// @vitest-environment happy-dom`, and component tests use
+  `@testing-library/preact`.
 - Page tests are `tests/*.spec.ts`, run by Playwright in Chromium against
   `dist/` served by `vite preview`. Build first; `npm run test:e2e` does.
 - Playwright serves `dist/` on port 4173, or on the port in
@@ -159,6 +160,49 @@ and is not in the registry.
   registry through Vite's `runnerImport`.
 - CI runs `npm run lint`, `npm run build`, `npm run test:unit` and
   `npx playwright test`, in that order.
+
+## Shared helpers
+
+Code that more than one tool needs lives in `src/shared/`, with tests next to
+each module. Use these instead of writing new copies.
+
+- `storage.ts`: saved state in `localStorage` under `storageKey(tool)`
+  (`quick-tools:<tool>`, or `quick-tools:<tool>:<part>`). `loadState` takes a
+  fallback and a parser that checks the stored value. `saveState`, `saveText`
+  and `removeState` return false when storage is blocked or full, and
+  `saveFirstFitting` saves the first of several smaller versions that fits.
+  With `removeOnFailure`, `saveText` removes the key when the text does not
+  fit, which the Barcode label list needs.
+- `hash.ts`: share state in the URL hash (`#key=value&...`). `writeHash`
+  replaces the current history entry unless `push` is set. The QR Code and
+  LaTeX ports must pass `{ rest: 'text' }` and `{ rest: 'tex' }` to `readHash`
+  and the other hash functions. The old pages read everything after `#text=`
+  or `#tex=` as the value, `&` included, and links typed by hand depend on
+  that.
+- `download.ts`: `downloadBlob`, `downloadBytes`, `downloadText` and
+  `downloadUrl` save a file through a temporary link.
+- `clipboard.ts`: `copyText`, with a fallback for older browsers, and
+  `copyPng`. Both report whether the copy worked; the page shows any message.
+- `files.ts`: `readBytes`, `readText` and `decodeText` (UTF-8, or UTF-16 with
+  a byte order mark), and type checks such as `looksLikePdf`, `isPng`,
+  `isJpeg`, `isPdfFile` and `isHeicFile`.
+- `color.ts`: `validHex`, `normalizeHex` (also reads `#abc` and hex without
+  `#`), `hexToRgb`, `luminance` and `contrastRatio` for `#rrggbb` colors.
+  `src/ui/` uses these too and does not re-export them.
+- `export/`: writes a `Drawing` (filled rectangles and text in drawing units)
+  as SVG (`svgMarkup`), PDF (`drawingPdf`, or `pdfDocument` for several
+  pages), EPS (`drawingEps`) or PNG (`drawingPng`, with `setPngDpi` for the
+  print resolution). `crc32` is here too. The options that reproduce the QR
+  Code and Barcode pages' files are in `tests/shared-exports.spec.ts`.
+
+Nothing in `src/shared/` shows UI. Messages such as toasts belong to the UI
+components in `src/ui/`.
+
+`tests/shared-exports.spec.ts` checks the exporters against the legacy QR Code
+and Barcode pages. `npm run fixtures:shared` saves those pages' files to
+`tests/fixtures/shared/exports.json`, merging by case name, and writes nothing
+when a test fails. The unit tests compare against that file once the pages are
+ported.
 
 ## Dependencies
 

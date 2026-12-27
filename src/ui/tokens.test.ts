@@ -1,15 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {
-  colorTokens,
-  contrastRatio,
-  controlPairs,
-  fontTokens,
-  luminance,
-  textPairs,
-  type ColorToken,
-} from './tokens';
+import { contrastRatio, validHex } from '../shared/color';
+import { colorTokens, controlPairs, fontTokens, textPairs, type ColorToken } from './tokens';
 
 /** Custom properties declared in a block of CSS, as name to value. */
 function declarations(block: string): Map<string, string> {
@@ -45,15 +38,12 @@ describe('tokens.css', () => {
 });
 
 describe('contrast', () => {
-  it('matches known WCAG values', () => {
-    expect(luminance('#ffffff')).toBeCloseTo(1);
-    expect(luminance('#000000')).toBe(0);
-    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21);
-    expect(contrastRatio('#777777', '#ffffff')).toBeCloseTo(4.48, 2);
-  });
-
-  it('rejects colors that are not #rrggbb', () => {
-    expect(() => luminance('#fff')).toThrow();
+  it('has only valid #rrggbb colors', () => {
+    // The shared contrastRatio reads an invalid color as black instead of throwing.
+    for (const token of tokens) {
+      expect(validHex(colorTokens[token].light), token).not.toBeNull();
+      expect(validHex(colorTokens[token].dark), token).not.toBeNull();
+    }
   });
 
   describe.each(['light', 'dark'] as const)('%s', (scheme) => {

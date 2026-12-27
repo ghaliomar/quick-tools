@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decimalPlaces, fitNumber, normalizeHex, parseNumber } from './values';
+import { decimalPlaces, fitNumber, parseNumber } from './values';
 
 describe('parseNumber', () => {
   it('reads integers, decimals and exponents', () => {
@@ -66,20 +66,5 @@ describe('decimalPlaces', () => {
     expect(decimalPlaces(1e-7)).toBe(7);
     expect(decimalPlaces(1.5e-7)).toBe(8);
     expect(decimalPlaces(1e21)).toBe(0);
-  });
-});
-
-describe('normalizeHex', () => {
-  it('reads six and three digit colors with or without #', () => {
-    expect(normalizeHex('#0A7655')).toBe('#0a7655');
-    expect(normalizeHex('0a7655')).toBe('#0a7655');
-    expect(normalizeHex('#abc')).toBe('#aabbcc');
-    expect(normalizeHex(' FFF ')).toBe('#ffffff');
-  });
-
-  it('returns null for anything else', () => {
-    for (const text of ['', '#', '#12', '#1234', '#12345', '#1234567', 'red', '#ggg']) {
-      expect(normalizeHex(text), text).toBeNull();
-    }
   });
 });

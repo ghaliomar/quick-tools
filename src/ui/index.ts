@@ -28,17 +28,9 @@ export { PreviewPanel, type PreviewPanelProps } from './PreviewPanel';
 export { TabPanel, TabRow, tabId, type Tab, type TabPanelProps, type TabRowProps } from './TabRow';
 export { Toast, useToast, type ToastProps, type ToastState } from './Toast';
 export { matchesAccept, splitByAccept } from './accept';
-export {
-  decimalPlaces,
-  fitNumber,
-  normalizeHex,
-  parseNumber,
-  readNumber,
-  type NumberLimits,
-} from './values';
+export { decimalPlaces, fitNumber, parseNumber, readNumber, type NumberLimits } from './values';
 export {
   colorTokens,
-  contrastRatio,
   controlPairs,
   cssVar,
   fontTokens,

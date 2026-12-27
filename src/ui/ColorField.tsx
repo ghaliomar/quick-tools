@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useId } from 'preact/hooks';
 import { useDraft } from './draft';
 import { controlAria, FieldFrame, type BaseFieldProps } from './fields';
-import { normalizeHex } from './values';
+import { normalizeHex } from '../shared/color';
 
 interface ColorFieldBase extends Omit<BaseFieldProps, 'label'> {
   /** Lowercase `#rrggbb`. */
