@@ -315,8 +315,8 @@ page left the fields it did not change as they were; `goldenOverrides` in
 field values.
 
 Some recorded text belongs to the old interface (info lines, notes, messages,
-file names) and will change. Each tool module has a helper that picks what a
-port must reproduce:
+file names) and does not have to match. Each tool module has a helper that
+picks what a tool must still reproduce:
 
 - `qrFacts`: the payload, and for each level the version, the level used and
   the matrix.
@@ -332,14 +332,14 @@ port must reproduce:
   button shows a look other than its `/Off` one). Flattened check boxes and
   radio buttons also need `describePdf` of the fixture that was opened, and
   are found by their box: flattened boxes are compared exactly and matched to
-  the opened PDF's widgets within 0.01. A port must therefore flatten each
-  field into a Form XObject whose `/BBox` maps onto the widget's `/Rect`, as
-  pdf-lib does. A field drawn straight into the page content leaves no `forms`
+  the opened PDF's widgets within 0.01. The PDF writer must therefore
+  flatten each field into a Form XObject whose `/BBox` maps onto the widget's
+  `/Rect`, as pdf-lib does. A field drawn straight into the page content leaves no `forms`
   entry and fails. A flattened box is `marked: true` when it draws one of the
   opened widget's non-Off looks or a new look with text (a check mark from a
   font), `false` when it draws the widget's `/Off` look, and `'unknown'` when
   it draws a new look without text, which could be an empty box or a check
-  mark made of paths. A port that flattens with new path drawings must check
+  mark made of paths. A writer that flattens with new path drawings must check
   those boxes another way: reuse the opened PDF's looks, or render the page.
   The records already hold `'unknown'` for the new `/Off` looks that the
   legacy page's `markAppearance` draws.
@@ -352,7 +352,8 @@ unit tests, so Node APIs are available there.
 
 After a merge, the legacy PDF page keeps form widgets on the pages but drops
 the AcroForm (pdf-lib `copyPages` does not copy it), so `pdf/merge-form.json`
-records fields that can no longer be filled. Ports need not reproduce this.
+records fields that can no longer be filled. The PDF Toolkit does not
+reproduce this, and its tests do not expect it.
 
 Prettier skips the folders of recorded files, and
 `tests/golden/.gitattributes` keeps their line endings as they are.
@@ -371,10 +372,9 @@ each module. Use these instead of writing new copies.
   fit, which the Barcode label list needs.
 - `hash.ts`: share state in the URL hash (`#key=value&...`). `writeHash`
   replaces the current history entry unless `push` is set. The QR Code and
-  LaTeX ports must pass `{ rest: 'text' }` and `{ rest: 'tex' }` to `readHash`
-  and the other hash functions. The old pages read everything after `#text=`
-  or `#tex=` as the value, `&` included, and links typed by hand depend on
-  that.
+  LaTeX pages pass `{ rest: 'text' }` and `{ rest: 'tex' }` to the hash
+  functions, so everything after `#text=` or `#tex=` is the value, `&`
+  included, as links typed by hand for the old pages expect.
 - `download.ts`: `downloadBlob`, `downloadBytes`, `downloadText` and
   `downloadUrl` save a file through a temporary link.
 - `clipboard.ts`: `copyText`, with a fallback for older browsers, and
@@ -477,11 +477,17 @@ Chromium.
   `.claude/`.
 - A dependency update also updates the versions named in the README (the
   tool sections and the license table) and in the tool's `LICENSE-*.txt`
-  files. `src/versions.test.ts` compares the README's `name 1.2.3` claims and
-  the LICENSE lines that start with a package name and a version with
-  `package-lock.json`. A new name in the README needs an entry in its
-  `readmeNames` (npm name) or `notOnNpm` list. Versions inside LICENSE text
-  that do not start a line are not checked.
+  files. `src/versions.test.ts` finds every `name 1.2.3` claim in both (the
+  name is a link text, inline code or a word, the version may have a `v`)
+  and compares it with the top-level copy in `package-lock.json`
+  (`node_modules/<name>`). `packageNames` maps names that differ from the
+  package (`pdf.js`, `libheif` for `libheif-js`), and `fileNames` points a
+  claim in one file at a nested copy (`pako` in `LICENSE-jspdf.txt`). A
+  `@fontsource` claim covers each `@fontsource` package whose font is named
+  before it on the line, and the QR Code generator is checked against its
+  vendored file. In the README every name must be known: a new one needs an
+  entry in `packageNames` or `notOnNpm`. In a LICENSE file, names that are
+  not packages (Graphviz, libpng) are left alone.
 - `.github/dependabot.yml` asks Dependabot for npm and GitHub Actions updates
   every Tuesday at 10:17 Pacific time. npm minor and patch updates come as one
   pull request; each major update comes on its own. The workflow names

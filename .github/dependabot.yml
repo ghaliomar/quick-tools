@@ -67,8 +67,9 @@ updates:
       timezone: America/Los_Angeles
     # The workflow names actions by major tag (actions/checkout@v7), so the
     # updates are major versions, one pull request per action, except the two
-    # Pages actions, which are released together. They run only on main, so a
-    # pull request cannot test them (see CLAUDE.md).
+    # Pages actions, which are separate repositories but often need to change
+    # together. They run only on main, so a pull request cannot test them (see
+    # CLAUDE.md).
     groups:
       pages:
         patterns:

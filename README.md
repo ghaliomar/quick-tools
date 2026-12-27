@@ -619,7 +619,7 @@ Makes QR codes in the browser. Code in [`src/tools/qr/`](src/tools/qr/).
   have no link, so passwords and contact details stay out of browser history.
 
 Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library)
-(MIT), version 1.8.0. The author publishes no npm package for it, so the
+1.8.0 (MIT). The author publishes no npm package for it, so the
 upstream `qrcodegen.ts` is kept in
 [`src/vendor/qrcodegen/`](src/vendor/qrcodegen/). The comment at the top of the
 file lists the three small changes. To update it, copy the new upstream file
