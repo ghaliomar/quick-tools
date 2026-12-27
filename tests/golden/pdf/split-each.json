@@ -11,14 +11,13 @@
     {
       "name": "combined-p1.pdf",
       "pdf": {
-        "producer": "quick-tools PDF Toolkit (pdf-lib)",
         "pageCount": 1,
         "pages": [
           {
             "text": ["A1"],
             "mediaBox": [0, 0, 595.28, 841.89],
             "rotation": 0,
-            "images": 0,
+            "images": [],
             "annotations": 0
           }
         ],
@@ -29,14 +28,13 @@
     {
       "name": "combined-p2.pdf",
       "pdf": {
-        "producer": "quick-tools PDF Toolkit (pdf-lib)",
         "pageCount": 1,
         "pages": [
           {
             "text": ["A2"],
             "mediaBox": [0, 0, 792, 612],
             "rotation": 0,
-            "images": 0,
+            "images": [],
             "annotations": 0
           }
         ],
@@ -47,14 +45,13 @@
     {
       "name": "combined-p3.pdf",
       "pdf": {
-        "producer": "quick-tools PDF Toolkit (pdf-lib)",
         "pageCount": 1,
         "pages": [
           {
             "text": ["A3"],
             "mediaBox": [0, 0, 595.28, 841.89],
             "rotation": 90,
-            "images": 0,
+            "images": [],
             "annotations": 0
           }
         ],
@@ -65,14 +62,13 @@
     {
       "name": "combined-p4.pdf",
       "pdf": {
-        "producer": "quick-tools PDF Toolkit (pdf-lib)",
         "pageCount": 1,
         "pages": [
           {
             "text": ["B1"],
             "mediaBox": [0, 0, 400, 300],
             "rotation": 0,
-            "images": 0,
+            "images": [],
             "annotations": 0
           }
         ],
@@ -83,14 +79,13 @@
     {
       "name": "combined-p5.pdf",
       "pdf": {
-        "producer": "quick-tools PDF Toolkit (pdf-lib)",
         "pageCount": 1,
         "pages": [
           {
             "text": ["B2"],
             "mediaBox": [0, 0, 300, 400],
             "rotation": 180,
-            "images": 0,
+            "images": [],
             "annotations": 0
           }
         ],

@@ -8,46 +8,24 @@
   "note": "",
   "patch": "config.patch",
   "sideBySide": [
+    { "kind": "eq", "a": { "line": 1, "text": "[main]" }, "b": { "line": 1, "text": "[main]" } },
     {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "[main]" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "[main]" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "txt del", "pieces": [["key=", false], ["1", true]] },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "pieces": [["key=", false], ["2", true]] }
-      ]
+      "kind": "chg",
+      "a": { "line": 2, "text": "key=1", "pieces": [["key=", false], ["1", true]] },
+      "b": { "line": 2, "text": "key=2", "pieces": [["key=", false], ["2", true]] },
+      "change": 0
     }
   ],
   "unified": [
+    { "kind": "eq", "a": 1, "b": 1, "text": "[main]" },
     {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "[main]" }
-      ]
+      "kind": "del",
+      "a": 2,
+      "b": null,
+      "text": "key=1",
+      "pieces": [["key=", false], ["1", true]],
+      "change": 0
     },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "pieces": [["key=", false], ["1", true]] }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "pieces": [["key=", false], ["2", true]] }
-      ]
-    }
+    { "kind": "add", "a": null, "b": 2, "text": "key=2", "pieces": [["key=", false], ["2", true]] }
   ]
 }

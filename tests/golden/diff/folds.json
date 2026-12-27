@@ -12,254 +12,76 @@
   "note": "",
   "patch": "changes.patch",
   "sideBySide": [
+    { "kind": "eq", "a": { "line": 1, "text": "line 1" }, "b": { "line": 1, "text": "line 1" } },
+    { "kind": "eq", "a": { "line": 2, "text": "line 2" }, "b": { "line": 2, "text": "line 2" } },
+    { "kind": "eq", "a": { "line": 3, "text": "line 3" }, "b": { "line": 3, "text": "line 3" } },
+    { "kind": "eq", "a": { "line": 4, "text": "line 4" }, "b": { "line": 4, "text": "line 4" } },
     {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "line 1" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "line 1" }
-      ]
+      "kind": "chg",
+      "a": { "line": 5, "text": "line 5", "pieces": [["line ", false], ["5", true]] },
+      "b": { "line": 5, "text": "line five", "pieces": [["line ", false], ["five", true]] },
+      "change": 0
     },
+    { "kind": "eq", "a": { "line": 6, "text": "line 6" }, "b": { "line": 6, "text": "line 6" } },
+    { "kind": "eq", "a": { "line": 7, "text": "line 7" }, "b": { "line": 7, "text": "line 7" } },
+    { "kind": "eq", "a": { "line": 8, "text": "line 8" }, "b": { "line": 8, "text": "line 8" } },
+    { "kind": "fold", "hidden": 23 },
+    { "kind": "eq", "a": { "line": 32, "text": "line 32" }, "b": { "line": 32, "text": "line 32" } },
+    { "kind": "eq", "a": { "line": 33, "text": "line 33" }, "b": { "line": 33, "text": "line 33" } },
+    { "kind": "eq", "a": { "line": 34, "text": "line 34" }, "b": { "line": 34, "text": "line 34" } },
     {
-      "cells": [
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "line 2" },
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "line 2" }
-      ]
+      "kind": "chg",
+      "a": { "line": 35, "text": "line 35" },
+      "b": {
+        "line": 35,
+        "text": "line 35 changed",
+        "pieces": [["line 35", false], [" changed", true]]
+      },
+      "change": 1
     },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "line 3" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "line 3" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "4" },
-        { "cls": "txt", "text": "line 4" },
-        { "cls": "num", "text": "4" },
-        { "cls": "txt", "text": "line 4" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "5" },
-        { "cls": "txt del", "pieces": [["line ", false], ["5", true]] },
-        { "cls": "num add", "text": "5" },
-        { "cls": "txt add", "pieces": [["line ", false], ["five", true]] }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "6" },
-        { "cls": "txt", "text": "line 6" },
-        { "cls": "num", "text": "6" },
-        { "cls": "txt", "text": "line 6" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "7" },
-        { "cls": "txt", "text": "line 7" },
-        { "cls": "num", "text": "7" },
-        { "cls": "txt", "text": "line 7" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "8" },
-        { "cls": "txt", "text": "line 8" },
-        { "cls": "num", "text": "8" },
-        { "cls": "txt", "text": "line 8" }
-      ]
-    },
-    { "fold": "⋯ Show 23 unchanged lines" },
-    {
-      "cells": [
-        { "cls": "num", "text": "32" },
-        { "cls": "txt", "text": "line 32" },
-        { "cls": "num", "text": "32" },
-        { "cls": "txt", "text": "line 32" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "33" },
-        { "cls": "txt", "text": "line 33" },
-        { "cls": "num", "text": "33" },
-        { "cls": "txt", "text": "line 33" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "34" },
-        { "cls": "txt", "text": "line 34" },
-        { "cls": "num", "text": "34" },
-        { "cls": "txt", "text": "line 34" }
-      ]
-    },
-    {
-      "change": 1,
-      "cells": [
-        { "cls": "num del", "text": "35" },
-        { "cls": "txt del", "text": "line 35" },
-        { "cls": "num add", "text": "35" },
-        { "cls": "txt add", "pieces": [["line 35", false], [" changed", true]] }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "36" },
-        { "cls": "txt", "text": "line 36" },
-        { "cls": "num", "text": "36" },
-        { "cls": "txt", "text": "line 36" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "37" },
-        { "cls": "txt", "text": "line 37" },
-        { "cls": "num", "text": "37" },
-        { "cls": "txt", "text": "line 37" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "38" },
-        { "cls": "txt", "text": "line 38" },
-        { "cls": "num", "text": "38" },
-        { "cls": "txt", "text": "line 38" }
-      ]
-    },
-    { "fold": "⋯ Show 2 unchanged lines" }
+    { "kind": "eq", "a": { "line": 36, "text": "line 36" }, "b": { "line": 36, "text": "line 36" } },
+    { "kind": "eq", "a": { "line": 37, "text": "line 37" }, "b": { "line": 37, "text": "line 37" } },
+    { "kind": "eq", "a": { "line": 38, "text": "line 38" }, "b": { "line": 38, "text": "line 38" } },
+    { "kind": "fold", "hidden": 2 }
   ],
   "unified": [
+    { "kind": "eq", "a": 1, "b": 1, "text": "line 1" },
+    { "kind": "eq", "a": 2, "b": 2, "text": "line 2" },
+    { "kind": "eq", "a": 3, "b": 3, "text": "line 3" },
+    { "kind": "eq", "a": 4, "b": 4, "text": "line 4" },
     {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "line 1" }
-      ]
+      "kind": "del",
+      "a": 5,
+      "b": null,
+      "text": "line 5",
+      "pieces": [["line ", false], ["5", true]],
+      "change": 0
     },
     {
-      "cells": [
-        { "cls": "num", "text": "2" },
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "line 2" }
-      ]
+      "kind": "add",
+      "a": null,
+      "b": 5,
+      "text": "line five",
+      "pieces": [["line ", false], ["five", true]]
     },
+    { "kind": "eq", "a": 6, "b": 6, "text": "line 6" },
+    { "kind": "eq", "a": 7, "b": 7, "text": "line 7" },
+    { "kind": "eq", "a": 8, "b": 8, "text": "line 8" },
+    { "kind": "fold", "hidden": 23 },
+    { "kind": "eq", "a": 32, "b": 32, "text": "line 32" },
+    { "kind": "eq", "a": 33, "b": 33, "text": "line 33" },
+    { "kind": "eq", "a": 34, "b": 34, "text": "line 34" },
+    { "kind": "del", "a": 35, "b": null, "text": "line 35", "change": 1 },
     {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "line 3" }
-      ]
+      "kind": "add",
+      "a": null,
+      "b": 35,
+      "text": "line 35 changed",
+      "pieces": [["line 35", false], [" changed", true]]
     },
-    {
-      "cells": [
-        { "cls": "num", "text": "4" },
-        { "cls": "num", "text": "4" },
-        { "cls": "txt", "text": "line 4" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "5" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "pieces": [["line ", false], ["5", true]] }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "5" },
-        { "cls": "txt add", "pieces": [["line ", false], ["five", true]] }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "6" },
-        { "cls": "num", "text": "6" },
-        { "cls": "txt", "text": "line 6" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "7" },
-        { "cls": "num", "text": "7" },
-        { "cls": "txt", "text": "line 7" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "8" },
-        { "cls": "num", "text": "8" },
-        { "cls": "txt", "text": "line 8" }
-      ]
-    },
-    { "fold": "⋯ Show 23 unchanged lines" },
-    {
-      "cells": [
-        { "cls": "num", "text": "32" },
-        { "cls": "num", "text": "32" },
-        { "cls": "txt", "text": "line 32" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "33" },
-        { "cls": "num", "text": "33" },
-        { "cls": "txt", "text": "line 33" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "34" },
-        { "cls": "num", "text": "34" },
-        { "cls": "txt", "text": "line 34" }
-      ]
-    },
-    {
-      "change": 1,
-      "cells": [
-        { "cls": "num del", "text": "35" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "line 35" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "35" },
-        { "cls": "txt add", "pieces": [["line 35", false], [" changed", true]] }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "36" },
-        { "cls": "num", "text": "36" },
-        { "cls": "txt", "text": "line 36" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "37" },
-        { "cls": "num", "text": "37" },
-        { "cls": "txt", "text": "line 37" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "38" },
-        { "cls": "num", "text": "38" },
-        { "cls": "txt", "text": "line 38" }
-      ]
-    },
-    { "fold": "⋯ Show 2 unchanged lines" }
+    { "kind": "eq", "a": 36, "b": 36, "text": "line 36" },
+    { "kind": "eq", "a": 37, "b": 37, "text": "line 37" },
+    { "kind": "eq", "a": 38, "b": 38, "text": "line 38" },
+    { "kind": "fold", "hidden": 2 }
   ]
 }

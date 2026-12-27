@@ -1,3 +1,4 @@
+import { inflateRawSync } from 'node:zlib';
 import {
   PDFArray,
   PDFCheckBox,
@@ -7,19 +8,20 @@ import {
   PDFName,
   PDFOptionList,
   PDFRadioGroup,
-  PDFRawStream,
   PDFRef,
   PDFStream,
   PDFTextField,
-  decodePDFRawStream,
   type PDFField,
   type PDFObject,
   type PDFPage,
+  type PDFWidgetAnnotation,
 } from 'pdf-lib';
+import { runContent, streamText, type Drawn } from './pdf-content.ts';
 
 // PDF Toolkit: the operations recorded in tests/golden/pdf/, and how a PDF is described. Saved
 // PDFs differ byte for byte from run to run, so the golden files hold what can be checked:
-// pages (marker text, size, rotation, images), form fields and their values.
+// pages (text, size, rotation, image boxes), form fields with their values and the state and
+// text of each widget's appearance.
 
 /** Fixture files in tests/golden/pdf/fixtures/, made by pdf-fixtures.ts. */
 export const pdfFixtures = ['a.pdf', 'b.pdf', 'form.pdf', 'image.png'] as const;
@@ -175,23 +177,39 @@ export const fillCases: readonly FillCase[] = [
 ];
 
 export interface PdfPageFacts {
-  /** Text shown on the page by its content stream (the fixtures print one marker per page). */
+  /**
+   * Text the page shows, in drawing order: its content streams and the Form XObjects they draw
+   * with Do (such as flattened fields). The fixtures print one marker per page, such as "A1".
+   */
   text: string[];
   mediaBox: number[];
   rotation: number;
-  images: number;
+  /** Each image drawn on the page, as the box [x, y, width, height] it covers. */
+  images: number[][];
   annotations: number;
+}
+
+export interface PdfWidgetFacts {
+  /** Index of the page whose /Annots lists the widget, or null. */
+  page: number | null;
+  rect: number[];
+  /** The appearance state /AS (check boxes and radio buttons), or null. */
+  state: string | null;
+  /**
+   * The normal appearance /AP /N: null when missing. `states` lists its states when it has
+   * one appearance per state; `text` is the text drawn by the appearance in use.
+   */
+  appearance: { states: string[] | null; text: string[] } | null;
 }
 
 export interface PdfFieldFacts {
   name: string;
   type: string;
   value: string | boolean | string[] | null;
-  widgets: number;
+  widgets: PdfWidgetFacts[];
 }
 
 export interface PdfFacts {
-  producer: string | null;
   pageCount: number;
   pages: PdfPageFacts[];
   acroForm: boolean;
@@ -207,33 +225,53 @@ function streamsOf(doc: PDFDocument, contents: PDFObject | undefined): PDFStream
   return [];
 }
 
-function pageText(doc: PDFDocument, page: PDFPage): string[] {
-  const out: string[] = [];
-  for (const stream of streamsOf(doc, page.node.get(PDFName.of('Contents')))) {
-    const bytes =
-      stream instanceof PDFRawStream ? decodePDFRawStream(stream).decode() : stream.getContents();
-    const ops = Buffer.from(bytes).toString('latin1');
-    for (const m of ops.matchAll(/<([0-9A-Fa-f\s]*)>\s*Tj|\(((?:\\.|[^\\)])*)\)\s*Tj/g)) {
-      out.push(
-        m[1] !== undefined
-          ? Buffer.from(m[1].replace(/\s/g, ''), 'hex').toString('latin1')
-          : (m[2] ?? '').replace(/\\(.)/g, '$1'),
-      );
-    }
+function pageDrawing(doc: PDFDocument, page: PDFPage): Drawn {
+  const src = streamsOf(doc, page.node.get(PDFName.of('Contents')))
+    .map(streamText)
+    .join('\n');
+  return runContent(doc.context, src, page.node.Resources(), { text: [], images: [] });
+}
+
+function widgetFacts(doc: PDFDocument, widget: PDFWidgetAnnotation, pages: Map<PDFObject, number>) {
+  const r = widget.getRectangle();
+  const state = widget.dict.lookup(PDFName.of('AS'));
+  const ap = widget.dict.lookup(PDFName.of('AP'));
+  const normal = ap instanceof PDFDict ? ap.lookup(PDFName.of('N')) : undefined;
+  let appearance: PdfWidgetFacts['appearance'] = null;
+  const drawn = (stream: PDFObject | undefined) => {
+    if (!(stream instanceof PDFStream)) return [];
+    const res = stream.dict.lookup(PDFName.of('Resources'));
+    const out = { text: [], images: [] };
+    return runContent(
+      doc.context,
+      streamText(stream),
+      res instanceof PDFDict ? res : undefined,
+      out,
+    ).text;
+  };
+  if (normal instanceof PDFStream) appearance = { states: null, text: drawn(normal) };
+  else if (normal instanceof PDFDict) {
+    appearance = {
+      states: normal
+        .keys()
+        .map((k) => k.decodeText())
+        .sort(),
+      text: state instanceof PDFName ? drawn(normal.lookup(state)) : [],
+    };
   }
-  return out;
+  return {
+    page: pages.get(widget.dict) ?? null,
+    rect: [r.x, r.y, r.width, r.height].map(round),
+    state: state instanceof PDFName ? state.decodeText() : null,
+    appearance,
+  };
 }
 
-function imageCount(doc: PDFDocument, page: PDFPage): number {
-  const xobjects = page.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict);
-  if (!xobjects) return 0;
-  return xobjects.values().filter((v) => {
-    const obj = v instanceof PDFRef ? doc.context.lookup(v) : v;
-    return obj instanceof PDFStream && obj.dict.get(PDFName.of('Subtype')) === PDFName.of('Image');
-  }).length;
-}
-
-function fieldFacts(field: PDFField): PdfFieldFacts {
+function fieldFacts(
+  doc: PDFDocument,
+  field: PDFField,
+  pages: Map<PDFObject, number>,
+): PdfFieldFacts {
   let type = 'other';
   let value: PdfFieldFacts['value'] = null;
   if (field instanceof PDFTextField) [type, value] = ['text', field.getText() ?? null];
@@ -241,47 +279,76 @@ function fieldFacts(field: PDFField): PdfFieldFacts {
   else if (field instanceof PDFRadioGroup) [type, value] = ['radio', field.getSelected() ?? null];
   else if (field instanceof PDFDropdown) [type, value] = ['dropdown', field.getSelected()];
   else if (field instanceof PDFOptionList) [type, value] = ['listbox', field.getSelected()];
-  return { name: field.getName(), type, value, widgets: field.acroField.getWidgets().length };
+  const widgets = field.acroField.getWidgets().map((w) => widgetFacts(doc, w, pages));
+  return { name: field.getName(), type, value, widgets };
 }
 
 /** What the golden files record about a PDF. */
 export async function describePdf(bytes: Uint8Array): Promise<PdfFacts> {
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
   const acroForm = !!doc.catalog.getAcroForm();
+  // Which page each annotation is on.
+  const annotationPages = new Map<PDFObject, number>();
+  doc.getPages().forEach((page, i) => {
+    for (const ref of page.node.Annots()?.asArray() ?? []) {
+      const annot = ref instanceof PDFRef ? doc.context.lookup(ref) : ref;
+      if (annot) annotationPages.set(annot, i);
+    }
+  });
   return {
-    producer: doc.getProducer() ?? null,
     pageCount: doc.getPageCount(),
     pages: doc.getPages().map((page) => {
       const box = page.getMediaBox();
+      const drawing = pageDrawing(doc, page);
       return {
-        text: pageText(doc, page),
+        text: drawing.text,
         mediaBox: [box.x, box.y, box.width, box.height].map(round),
         rotation: page.getRotation().angle,
-        images: imageCount(doc, page),
+        images: drawing.images,
         annotations: page.node.Annots()?.size() ?? 0,
       };
     }),
     acroForm,
-    fields: acroForm ? doc.getForm().getFields().map(fieldFacts) : [],
+    fields: acroForm
+      ? doc
+          .getForm()
+          .getFields()
+          .map((f) => fieldFacts(doc, f, annotationPages))
+      : [],
   };
 }
 
-/** The entries of a ZIP with stored (uncompressed) entries, as the page writes them. */
+/** The entries of a ZIP file (stored or deflated entries). */
 export function readZip(bytes: Uint8Array): { name: string; bytes: Uint8Array }[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entries: { name: string; bytes: Uint8Array }[] = [];
   let at = 0;
   while (at + 30 <= bytes.length && view.getUint32(at, true) === 0x04034b50) {
-    if (view.getUint16(at + 8, true) !== 0) throw new Error('compressed ZIP entry');
+    const method = view.getUint16(at + 8, true);
     const size = view.getUint32(at + 18, true);
     const nameLength = view.getUint16(at + 26, true);
     const extra = view.getUint16(at + 28, true);
     const start = at + 30 + nameLength + extra;
+    const data = bytes.subarray(start, start + size);
+    if (method !== 0 && method !== 8) throw new Error(`ZIP compression method ${method}`);
     entries.push({
       name: new TextDecoder().decode(bytes.subarray(at + 30, at + 30 + nameLength)),
-      bytes: bytes.slice(start, start + size),
+      bytes: method === 8 ? new Uint8Array(inflateRawSync(data)) : data.slice(),
     });
     at = start + size;
   }
   return entries;
+}
+
+/** A file in tests/golden/pdf/: one saved PDF, or the PDFs in a saved ZIP. */
+export type PdfRecord = { download: string } & (
+  { pdf: PdfFacts } | { files: { name: string; pdf: PdfFacts }[] }
+);
+
+/**
+ * What a port must reproduce for an operation: the facts of each saved PDF, in order. File
+ * names, the page labels shown and the field list are page text and may change.
+ */
+export function pdfFacts(r: PdfRecord): PdfFacts[] {
+  return 'pdf' in r ? [r.pdf] : r.files.map((f) => f.pdf);
 }

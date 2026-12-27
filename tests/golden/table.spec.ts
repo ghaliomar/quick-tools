@@ -1,10 +1,12 @@
 import { test, type Page } from '@playwright/test';
-import { captureOutputs, copiedBy, matchFileList, matchGolden, timers } from './harness.ts';
+import { captureOutputs, copiedBy, timers, goldenSpec } from './harness.ts';
 import { tableCases, tableTabs, type LatexOptions, type TableCase } from './table.ts';
 
 // Records, for each input in table.ts, every output format as the Copy button puts it on the
 // clipboard (exact text, CRLF line ends included), plus the info line, the notes under each
 // output and the settings the page picked from the input.
+
+const golden = goldenSpec('table', 'public/table.html', () => tableCases.flatMap(caseFiles));
 
 /**
  * Pastes over the whole input as a browser does: a paste event carrying the clipboard data,
@@ -77,10 +79,10 @@ for (const c of tableCases) {
     const dir = `table/${c.id}`;
     if (c.paste) {
       await paste(page, c.paste);
-      if (c.paste.text) matchGolden(`${dir}/input.txt`, c.paste.text);
-      if (c.paste.html) matchGolden(`${dir}/input.html`, c.paste.html);
+      if (c.paste.text) golden.match(`${dir}/input.txt`, c.paste.text);
+      if (c.paste.html) golden.match(`${dir}/input.html`, c.paste.html);
     } else {
-      matchGolden(`${dir}/input.txt`, await page.inputValue('#src'));
+      golden.match(`${dir}/input.txt`, await page.inputValue('#src'));
     }
     if (c.mode) await page.selectOption('#mode', c.mode);
     if (c.header !== undefined) await page.setChecked('#header', c.header);
@@ -88,7 +90,7 @@ for (const c of tableCases) {
     const notes: Record<string, string | null> = {};
     for (const { tab, ext } of tableTabs) {
       const out = await output(page, tab);
-      matchGolden(`${dir}/table.${ext}`, out.text);
+      golden.match(`${dir}/table.${ext}`, out.text);
       notes[tab] = out.note;
     }
     const latex = await latexOptions(page);
@@ -97,7 +99,7 @@ for (const c of tableCases) {
       await page.click('#tab-latex'); // the LaTeX settings show only on this tab
       await setLatexOptions(page, options);
       const out = await output(page, 'latex');
-      matchGolden(`${dir}/table-${name}.tex`, out.text);
+      golden.match(`${dir}/table-${name}.tex`, out.text);
       variantNotes[name] = out.note;
       await page.click('#tab-latex');
       // Back to the settings before the variant; the caption and label can only be typed
@@ -107,7 +109,7 @@ for (const c of tableCases) {
       await setLatexOptions(page, { ...latex, caption: undefined, label: undefined });
     }
 
-    matchGolden(`${dir}/page.json`, {
+    golden.match(`${dir}/page.json`, {
       case: c,
       info: await page.locator('#info').textContent(),
       mode: await page.inputValue('#mode'),
@@ -118,7 +120,3 @@ for (const c of tableCases) {
     });
   });
 }
-
-test('Table golden: no other files', () => {
-  matchFileList('table', tableCases.flatMap(caseFiles));
-});

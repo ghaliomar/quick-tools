@@ -138,3 +138,27 @@ export function barcodeSvgGeometry(svg: string): SvgGeometry {
     texts,
   };
 }
+
+/** The `encoding` of a file in tests/golden/barcode/: what the encoder returned. */
+export type BarcodeEncoding =
+  | { error: string; fix: string | null }
+  | {
+      value: string;
+      bits: string;
+      tall: string | null;
+      addon: { digits: string; bits: string } | null;
+      text: { kind: string; s: string };
+      upca: string | null;
+      symbols: number | null;
+      dataChars: number | null;
+    };
+
+/**
+ * What a port must reproduce for a barcode case: the encoding (for rejected input only that it
+ * is rejected and the suggested fix, not the message) and the drawing in the SVG. Messages,
+ * the info line and the SVG markup are page text and may change.
+ */
+export function barcodeFacts(encoding: BarcodeEncoding, svg: string | null) {
+  if ('error' in encoding) return { rejected: true, fix: encoding.fix };
+  return { encoding, geometry: svg === null ? null : barcodeSvgGeometry(svg) };
+}

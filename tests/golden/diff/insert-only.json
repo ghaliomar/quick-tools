@@ -8,103 +8,19 @@
   "note": "",
   "patch": "changes.patch",
   "sideBySide": [
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" },
-        { "cls": "num add", "text": "1" },
-        { "cls": "txt add", "text": "zero" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "one" },
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "one" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "two" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "two" }
-      ]
-    },
-    {
-      "change": 1,
-      "cells": [
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" },
-        { "cls": "num add", "text": "4" },
-        { "cls": "txt add", "text": "two and a half" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "three" },
-        { "cls": "num", "text": "5" },
-        { "cls": "txt", "text": "three" }
-      ]
-    },
-    {
-      "change": 2,
-      "cells": [
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" },
-        { "cls": "num add", "text": "6" },
-        { "cls": "txt add", "text": "four" }
-      ]
-    }
+    { "kind": "chg", "a": null, "b": { "line": 1, "text": "zero" }, "change": 0 },
+    { "kind": "eq", "a": { "line": 1, "text": "one" }, "b": { "line": 2, "text": "one" } },
+    { "kind": "eq", "a": { "line": 2, "text": "two" }, "b": { "line": 3, "text": "two" } },
+    { "kind": "chg", "a": null, "b": { "line": 4, "text": "two and a half" }, "change": 1 },
+    { "kind": "eq", "a": { "line": 3, "text": "three" }, "b": { "line": 5, "text": "three" } },
+    { "kind": "chg", "a": null, "b": { "line": 6, "text": "four" }, "change": 2 }
   ],
   "unified": [
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "1" },
-        { "cls": "txt add", "text": "zero" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "one" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "2" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "two" }
-      ]
-    },
-    {
-      "change": 1,
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "4" },
-        { "cls": "txt add", "text": "two and a half" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "num", "text": "5" },
-        { "cls": "txt", "text": "three" }
-      ]
-    },
-    {
-      "change": 2,
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "6" },
-        { "cls": "txt add", "text": "four" }
-      ]
-    }
+    { "kind": "add", "a": null, "b": 1, "text": "zero", "change": 0 },
+    { "kind": "eq", "a": 1, "b": 2, "text": "one" },
+    { "kind": "eq", "a": 2, "b": 3, "text": "two" },
+    { "kind": "add", "a": null, "b": 4, "text": "two and a half", "change": 1 },
+    { "kind": "eq", "a": 3, "b": 5, "text": "three" },
+    { "kind": "add", "a": null, "b": 6, "text": "four", "change": 2 }
   ]
 }

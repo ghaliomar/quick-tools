@@ -1,9 +1,13 @@
 import { test } from '@playwright/test';
-import { captureOutputs, frames, matchFileList, matchGolden } from './harness.ts';
+import { captureOutputs, frames, goldenSpec } from './harness.ts';
 import { qrCases, qrEccLevels, qrMatrixFromSvg } from './qr.ts';
 
 // Records, for each input in qr.ts and each error correction level, the payload the page
 // encodes, its info line and messages, and the module matrix of the code it draws.
+
+const golden = goldenSpec('qr', 'public/qr/index.html', () =>
+  qrCases.map((c) => `qr/${c.id}.json`),
+);
 
 for (const c of qrCases) {
   test(`QR golden: ${c.id}`, async ({ page }) => {
@@ -38,13 +42,6 @@ for (const c of qrCases) {
       };
     }
     const payload = await page.locator('#payload').textContent();
-    matchGolden(`qr/${c.id}.json`, { id: c.id, tab: c.tab, fields: c.fields, payload, levels });
+    golden.match(`qr/${c.id}.json`, { id: c.id, tab: c.tab, fields: c.fields, payload, levels });
   });
 }
-
-test('QR golden: no other files', () => {
-  matchFileList(
-    'qr',
-    qrCases.map((c) => `qr/${c.id}.json`),
-  );
-});

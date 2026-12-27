@@ -9,10 +9,15 @@
   "shown": ["image.png"],
   "download": "image.pdf",
   "pdf": {
-    "producer": "quick-tools PDF Toolkit (pdf-lib)",
     "pageCount": 1,
     "pages": [
-      { "text": [], "mediaBox": [0, 0, 792, 612], "rotation": 0, "images": 1, "annotations": 0 }
+      {
+        "text": [],
+        "mediaBox": [0, 0, 792, 612],
+        "rotation": 0,
+        "images": [[0, 108, 792, 396]],
+        "annotations": 0
+      }
     ],
     "acroForm": false,
     "fields": []

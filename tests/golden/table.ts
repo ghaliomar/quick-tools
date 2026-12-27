@@ -87,6 +87,9 @@ export const tableCases: readonly TableCase[] = [
     },
   },
   {
+    // input.txt keeps the CRLF line ends pasted here, but the page reads the text box, which
+    // turns them into LF. A port that parses input.txt directly must turn CRLF into LF first
+    // to match the recorded outputs.
     id: 'csv-quoted',
     paste: {
       text:
@@ -175,3 +178,22 @@ export const tableCases: readonly TableCase[] = [
   },
   { id: 'no-header', paste: { text: 'x\ty\n1\t2\n3\t4\n' }, header: false },
 ];
+
+/** `page.json` in tests/golden/table/<case>/. */
+export interface TablePageRecord {
+  info: string | null;
+  mode: string;
+  header: boolean;
+  latex: Required<LatexOptions>;
+  notes: Record<string, string | null>;
+  variantNotes: Record<string, string | null>;
+}
+
+/**
+ * What a port must reproduce from `page.json`, besides the output files (`table.<ext>` and
+ * `table-<variant>.tex`, compared exactly): whether the first row is a header and the LaTeX
+ * settings taken from the input. The info line and notes are page text and may change.
+ */
+export function tableFacts(r: Pick<TablePageRecord, 'header' | 'latex'>) {
+  return { header: r.header, latex: r.latex };
+}

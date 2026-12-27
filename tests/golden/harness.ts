@@ -1,5 +1,8 @@
-import { expect, type Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
 import {
+  goldenRoot,
   jsonText,
   listGolden,
   readGolden,
@@ -102,31 +105,56 @@ export function timers(page: Page, ms: number): Promise<void> {
 }
 
 /**
- * Compares `actual` with the golden file at `path` (relative to tests/golden/), or writes it
- * under `npm run golden`. A string or byte array is compared exactly; any other value is
- * stored as JSON and compared as a value.
+ * Sets up the golden spec of one tool: the files under tests/golden/<dir>/, recorded from the
+ * legacy page at `legacyPage` (relative to the repository root, such as `public/qr/index.html`).
+ *
+ * - Once that page is gone (the tool is ported), every test in the spec is skipped and the
+ *   files stay as they are: they are the reference the port is checked against.
+ * - Under `npm run golden` the tests run one after another and stop at the first failure. The
+ *   files are written only when every test passed, and files no longer produced are deleted.
+ * - Otherwise the tests compare with the files.
+ *
+ * `expected` lists every file the spec produces, relative to tests/golden/.
  */
-export function matchGolden(path: string, actual: unknown): void {
-  const exact = typeof actual === 'string' || actual instanceof Uint8Array;
-  if (updating) {
-    writeGolden(path, exact ? actual : jsonText(actual));
-    return;
-  }
-  if (typeof actual === 'string') expect(actual, path).toBe(readGolden(path));
-  else if (actual instanceof Uint8Array)
-    expect(Buffer.from(actual).equals(readGoldenBytes(path)), path).toBe(true);
-  else expect(viaJson(actual), path).toEqual(JSON.parse(readGolden(path)));
-}
+export function goldenSpec(dir: string, legacyPage: string, expected: () => string[]) {
+  const gone = !existsSync(join(goldenRoot, '..', '..', legacyPage));
+  test.skip(gone, `${legacyPage} is gone, so its golden files are frozen`);
+  test.describe.configure({ mode: updating ? 'serial' : 'default' });
+  const pending = new Map<string, string | Uint8Array>();
+  let failed = false;
 
-/**
- * Checks that tests/golden/<dir>/ holds exactly the `expected` files (paths relative to
- * tests/golden/). Under `npm run golden`, files that are no longer produced are deleted.
- */
-export function matchFileList(dir: string, expected: string[]): void {
-  const present = listGolden(dir);
-  if (updating) {
-    for (const path of present) if (!expected.includes(path)) removeGolden(path);
-    return;
+  test.afterEach(() => {
+    const info = test.info();
+    if (info.status !== info.expectedStatus) failed = true;
+  });
+  test.afterAll(() => {
+    if (!updating || failed || gone || !pending.size) return;
+    for (const [path, content] of pending) writeGolden(path, content);
+    const keep = new Set(expected());
+    for (const path of listGolden(dir)) if (!keep.has(path)) removeGolden(path);
+  });
+  if (!updating) {
+    test(`${dir}: no other files`, () => {
+      expect(listGolden(dir), `files in tests/golden/${dir}/`).toEqual([...expected()].sort());
+    });
   }
-  expect(present, `files in tests/golden/${dir}/`).toEqual([...expected].sort());
+
+  return {
+    /**
+     * Compares `actual` with the golden file at `path` (relative to tests/golden/), or keeps
+     * it to be written under `npm run golden`. A string or byte array is compared exactly; any
+     * other value is stored as JSON and compared as a value.
+     */
+    match(path: string, actual: unknown): void {
+      const exact = typeof actual === 'string' || actual instanceof Uint8Array;
+      if (updating) {
+        pending.set(path, exact ? actual : jsonText(actual));
+        return;
+      }
+      if (typeof actual === 'string') expect(actual, path).toBe(readGolden(path));
+      else if (actual instanceof Uint8Array)
+        expect(Buffer.from(actual).equals(readGoldenBytes(path)), path).toBe(true);
+      else expect(viaJson(actual), path).toEqual(JSON.parse(readGolden(path)));
+    },
+  };
 }

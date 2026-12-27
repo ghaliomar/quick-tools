@@ -12,69 +12,34 @@
   "patch": "changes.patch",
   "sideBySide": [
     {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "1" },
-        { "cls": "txt del", "text": "The quick brown fox jumps over the lazy dog." },
-        { "cls": "num add", "text": "1" },
-        { "cls": "txt add", "text": "The quick red fox leaped over the lazy dog!" }
-      ]
+      "kind": "chg",
+      "a": { "line": 1, "text": "The quick brown fox jumps over the lazy dog." },
+      "b": { "line": 1, "text": "The quick red fox leaped over the lazy dog!" },
+      "change": 0
     },
     {
-      "cells": [
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "Second line stays." },
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "Second line stays." }
-      ]
+      "kind": "eq",
+      "a": { "line": 2, "text": "Second line stays." },
+      "b": { "line": 2, "text": "Second line stays." }
     },
     {
-      "change": 1,
-      "cells": [
-        { "cls": "num del", "text": "3" },
-        { "cls": "txt del", "text": "price = 10" },
-        { "cls": "num add", "text": "3" },
-        { "cls": "txt add", "text": "price = 12" }
-      ]
+      "kind": "chg",
+      "a": { "line": 3, "text": "price = 10" },
+      "b": { "line": 3, "text": "price = 12" },
+      "change": 1
     }
   ],
   "unified": [
     {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "1" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "The quick brown fox jumps over the lazy dog." }
-      ]
+      "kind": "del",
+      "a": 1,
+      "b": null,
+      "text": "The quick brown fox jumps over the lazy dog.",
+      "change": 0
     },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "1" },
-        { "cls": "txt add", "text": "The quick red fox leaped over the lazy dog!" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "2" },
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "Second line stays." }
-      ]
-    },
-    {
-      "change": 1,
-      "cells": [
-        { "cls": "num del", "text": "3" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "price = 10" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "3" },
-        { "cls": "txt add", "text": "price = 12" }
-      ]
-    }
+    { "kind": "add", "a": null, "b": 1, "text": "The quick red fox leaped over the lazy dog!" },
+    { "kind": "eq", "a": 2, "b": 2, "text": "Second line stays." },
+    { "kind": "del", "a": 3, "b": null, "text": "price = 10", "change": 1 },
+    { "kind": "add", "a": null, "b": 3, "text": "price = 12" }
   ]
 }

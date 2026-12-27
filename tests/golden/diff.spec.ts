@@ -4,14 +4,19 @@ import {
   captureOutputs,
   copiedBy,
   downloadCount,
-  matchFileList,
-  matchGolden,
   takeDownload,
   timers,
+  goldenSpec,
 } from './harness.ts';
 
 // Records, for each text pair in diff.ts, the summary and note, the side-by-side and unified
 // result tables, and the .patch file the page downloads (its name and exact text).
+
+const golden = goldenSpec('diff', 'public/diff/index.html', () =>
+  diffCases.flatMap((c) =>
+    c.a.text === c.b.text ? [`diff/${c.id}.json`] : [`diff/${c.id}.json`, `diff/${c.id}.patch`],
+  ),
+);
 
 /** Counts the comparison workers still running, so a test can wait for the last result. */
 async function countWorkers(page: Page) {
@@ -71,9 +76,9 @@ for (const c of diffCases) {
     await expect(page.locator('#summary')).not.toBeEmpty();
 
     await page.click('[data-view="sbs"]');
-    const sideBySide = await readDiffRows(page);
+    const sideBySide = await readDiffRows(page, c, 'sbs');
     await page.click('[data-view="uni"]');
-    const unified = await readDiffRows(page);
+    const unified = await readDiffRows(page, c, 'uni');
     const shown = {
       summary: await page.locator('#summary').textContent(),
       note: await page.locator('#note').textContent(),
@@ -87,19 +92,8 @@ for (const c of diffCases) {
       patch = file.name;
       const text = new TextDecoder().decode(file.bytes);
       expect(await copiedBy(page, () => page.click('#copyPatch')), 'copied patch').toBe(text);
-      matchGolden(`diff/${c.id}.patch`, text);
+      golden.match(`diff/${c.id}.patch`, text);
     }
-    matchGolden(`diff/${c.id}.json`, { case: c, ...shown, patch, sideBySide, unified });
+    golden.match(`diff/${c.id}.json`, { case: c, ...shown, patch, sideBySide, unified });
   });
 }
-
-test('Diff golden: no other files', () => {
-  matchFileList(
-    'diff',
-    diffCases.flatMap((c) => {
-      const files = [`diff/${c.id}.json`];
-      if (c.a.text !== c.b.text) files.push(`diff/${c.id}.patch`);
-      return files;
-    }),
-  );
-});

@@ -1,12 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { goldenPath, readGoldenBytes } from './files.ts';
-import {
-  captureOutputs,
-  downloadCount,
-  matchFileList,
-  matchGolden,
-  takeDownload,
-} from './harness.ts';
+import { captureOutputs, downloadCount, takeDownload, goldenSpec } from './harness.ts';
 import {
   arrangeCases,
   describePdf,
@@ -19,6 +13,11 @@ import {
 // Records what the PDF Toolkit saves for the operations in pdf.ts, run through its page on the
 // fixtures in tests/golden/pdf/fixtures/: the file name, and for each PDF its pages and form
 // fields (see describePdf).
+
+const golden = goldenSpec('pdf', 'public/pdf/index.html', () => [
+  ...pdfFixtures.map((name) => `pdf/fixtures/${name}`),
+  ...[...arrangeCases, ...fillCases].map((c) => `pdf/${c.id}.json`),
+]);
 
 const fixture = (name: string) => goldenPath(`pdf/fixtures/${name}`);
 
@@ -89,7 +88,7 @@ for (const c of arrangeCases) {
       if (out.split === 'ranges') await page.fill('#ranges', out.ranges);
       await page.click('#splitBtn');
     }
-    matchGolden(`pdf/${c.id}.json`, { case: c, shown: order, ...(await saved(page, before)) });
+    golden.match(`pdf/${c.id}.json`, { case: c, shown: order, ...(await saved(page, before)) });
   });
 }
 
@@ -122,13 +121,6 @@ for (const c of fillCases) {
     if (c.flatten) await page.setChecked('#fFlatten', true);
     const before = await downloadCount(page);
     await page.click('#fSave');
-    matchGolden(`pdf/${c.id}.json`, { case: c, fieldList: list, ...(await saved(page, before)) });
+    golden.match(`pdf/${c.id}.json`, { case: c, fieldList: list, ...(await saved(page, before)) });
   });
 }
-
-test('PDF golden: no other files', () => {
-  matchFileList('pdf', [
-    ...pdfFixtures.map((name) => `pdf/fixtures/${name}`),
-    ...[...arrangeCases, ...fillCases].map((c) => `pdf/${c.id}.json`),
-  ]);
-});

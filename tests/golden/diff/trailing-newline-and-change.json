@@ -8,61 +8,14 @@
   "note": "They also differ in the line break at the end (only the changed text has one).",
   "patch": "changes.patch",
   "sideBySide": [
-    {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "a" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "a" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "txt del", "text": "b" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "B" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "c" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "c" }
-      ]
-    }
+    { "kind": "eq", "a": { "line": 1, "text": "a" }, "b": { "line": 1, "text": "a" } },
+    { "kind": "chg", "a": { "line": 2, "text": "b" }, "b": { "line": 2, "text": "B" }, "change": 0 },
+    { "kind": "eq", "a": { "line": 3, "text": "c" }, "b": { "line": 3, "text": "c" } }
   ],
   "unified": [
-    {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "a" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "b" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "B" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "c" }
-      ]
-    }
+    { "kind": "eq", "a": 1, "b": 1, "text": "a" },
+    { "kind": "del", "a": 2, "b": null, "text": "b", "change": 0 },
+    { "kind": "add", "a": null, "b": 2, "text": "B" },
+    { "kind": "eq", "a": 3, "b": 3, "text": "c" }
   ]
 }

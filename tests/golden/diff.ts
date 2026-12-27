@@ -116,31 +116,149 @@ export const diffCases: readonly DiffCase[] = [
   },
 ];
 
-/** A result cell: line numbers as text; line text as is, or as [text, highlighted] pieces. */
-export type DiffCell = { cls: string; text: string } | { cls: string; pieces: [string, boolean][] };
-export type DiffRow = { fold: string } | { change?: number; cells: DiffCell[] };
+/** Highlighted and plain pieces of a line, when only part of it changed. */
+export type Pieces = [text: string, highlighted: boolean][];
 
-/** The rows of the page's result table (`#result table.diff`) in the view it shows. */
-export function readDiffRows(page: Page): Promise<DiffRow[]> {
-  return page.evaluate(() =>
-    Array.from(
-      document.querySelectorAll<HTMLTableRowElement>('#result table.diff tr'),
-      (tr): DiffRow => {
-        if (tr.classList.contains('fold')) return { fold: tr.textContent ?? '' };
-        const cells = Array.from(tr.cells, (td): DiffCell => {
-          if (!td.querySelector('.hl')) return { cls: td.className, text: td.textContent ?? '' };
-          return {
-            cls: td.className,
-            pieces: Array.from(td.childNodes, (n): [string, boolean] => [
-              n.textContent ?? '',
-              n instanceof HTMLElement && n.classList.contains('hl'),
-            ]),
-          };
-        });
-        return tr.dataset.change === undefined
-          ? { cells }
-          : { change: Number(tr.dataset.change), cells };
+/** One side of a side-by-side row: line number (from 1) and text. */
+export interface DiffLine {
+  line: number;
+  text: string;
+  pieces?: Pieces;
+}
+
+/**
+ * A row of the side-by-side view. `eq`: unchanged; `chg`: changed (a side is null where the
+ * other text has no line); `ign`: a change in blank lines that the options ignore; `fold`:
+ * unchanged lines hidden behind a "Show" button. `change` numbers the first row of each change.
+ */
+export type SideBySideRow =
+  | { kind: 'eq' | 'chg' | 'ign'; a: DiffLine | null; b: DiffLine | null; change?: number }
+  | { kind: 'fold'; hidden: number };
+
+/** A row of the unified view: a line of the original (`del`), of the changed text (`add`), of both (`eq`), or ignored (`ign`). */
+export type UnifiedRow =
+  | {
+      kind: 'eq' | 'del' | 'add' | 'ign';
+      a: number | null;
+      b: number | null;
+      text: string;
+      pieces?: Pieces;
+      change?: number;
+    }
+  | { kind: 'fold'; hidden: number };
+
+/**
+ * The rows of the result table the page shows (`#result table.diff`), in the shape a port can
+ * build from its own model. Line kinds come from the page's comparison core (`diffCore`), run
+ * on the same texts and options, since the table draws unchanged and ignored lines alike.
+ */
+export function readDiffRows(page: Page, c: DiffCase, view: 'sbs'): Promise<SideBySideRow[]>;
+export function readDiffRows(page: Page, c: DiffCase, view: 'uni'): Promise<UnifiedRow[]>;
+export function readDiffRows(
+  page: Page,
+  c: DiffCase,
+  view: 'sbs' | 'uni',
+): Promise<SideBySideRow[] | UnifiedRow[]> {
+  const o = c.options ?? {};
+  const rows = page.evaluate(
+    ({ a, b, view, opts }) => {
+      type Model = {
+        blocks: {
+          type: string;
+          a: number;
+          b: number;
+          len: number;
+          aLen: number;
+          bLen: number;
+          ignored?: boolean;
+        }[];
+      };
+      const w = window as unknown as {
+        diffCore: (lib: unknown) => { compute: (a: string, b: string, o: object) => Model };
+        jsdiffLib: () => unknown;
+      };
+      const model = w.diffCore(w.jsdiffLib()).compute(a, b, opts);
+      const kindA: string[] = [];
+      const kindB: string[] = [];
+      for (const bl of model.blocks) {
+        if (bl.type === 'eq') {
+          for (let k = 0; k < bl.len; k++) kindA[bl.a + k] = kindB[bl.b + k] = 'eq';
+        } else {
+          const kind = bl.ignored ? 'ign' : 'chg';
+          for (let k = 0; k < bl.aLen; k++) kindA[bl.a + k] = kind;
+          for (let k = 0; k < bl.bLen; k++) kindB[bl.b + k] = kind;
+        }
+      }
+      const content = (td: HTMLTableCellElement | undefined) => {
+        const text = td?.textContent ?? '';
+        if (!td?.querySelector('.hl')) return { text };
+        const pieces = Array.from(td.childNodes, (n): [string, boolean] => [
+          n.textContent ?? '',
+          n instanceof HTMLElement && n.classList.contains('hl'),
+        ]);
+        return { text, pieces };
+      };
+      const num = (td: HTMLTableCellElement | undefined) =>
+        td?.textContent ? Number(td.textContent) : null;
+      return Array.from(
+        document.querySelectorAll<HTMLTableRowElement>('#result table.diff tr'),
+        (tr) => {
+          if (tr.classList.contains('fold')) {
+            return { kind: 'fold', hidden: Number(/\d+/.exec(tr.textContent ?? '')?.[0] ?? 0) };
+          }
+          const cells = Array.from(tr.cells);
+          const change =
+            tr.dataset.change === undefined ? {} : { change: Number(tr.dataset.change) };
+          if (view === 'sbs') {
+            const la = num(cells[0]);
+            const lb = num(cells[2]);
+            const side = (line: number | null, td: HTMLTableCellElement | undefined) =>
+              line === null ? null : { line, ...content(td) };
+            const kind = la !== null ? kindA[la - 1] : lb !== null ? kindB[lb - 1] : 'eq';
+            return { kind, a: side(la, cells[1]), b: side(lb, cells[3]), ...change };
+          }
+          const la = num(cells[0]);
+          const lb = num(cells[1]);
+          const txt = cells[2];
+          const base = la !== null ? kindA[la - 1] : lb !== null ? kindB[lb - 1] : 'eq';
+          const kind = txt?.classList.contains('del')
+            ? 'del'
+            : txt?.classList.contains('add')
+              ? 'add'
+              : base;
+          return { kind, a: la, b: lb, ...content(txt), ...change };
+        },
+      );
+    },
+    {
+      a: c.a.text,
+      b: c.b.text,
+      view,
+      opts: {
+        ignoreWhitespace: !!o.ignoreWhitespace,
+        ignoreCase: !!o.ignoreCase,
+        ignoreBlankLines: !!o.ignoreBlankLines,
+        inline: o.inline ?? 'words',
       },
-    ),
+    },
   );
+  return rows as Promise<SideBySideRow[] | UnifiedRow[]>;
+}
+
+/** A file in tests/golden/diff/ (the patch itself is in `<case>.patch`). */
+export interface DiffRecord {
+  summary: string | null;
+  note: string | null;
+  patch: string | null;
+  sideBySide: SideBySideRow[];
+  unified: UnifiedRow[];
+}
+
+/**
+ * What a port must reproduce for a text pair: the patch text (null when the texts are
+ * identical) and the rows of both views. The summary, the note and the patch file name are
+ * page text and may change.
+ */
+export function diffFacts(r: Pick<DiffRecord, 'sideBySide' | 'unified'>, patch: string | null) {
+  return { patch, sideBySide: r.sideBySide, unified: r.unified };
 }

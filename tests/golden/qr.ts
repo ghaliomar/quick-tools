@@ -74,3 +74,38 @@ export function qrMatrixFromSvg(svg: string, border: number): string[] {
   }
   return grid.slice(border, n - border).map((row) => row.slice(border, n - border).join(''));
 }
+
+/** A file in tests/golden/qr/. */
+export interface QrRecord {
+  id: string;
+  tab: QrTab;
+  fields: Record<string, string | boolean>;
+  payload: string;
+  levels: Record<
+    QrEcc,
+    {
+      info: string | null;
+      messages: string[];
+      version: number | null;
+      eccUsed: QrEcc | null;
+      matrix: string[] | null;
+    }
+  >;
+}
+
+/**
+ * What a port must reproduce from a QR record: the payload, and per requested level the version,
+ * the level used and the matrix (null when the input does not fit). The info line and messages
+ * are page text and may change.
+ */
+export function qrFacts(r: Pick<QrRecord, 'payload' | 'levels'>) {
+  return {
+    payload: r.payload,
+    levels: Object.fromEntries(
+      qrEccLevels.map((ecc) => {
+        const { version, eccUsed, matrix } = r.levels[ecc];
+        return [ecc, { version, eccUsed, matrix }];
+      }),
+    ),
+  };
+}

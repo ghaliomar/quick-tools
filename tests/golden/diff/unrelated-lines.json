@@ -8,61 +8,19 @@
   "note": "",
   "patch": "changes.patch",
   "sideBySide": [
+    { "kind": "eq", "a": { "line": 1, "text": "first" }, "b": { "line": 1, "text": "first" } },
     {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "first" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "first" }
-      ]
+      "kind": "chg",
+      "a": { "line": 2, "text": "completely different text here" },
+      "b": { "line": 2, "text": "nothing alike at all, really" },
+      "change": 0
     },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "txt del", "text": "completely different text here" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "nothing alike at all, really" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "last" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "last" }
-      ]
-    }
+    { "kind": "eq", "a": { "line": 3, "text": "last" }, "b": { "line": 3, "text": "last" } }
   ],
   "unified": [
-    {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "first" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "completely different text here" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "nothing alike at all, really" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "last" }
-      ]
-    }
+    { "kind": "eq", "a": 1, "b": 1, "text": "first" },
+    { "kind": "del", "a": 2, "b": null, "text": "completely different text here", "change": 0 },
+    { "kind": "add", "a": null, "b": 2, "text": "nothing alike at all, really" },
+    { "kind": "eq", "a": 3, "b": 3, "text": "last" }
   ]
 }

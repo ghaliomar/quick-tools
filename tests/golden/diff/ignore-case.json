@@ -10,45 +10,26 @@
   "patch": "changes.patch",
   "sideBySide": [
     {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "Hello World" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "hello world" }
-      ]
+      "kind": "eq",
+      "a": { "line": 1, "text": "Hello World" },
+      "b": { "line": 1, "text": "hello world" }
     },
     {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "txt del", "text": "foo" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "pieces": [["FOO", false], [" bar", true]] }
-      ]
+      "kind": "chg",
+      "a": { "line": 2, "text": "foo" },
+      "b": { "line": 2, "text": "FOO bar", "pieces": [["FOO", false], [" bar", true]] },
+      "change": 0
     }
   ],
   "unified": [
+    { "kind": "eq", "a": 1, "b": 1, "text": "Hello World" },
+    { "kind": "del", "a": 2, "b": null, "text": "foo", "change": 0 },
     {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "Hello World" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "foo" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "pieces": [["FOO", false], [" bar", true]] }
-      ]
+      "kind": "add",
+      "a": null,
+      "b": 2,
+      "text": "FOO bar",
+      "pieces": [["FOO", false], [" bar", true]]
     }
   ]
 }

@@ -22,42 +22,41 @@
   ],
   "download": "combined.pdf",
   "pdf": {
-    "producer": "quick-tools PDF Toolkit (pdf-lib)",
     "pageCount": 5,
     "pages": [
       {
         "text": ["A1"],
         "mediaBox": [0, 0, 595.28, 841.89],
         "rotation": 180,
-        "images": 0,
+        "images": [],
         "annotations": 0
       },
       {
         "text": ["A2"],
         "mediaBox": [0, 0, 792, 612],
         "rotation": 270,
-        "images": 0,
+        "images": [],
         "annotations": 0
       },
       {
         "text": ["A3"],
         "mediaBox": [0, 0, 595.28, 841.89],
         "rotation": 180,
-        "images": 0,
+        "images": [],
         "annotations": 0
       },
       {
         "text": ["B1"],
         "mediaBox": [0, 0, 400, 300],
         "rotation": 90,
-        "images": 0,
+        "images": [],
         "annotations": 0
       },
       {
         "text": ["B2"],
         "mediaBox": [0, 0, 300, 400],
         "rotation": 90,
-        "images": 0,
+        "images": [],
         "annotations": 0
       }
     ],

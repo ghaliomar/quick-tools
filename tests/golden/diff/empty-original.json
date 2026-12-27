@@ -4,39 +4,11 @@
   "note": "",
   "patch": "changes.patch",
   "sideBySide": [
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" },
-        { "cls": "num add", "text": "1" },
-        { "cls": "txt add", "text": "new" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "text" }
-      ]
-    }
+    { "kind": "chg", "a": null, "b": { "line": 1, "text": "new" }, "change": 0 },
+    { "kind": "chg", "a": null, "b": { "line": 2, "text": "text" } }
   ],
   "unified": [
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "1" },
-        { "cls": "txt add", "text": "new" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "text" }
-      ]
-    }
+    { "kind": "add", "a": null, "b": 1, "text": "new", "change": 0 },
+    { "kind": "add", "a": null, "b": 2, "text": "text" }
   ]
 }

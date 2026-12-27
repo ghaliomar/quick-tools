@@ -8,61 +8,19 @@
   "note": "They also differ in line endings (the original uses CRLF (Windows), the changed text LF (Mac, Linux)).",
   "patch": "unix.patch",
   "sideBySide": [
+    { "kind": "eq", "a": { "line": 1, "text": "one" }, "b": { "line": 1, "text": "one" } },
     {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "one" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "one" }
-      ]
+      "kind": "chg",
+      "a": { "line": 2, "text": "two" },
+      "b": { "line": 2, "text": "2" },
+      "change": 0
     },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "txt del", "text": "two" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "2" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "three" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "three" }
-      ]
-    }
+    { "kind": "eq", "a": { "line": 3, "text": "three" }, "b": { "line": 3, "text": "three" } }
   ],
   "unified": [
-    {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "one" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num del", "text": "2" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "two" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "2" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "three" }
-      ]
-    }
+    { "kind": "eq", "a": 1, "b": 1, "text": "one" },
+    { "kind": "del", "a": 2, "b": null, "text": "two", "change": 0 },
+    { "kind": "add", "a": null, "b": 2, "text": "2" },
+    { "kind": "eq", "a": 3, "b": 3, "text": "three" }
   ]
 }

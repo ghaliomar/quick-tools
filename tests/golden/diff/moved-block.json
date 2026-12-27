@@ -8,131 +8,23 @@
   "note": "",
   "patch": "changes.patch",
   "sideBySide": [
-    {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "a" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "a" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "e" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" },
-        { "cls": "num add", "text": "3" },
-        { "cls": "txt add", "text": "f" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "2" },
-        { "cls": "txt", "text": "b" },
-        { "cls": "num", "text": "4" },
-        { "cls": "txt", "text": "b" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "txt", "text": "c" },
-        { "cls": "num", "text": "5" },
-        { "cls": "txt", "text": "c" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "4" },
-        { "cls": "txt", "text": "d" },
-        { "cls": "num", "text": "6" },
-        { "cls": "txt", "text": "d" }
-      ]
-    },
-    {
-      "change": 1,
-      "cells": [
-        { "cls": "num del", "text": "5" },
-        { "cls": "txt del", "text": "e" },
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num del", "text": "6" },
-        { "cls": "txt del", "text": "f" },
-        { "cls": "num", "text": "" },
-        { "cls": "txt empty", "text": "" }
-      ]
-    }
+    { "kind": "eq", "a": { "line": 1, "text": "a" }, "b": { "line": 1, "text": "a" } },
+    { "kind": "chg", "a": null, "b": { "line": 2, "text": "e" }, "change": 0 },
+    { "kind": "chg", "a": null, "b": { "line": 3, "text": "f" } },
+    { "kind": "eq", "a": { "line": 2, "text": "b" }, "b": { "line": 4, "text": "b" } },
+    { "kind": "eq", "a": { "line": 3, "text": "c" }, "b": { "line": 5, "text": "c" } },
+    { "kind": "eq", "a": { "line": 4, "text": "d" }, "b": { "line": 6, "text": "d" } },
+    { "kind": "chg", "a": { "line": 5, "text": "e" }, "b": null, "change": 1 },
+    { "kind": "chg", "a": { "line": 6, "text": "f" }, "b": null }
   ],
   "unified": [
-    {
-      "cells": [
-        { "cls": "num", "text": "1" },
-        { "cls": "num", "text": "1" },
-        { "cls": "txt", "text": "a" }
-      ]
-    },
-    {
-      "change": 0,
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "2" },
-        { "cls": "txt add", "text": "e" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num add", "text": "" },
-        { "cls": "num add", "text": "3" },
-        { "cls": "txt add", "text": "f" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "2" },
-        { "cls": "num", "text": "4" },
-        { "cls": "txt", "text": "b" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "3" },
-        { "cls": "num", "text": "5" },
-        { "cls": "txt", "text": "c" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num", "text": "4" },
-        { "cls": "num", "text": "6" },
-        { "cls": "txt", "text": "d" }
-      ]
-    },
-    {
-      "change": 1,
-      "cells": [
-        { "cls": "num del", "text": "5" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "e" }
-      ]
-    },
-    {
-      "cells": [
-        { "cls": "num del", "text": "6" },
-        { "cls": "num del", "text": "" },
-        { "cls": "txt del", "text": "f" }
-      ]
-    }
+    { "kind": "eq", "a": 1, "b": 1, "text": "a" },
+    { "kind": "add", "a": null, "b": 2, "text": "e", "change": 0 },
+    { "kind": "add", "a": null, "b": 3, "text": "f" },
+    { "kind": "eq", "a": 2, "b": 4, "text": "b" },
+    { "kind": "eq", "a": 3, "b": 5, "text": "c" },
+    { "kind": "eq", "a": 4, "b": 6, "text": "d" },
+    { "kind": "del", "a": 5, "b": null, "text": "e", "change": 1 },
+    { "kind": "del", "a": 6, "b": null, "text": "f" }
   ]
 }

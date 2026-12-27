@@ -1,16 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { barcodeCases } from './barcode.ts';
-import {
-  captureOutputs,
-  downloadCount,
-  frames,
-  matchFileList,
-  matchGolden,
-  takeDownload,
-} from './harness.ts';
+import { captureOutputs, downloadCount, frames, takeDownload, goldenSpec } from './harness.ts';
 
 // Records, for each input in barcode.ts at the default settings, what the page shows (info line
 // and messages), what its encoder returns (value, modules, add-on), and the SVG it downloads.
+
+const golden = goldenSpec('barcode', 'public/barcode/index.html', () =>
+  barcodeCases.flatMap((c) =>
+    c.rejected ? [`barcode/${c.id}.json`] : [`barcode/${c.id}.json`, `barcode/${c.id}.svg`],
+  ),
+);
 
 declare const BarcodeCore: {
   encode(
@@ -74,9 +73,9 @@ for (const c of barcodeCases) {
       await page.click('[data-export="svg"]');
       const svg = await takeDownload(page, n);
       file = svg.name;
-      matchGolden(`barcode/${c.id}.svg`, new TextDecoder().decode(svg.bytes));
+      golden.match(`barcode/${c.id}.svg`, new TextDecoder().decode(svg.bytes));
     }
-    matchGolden(`barcode/${c.id}.json`, {
+    golden.match(`barcode/${c.id}.json`, {
       case: c,
       ...shown,
       encoding: encoding(enc),
@@ -84,12 +83,3 @@ for (const c of barcodeCases) {
     });
   });
 }
-
-test('Barcode golden: no other files', () => {
-  const files: string[] = [];
-  for (const c of barcodeCases) {
-    files.push(`barcode/${c.id}.json`);
-    if (!c.rejected) files.push(`barcode/${c.id}.svg`);
-  }
-  matchFileList('barcode', files);
-});
