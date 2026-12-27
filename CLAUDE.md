@@ -207,9 +207,9 @@ Run `npm run golden` only when a change to a legacy page is meant to change
 its output. Arguments after `npm run golden --` go to the last step of the
 script (`staging.ts apply`), not to Playwright. To record only some specs, run
 the steps by hand: `npm run build`, `node tests/golden/staging.ts clear`,
-`GOLDEN_UPDATE=1 npx playwright test <spec>`, then `node
-tests/golden/staging.ts apply`. Once `public/pdf/index.html` is gone, `pdf-fixtures.ts` leaves the
-fixtures alone.
+`GOLDEN_UPDATE=1 npx playwright test <spec>`, then
+`node tests/golden/staging.ts apply`. Once `public/pdf/index.html` is gone,
+`pdf-fixtures.ts` leaves the fixtures alone.
 
 Once a tool is ported and its page leaves `public/`, its spec is skipped and
 its golden files are frozen. The port compares against them in its own tests
@@ -231,7 +231,19 @@ port must reproduce:
   how the legacy page and pdf-lib draw, so they become `drawn` (a widget or
   flattened field draws text or paths) and `marked` (a check box or radio
   button shows a look other than its `/Off` one). Flattened check boxes and
-  radio buttons also need `describePdf` of the fixture that was opened.
+  radio buttons also need `describePdf` of the fixture that was opened, and
+  are found by their box: flattened boxes are compared exactly and matched to
+  the opened PDF's widgets within 0.01. A port must therefore flatten each
+  field into a Form XObject whose `/BBox` maps onto the widget's `/Rect`, as
+  pdf-lib does. A field drawn straight into the page content leaves no `forms`
+  entry and fails. A flattened box is `marked: true` when it draws one of the
+  opened widget's non-Off looks or a new look with text (a check mark from a
+  font), `false` when it draws the widget's `/Off` look, and `'unknown'` when
+  it draws a new look without text, which could be an empty box or a check
+  mark made of paths. A port that flattens with new path drawings must check
+  those boxes another way: reuse the opened PDF's looks, or render the page.
+  The records already hold `'unknown'` for the new `/Off` looks that the
+  legacy page's `markAppearance` draws.
 
 A port builds the same shape from its own output and compares it with the
 helper's result for the golden file, read with `readGoldenJson` or

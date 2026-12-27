@@ -418,7 +418,7 @@ export type PdfRecord = { download: string } & (
 
 /** A Form XObject on a page, as pdfFacts gives it to ports. */
 export type PortForm =
-  | { box: number[]; kind: 'box'; marked: boolean }
+  | { box: number[]; kind: 'box'; marked: boolean | 'unknown' }
   | { box: number[]; kind: 'field' | 'other'; drawn: boolean };
 
 /** A widget, as pdfFacts gives it to ports. */
@@ -449,10 +449,12 @@ const sameBox = (a: number[], b: number[]) =>
  * Path counts and hashes are reduced to what does not depend on how the legacy page and
  * pdf-lib draw. A check box or radio button is `marked` when the look in use is not its /Off
  * look. Any other widget, and any other flattened field, is `drawn` when it draws text or
- * paths. Flattened check boxes and radio buttons are found by their box among the widgets of
- * `input`, the facts of the PDF that was opened (`describePdf` of its fixture). One is
- * `marked` when it draws one of that widget's own non-Off looks, or a new look with text in
- * it (a check mark drawn with a font).
+ * paths. Flattened check boxes and radio buttons are found by their box (within 0.01) among
+ * the widgets of `input`, the facts of the PDF that was opened (`describePdf` of its fixture).
+ * One is `marked: true` when it draws one of that widget's non-Off looks or a new look with
+ * text in it (a check mark drawn with a font), `false` when it draws the widget's /Off look,
+ * and `'unknown'` when it draws a new look without text, which could be an empty box or a
+ * check mark drawn with paths.
  */
 export function pdfFacts(r: PdfRecord, input?: PdfFacts): PortPdfFacts[] {
   const inputWidgets = (input?.fields ?? []).flatMap((f) =>
@@ -468,8 +470,10 @@ export function pdfFacts(r: PdfRecord, input?: PdfFacts): PortPdfFacts[] {
         if (from && isBox(from.type)) {
           const looks = from.w.appearance?.looks ?? {};
           const on = Object.entries(looks).filter(([k]) => k !== 'Off');
-          const marked =
-            on.some(([, h]) => h === form.hash) || (form.hash !== looks.Off && form.text > 0);
+          let marked: boolean | 'unknown' = 'unknown';
+          if (on.some(([, h]) => h === form.hash)) marked = true;
+          else if (form.hash === looks.Off) marked = false;
+          else if (form.text > 0) marked = true;
           return { box: form.box, kind: 'box', marked };
         }
         return {
