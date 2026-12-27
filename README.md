@@ -23,6 +23,7 @@ unchanged.
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
 | [Image Toolkit](https://ghaliomar.com/quick-tools/image/) | Compress, resize and convert images, remove metadata and open HEIC photos. | Works fully offline |
 | [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
+| [Diagram Scratchpad](https://ghaliomar.com/quick-tools/diagram/) | Type WaveDrom, Graphviz or Mermaid source, see the diagram, save it as SVG, PNG or PDF. | Works fully offline |
 | [Data Query](https://ghaliomar.com/quick-tools/query/) | Query CSV, JSON, Parquet and Excel files with SQL. Converts between JSON, YAML and TOML. | Works fully offline |
 
 ### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
@@ -540,6 +541,86 @@ Compares two versions of a text, such as code, a config file or a draft.
 Diffs are computed with [jsdiff](https://github.com/kpdecker/jsdiff)
 (BSD-3-Clause), the `diff` package on npm.
 
+### Diagram Scratchpad ([`diagram/`](https://ghaliomar.com/quick-tools/diagram/))
+
+For timing diagrams, register layouts, state machines and flowcharts that end
+up in a document or on a slide.
+
+- **Languages.** WaveDrom (timing diagrams with `signal`, register and
+  bit-field diagrams with `reg`, logic diagrams with `assign`), Graphviz DOT,
+  and Mermaid 12 (flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
+  timeline, packet, block and the other types in 12.4.1). Each language keeps
+  its own source. The examples menu has a bus transfer, a 32-bit control
+  register, a full adder, a UART receiver state machine, a sequence diagram
+  and a flowchart.
+- **Live preview.** Draws about 0.5 s after typing stops.
+  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac)
+  draws at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
+  <kbd>Tab</kbd> moves to the next control. The preview fits the panel or
+  shows the diagram at 100%.
+- **Settings.** WaveDrom skin (default, narrow or low key; a `config.skin` in
+  the source wins), Graphviz layout engine (dot, neato, fdp, sfdp, circo,
+  twopi, osage, patchwork) and Mermaid theme (default, neutral, forest, base).
+- **Errors** show under the preview, with the line number when the library
+  gives one, and the last good drawing stays on screen, dimmed. A Graphviz
+  layout that takes longer than 10 s is stopped.
+- **Export.** SVG keeps the library's size (px for WaveDrom and Mermaid, pt for
+  Graphviz) and is always transparent. PNG comes at 1x, 2x or 4x and records
+  96, 192 or 384 dpi. PDF is vector, one page the size of the diagram, at
+  1 px = 0.75 pt, drawn with the styles the browser works out for the SVG.
+  Its labels use the standard PDF fonts (Helvetica, Times or Courier, normal
+  or bold), so they can come out slightly wider or narrower than on screen.
+  PNG and PDF take a transparent or white background. *Copy SVG* copies the
+  SVG source and *Copy PNG* the image. Files are named `diagram.svg` and so
+  on, or after the opened file.
+- **Files.** Open or drop a `.json` or `.json5` (WaveDrom), `.dot` or `.gv`
+  (Graphviz), or `.mmd` or `.mermaid` (Mermaid) file of up to 200 KB.
+- **Share link**: `diagram/#lang=dot&z=…`, with the source compressed with
+  deflate-raw and written in base64url. A link replaces the saved source of
+  its language only.
+- **Saved state.** The language, each language's source and the settings are
+  kept in `localStorage` under `quick-tools:diagram`.
+- **Large Mermaid sources.** Mermaid runs on the page with no time limit, so a
+  source near 200 KB can stall the page for a few seconds. A saved Mermaid
+  source over 20 KB is therefore not drawn when the page opens; Ctrl+Enter or
+  an edit draws it.
+- **Dark mode.** The preview uses WaveDrom's dark skin (the narrow and low key
+  skins are shown with inverted colors), light lines and text for Graphviz
+  unless the source sets colors, and Mermaid's dark theme. Downloads always
+  use the light versions.
+
+A share link can carry any source, so the page treats what the libraries draw
+as untrusted:
+
+- WaveDrom sources are parsed as JSON5 and never run. WaveDrom's own loader
+  evaluates the text as JavaScript; the page does not use it, and a source
+  written as a program gets an error.
+- Mermaid runs with `securityLevel: 'strict'` and SVG text labels
+  (`htmlLabels: false`). A diagram's own settings cannot turn HTML labels back
+  on or add CSS or fonts. Layout uses dagre unless a diagram asks for
+  `layout: elk`.
+- Every SVG goes through DOMPurify and a second check before it is shown or
+  saved: no scripts, event attributes, `foreignObject` or images, and links and
+  CSS `url()` only to `#ids` inside the drawing. The preview shows that SVG as
+  an image.
+- The page's Content Security Policy refuses requests to other hosts, so
+  nothing in a diagram can load from elsewhere, even while Mermaid draws it in
+  the page to measure text.
+
+Drawing uses [WaveDrom](https://wavedrom.com/) 3.11.1 with bit-field,
+logidrom, onml, tspan and json5 (all MIT);
+[viz.js](https://github.com/mdaines/viz-js) 3.32.0 (MIT), which holds Graphviz
+16.1.3 (EPL-2.0) and Expat 2.11.0 (MIT) compiled to WebAssembly and runs in a
+web worker; and [Mermaid](https://mermaid.js.org/) 12.4.1 (MIT, with its
+dependencies under their own licenses, among them elkjs under EPL-2.0).
+[DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 cleans the SVG, and
+[jsPDF](https://github.com/parallax/jsPDF) 4.2.1 with
+[svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 writes the PDF.
+Everything is bundled; nothing loads from a CDN. The page and WaveDrom load
+about 84 KB compressed. Graphviz adds 473 KB on the first graph, Mermaid 183 KB
+on the first diagram plus 13 to 50 KB for each further diagram type, and the
+PDF writer 148 KB on the first PDF.
+
 ### Data Query ([`query/`](https://ghaliomar.com/quick-tools/query/))
 
 For looking into data files with SQL, without a database server.
@@ -681,6 +762,11 @@ keeps its own license:
 | `assets/writer.worker-*.js` in the build, from npm | [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1, used by the PDF Toolkit, with its copies of @pdf-lib/standard-fonts and UPNG.js, and with [fflate](https://github.com/101arrowz/fflate) 0.8.4, [culori](https://github.com/Evercoder/culori) 4.0.2, [node-html-better-parser](https://github.com/Sharcoux/node-html-parser) 1.5.9, [html-entities](https://github.com/mdevils/html-entities) 2.6.2 and [tslib](https://github.com/microsoft/tslib) 2.9.1 | MIT; tslib 0BSD; the standard font metrics come from Adobe's Core 14 AFM files | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
 | The PDF Toolkit's Fill & sign chunk in the build, from npm | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 with @pdf-lib/standard-fonts 1.0.0, @pdf-lib/upng 1.0.1, [pako](https://github.com/nodeca/pako) 1.0.11 and tslib 1.14.1 | MIT; pako MIT and Zlib; tslib 0BSD; the same Adobe font metrics | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
+| `assets/index-*.js` of the Diagram Scratchpad in the build, from npm | [WaveDrom](https://github.com/wavedrom/wavedrom) 3.11.1 with bit-field, logidrom, onml, tspan and json5 | MIT | [`src/tools/diagram/LICENSE-wavedrom.txt`](src/tools/diagram/LICENSE-wavedrom.txt) |
+| `assets/graphviz-worker-*.js` in the build, from npm | [viz.js](https://github.com/mdaines/viz-js) 3.32.0 (`@viz-js/viz`) with Graphviz 16.1.3 and Expat 2.11.0, used by the Diagram Scratchpad | MIT; Graphviz EPL-2.0 | [`src/tools/diagram/LICENSE-graphviz.txt`](src/tools/diagram/LICENSE-graphviz.txt) |
+| `assets/mermaid-render-*.js`, `assets/mermaid-parser.core-*.js` and the diagram chunks they load, in the build, from npm | [Mermaid](https://github.com/mermaid-js/mermaid) 12.4.1 and its dependencies, among them elkjs (`assets/elk-*.js`), used by the Diagram Scratchpad | MIT; dependencies under MIT, ISC, BSD-3-Clause, Apache-2.0 and EPL-2.0 (elkjs) | [`src/tools/diagram/LICENSE-mermaid.txt`](src/tools/diagram/LICENSE-mermaid.txt) |
+| `assets/jspdf.es.min-*.js` and `assets/svg2pdf.es.min-*.js` in the build, from npm | [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 with their dependencies, used by the Diagram Scratchpad | MIT | [`src/tools/diagram/LICENSE-jspdf.txt`](src/tools/diagram/LICENSE-jspdf.txt) |
+| `assets/purify.es-*.js` in the build, from npm, loaded by the Diagram Scratchpad and shared with Mermaid and jsPDF | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 | MPL-2.0 or Apache-2.0 | [`src/tools/diagram/LICENSE-dompurify.txt`](src/tools/diagram/LICENSE-dompurify.txt) |
 | The Image Toolkit's worker and `assets/*.wasm` codec files in the build, from npm | [jSquash](https://github.com/jamsinclair/jSquash) (`@jsquash/jpeg` 1.6.0, `@jsquash/png` 3.1.1, `@jsquash/oxipng` 2.3.0, `@jsquash/webp` 1.5.0, `@jsquash/avif` 2.1.1, `@jsquash/resize` 2.1.1) with MozJPEG, libwebp, libavif, libaom, OxiPNG and the Rust png and resize crates | Apache-2.0; the codecs BSD, IJG, zlib and MIT | [`src/tools/image/LICENSE-jsquash.txt`](src/tools/image/LICENSE-jsquash.txt) |
 | `assets/libheif-*.js` and `assets/libheif-*.wasm` in the build, unmodified from npm | [libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 1.0.15, as built by [libheif-js](https://github.com/catdad-experiments/libheif-js) 1.23.7, used by the Image Toolkit | LGPL-3.0 | [`src/tools/image/LICENSE-libheif.txt`](src/tools/image/LICENSE-libheif.txt) |
 | `assets/lite.esm-*.js` in the build, from npm | [exifr](https://github.com/MikeKovarik/exifr) 7.1.3 (lite build), used by the Image Toolkit | MIT | [`src/tools/image/LICENSE-exifr.txt`](src/tools/image/LICENSE-exifr.txt) |

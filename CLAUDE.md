@@ -78,10 +78,13 @@ Playwright needs Chromium: `npx playwright install chromium`.
   entry satisfies Rolldown and its output is dropped. `/src/` in a page shell
   is an alias for the repository's `src/`. `#default-font/` points MathJax's
   default font at the MathJax TeX font, so the build does not bundle the New
-  Computer Modern font as well. A small plugin makes the dev and
-  preview servers serve `folder/index.html` at `folder/` and redirect `folder`
-  to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
-  Another, used only in the build, renders the index into its shell.
+  Computer Modern font as well. `html2canvas` and `canvg`, which jsPDF loads
+  only for methods no page uses, resolve to a stub
+  (`src/tools/diagram/jspdf-unused.ts`), so the build does not ship them. A
+  small plugin makes the dev and preview servers serve `folder/index.html` at
+  `folder/` and redirect `folder` to `folder/`, as GitHub Pages does, for
+  folders in `pages/` and `public/`. Another, used only in the build, renders
+  the index into its shell.
 - `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
   pull requests and on `main`; upload and deploy to Pages on `main` only.
 
@@ -177,7 +180,8 @@ and is not in the registry.
 - Unit tests are `src/**/*.test.ts(x)`, run by Vitest from the repository
   root. They run in Node; a test that needs a DOM starts with
   `// @vitest-environment happy-dom`, and component tests use
-  `@testing-library/preact`.
+  `@testing-library/preact`. DOMPurify does not sanitize under happy-dom, so the
+  Diagram Scratchpad's sanitizer tests use `// @vitest-environment jsdom`.
 - Page tests are `tests/*.spec.ts`, run by Playwright in Chromium against
   `dist/` served by `vite preview`. Build first; `npm run test:e2e` does.
 - Playwright serves `dist/` on port 4173, or on the port in
@@ -345,6 +349,9 @@ each module. Use these instead of writing new copies.
   `tests/shared-exports.spec.ts`. With `shareContents: true`, `pdfDocument`
   gives pages with the same content string one shared content stream, so 100
   identical pages cost little more than one.
+  `export/svg-image.ts` turns an SVG element drawn by a library into an SVG
+  file (`svgFile`) or a PNG (`svgPng`, after checking `fitsCanvas`); the LaTeX
+  and Diagram Scratchpads use it.
 
 A `Drawing` is in drawing units with y pointing down. The writers draw its
 parts in this order:
