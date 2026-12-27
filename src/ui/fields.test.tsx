@@ -56,6 +56,50 @@ describe('TextField', () => {
     expect(input.getAttribute('aria-describedby')).toBe(`${hint.id} ${error.id}`);
   });
 
+  it('shows a warning with an icon, linked but not invalid', () => {
+    const { rerender, container } = render(
+      <TextField id="name" label="Name" hint="As printed." value="" onInput={() => undefined} />,
+    );
+    const line = container.querySelector('#name-warning');
+    expect(line?.getAttribute('aria-live')).toBe('polite');
+    expect(line?.textContent).toBe('');
+    expect(screen.getByLabelText('Name').getAttribute('aria-describedby')).toBe('name-hint');
+    rerender(
+      <TextField
+        id="name"
+        label="Name"
+        hint="As printed."
+        warning="Longer than most labels."
+        value=""
+        onInput={() => undefined}
+      />,
+    );
+    const input = screen.getByLabelText('Name');
+    expect(container.querySelector('#name-warning')).toBe(line);
+    expect(line?.classList.contains('ui-warning')).toBe(true);
+    expect(line?.textContent).toBe('Longer than most labels.');
+    expect(line?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe('name-hint name-warning');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('lists hint, warning and error in that order', () => {
+    render(
+      <TextField
+        id="both"
+        label="Both"
+        hint="Hint."
+        warning="Warning."
+        error="Error."
+        value=""
+        onInput={() => undefined}
+      />,
+    );
+    const input = screen.getByLabelText('Both');
+    expect(input.getAttribute('aria-describedby')).toBe('both-hint both-warning both-error');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('passes through attributes, events and a ref', () => {
     const ref = createRef<HTMLInputElement>();
     const onKeyDown = vi.fn();
@@ -182,5 +226,38 @@ describe('CheckboxField', () => {
     expect(box.id).toBe('quiet');
     expect(box.getAttribute('aria-describedby')).toBe('quiet-hint quiet-error');
     expect(box.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('takes a warning', () => {
+    render(
+      <CheckboxField
+        id="loose"
+        label="Loose"
+        warning="Some readers need it."
+        checked={false}
+        onChange={() => undefined}
+      />,
+    );
+    const box = screen.getByLabelText('Loose');
+    expect(box.getAttribute('aria-describedby')).toBe('loose-warning');
+    expect(box.hasAttribute('aria-invalid')).toBe(false);
+  });
+});
+
+describe('SelectField', () => {
+  it('takes a warning', () => {
+    render(
+      <SelectField
+        id="size"
+        label="Size"
+        value="a"
+        options={[{ value: 'a', label: 'A' }]}
+        onChange={() => undefined}
+        warning="Small."
+      />,
+    );
+    const select = screen.getByLabelText('Size');
+    expect(select.getAttribute('aria-describedby')).toBe('size-warning');
+    expect(select.hasAttribute('aria-invalid')).toBe(false);
   });
 });

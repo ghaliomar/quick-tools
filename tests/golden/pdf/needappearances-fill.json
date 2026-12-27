@@ -1,0 +1,95 @@
+{
+  "case": {
+    "id": "needappearances-fill",
+    "file": "form-needappearances.pdf",
+    "values": { "yes_only": { "checked": true }, "was_checked": { "checked": false } }
+  },
+  "fieldList": [
+    ["Prefilled", "From /V", "text · p. 1"],
+    ["Yes only", "checked", "checkbox · p. 1"],
+    ["Was checked", "not checked", "checkbox · p. 1"],
+    ["Stale", "Fresh", "text · p. 1"]
+  ],
+  "download": "form-needappearances-filled.pdf",
+  "pdf": {
+    "pageCount": 1,
+    "pages": [
+      {
+        "text": ["N1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": [],
+        "forms": [],
+        "annotations": 4
+      }
+    ],
+    "acroForm": true,
+    "fields": [
+      {
+        "name": "prefilled",
+        "type": "text",
+        "value": "From /V",
+        "widgets": [
+          { "page": 0, "rect": [39.5, 699.5, 241, 23], "state": null, "appearance": null }
+        ]
+      },
+      {
+        "name": "yes_only",
+        "type": "checkbox",
+        "value": true,
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 649.5, 17, 17],
+            "state": "Yes",
+            "appearance": {
+              "states": ["Yes"],
+              "looks": { "Yes": "e487ce32ca62" },
+              "text": [],
+              "paths": 2,
+              "hash": "e487ce32ca62"
+            }
+          }
+        ]
+      },
+      {
+        "name": "was_checked",
+        "type": "checkbox",
+        "value": false,
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [99.5, 649.5, 17, 17],
+            "state": "Off",
+            "appearance": {
+              "states": ["Off", "Yes"],
+              "looks": { "Off": "8e6ebde42945", "Yes": "e487ce32ca62" },
+              "text": [],
+              "paths": 2,
+              "hash": "8e6ebde42945"
+            }
+          }
+        ]
+      },
+      {
+        "name": "stale",
+        "type": "text",
+        "value": "Fresh",
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 599.5, 241, 23],
+            "state": null,
+            "appearance": {
+              "states": null,
+              "looks": null,
+              "text": ["Stale"],
+              "paths": 1,
+              "hash": "b81ff7a60e45"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

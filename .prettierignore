@@ -6,3 +6,4 @@ test-results/
 package-lock.json
 *.md
 tests/golden/*/
+src/vendor/
