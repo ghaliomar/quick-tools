@@ -15,6 +15,22 @@ describe('TextField', () => {
     expect(input.hasAttribute('aria-invalid')).toBe(false);
   });
 
+  it('keeps an empty error line mounted and links it only while it has text', () => {
+    const { rerender, container } = render(
+      <TextField id="link" label="Link" value="" onInput={() => undefined} />,
+    );
+    const line = container.querySelector('#link-error');
+    expect(line?.getAttribute('aria-live')).toBe('polite');
+    expect(line?.textContent).toBe('');
+    expect(screen.getByLabelText('Link').hasAttribute('aria-describedby')).toBe(false);
+    rerender(
+      <TextField id="link" label="Link" value="" onInput={() => undefined} error="Required" />,
+    );
+    expect(container.querySelector('#link-error')).toBe(line);
+    expect(line?.textContent).toBe('Required');
+    expect(screen.getByLabelText('Link').getAttribute('aria-describedby')).toBe('link-error');
+  });
+
   it('reports typed text', () => {
     const onInput = vi.fn();
     render(<TextField label="Name" value="" onInput={onInput} />);

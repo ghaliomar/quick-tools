@@ -170,6 +170,16 @@ test('tab row works with the keyboard', async ({ page }) => {
   await expect(link).toHaveAttribute('aria-selected', 'true');
 });
 
+test('an empty error line takes no space', async ({ page }) => {
+  await openDemo(page);
+  const gap = await page.getByLabel('Empty', { exact: true }).evaluate((input) => {
+    const field = input.closest('.ui-field');
+    if (!field) throw new Error('no field');
+    return field.getBoundingClientRect().bottom - input.getBoundingClientRect().bottom;
+  });
+  expect(gap).toBeLessThan(0.5);
+});
+
 test('number field keeps every step when keys arrive faster than renders', async ({ page }) => {
   await openDemo(page);
   const size = page.getByLabel('Size');

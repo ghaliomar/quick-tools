@@ -49,6 +49,8 @@ export function useDraft<T>(
     awaiting: boolean;
     /** The next render shows the prop. */
     settling: boolean;
+    /** Counts reports, so only the latest one clears `awaiting`. */
+    reports: number;
   } | null>(null);
   const [, rerender] = useState(0);
 
@@ -59,6 +61,7 @@ export function useDraft<T>(
       prop: value,
       awaiting: false,
       settling: false,
+      reports: 0,
     };
   }
   const s = state.current;
@@ -95,7 +98,16 @@ export function useDraft<T>(
       if (Object.is(next, s.latest)) return;
       s.latest = next;
       s.awaiting = true;
+      const report = ++s.reports;
       onChange(next);
+      // Preact renders in a microtask, so by the next task the parent has
+      // answered. If it ignored the report, later changes to `value` come from
+      // elsewhere and apply at once. A parent that answers later than that (after
+      // a timer or a fetch) is treated the same way, so its adjusted value
+      // replaces the typed text.
+      setTimeout(() => {
+        if (s.reports === report) s.awaiting = false;
+      }, 0);
     },
     settle: () => {
       s.settling = true;

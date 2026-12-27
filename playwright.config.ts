@@ -10,7 +10,7 @@ import { defineConfig, devices } from '@playwright/test';
 // that server serves. The host is fixed to 127.0.0.1 so the server and the
 // browser agree on IPv4.
 const host = '127.0.0.1';
-const portText = process.env.QT_PREVIEW_PORT ?? '4173';
+const portText = process.env.QT_PREVIEW_PORT || '4173';
 if (!/^[1-9]\d*$/.test(portText) || Number(portText) > 65535) {
   throw new Error(`QT_PREVIEW_PORT must be a port number from 1 to 65535, not "${portText}"`);
 }

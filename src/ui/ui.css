@@ -234,6 +234,16 @@ hr {
   font-weight: 500;
 }
 
+/* An empty error line stays in the page for screen readers but takes no space. */
+.ui-error:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .ui-input:disabled,
 .ui-select select:disabled,
 .ui-textarea:disabled {

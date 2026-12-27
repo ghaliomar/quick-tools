@@ -36,11 +36,10 @@ function FieldNotes({ id, hint, error }: { id: string; hint?: unknown; error?: u
           {hint as ComponentChildren}
         </p>
       )}
-      {error !== undefined && (
-        <p class="ui-error" id={`${id}-error`} aria-live="polite">
-          {error as ComponentChildren}
-        </p>
-      )}
+      {/* Always mounted, so screen readers announce an error when it appears. */}
+      <p class="ui-error" id={`${id}-error`} aria-live="polite">
+        {error as ComponentChildren}
+      </p>
     </>
   );
 }

@@ -62,6 +62,14 @@ describe('ColorField', () => {
     expect(hex().value).toBe('#0a7655');
   });
 
+  it('restores the value on Enter after partial input', () => {
+    render(<Picker onChange={() => undefined} />);
+    hex().focus();
+    fireEvent.input(hex(), { target: { value: '#12' } });
+    fireEvent.keyDown(hex(), { key: 'Enter' });
+    expect(hex().value).toBe('#0a7655');
+  });
+
   it('takes values from the swatch', () => {
     const onChange = vi.fn();
     render(<Picker onChange={onChange} />);

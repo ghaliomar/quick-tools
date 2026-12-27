@@ -170,6 +170,57 @@ describe('NumberField', () => {
   });
 });
 
+/** A parent that ignores reports and sets the value only from its own button. */
+function Fixed() {
+  const [value, setValue] = useState(10);
+  return (
+    <>
+      <NumberField label="Count" value={value} onChange={() => undefined} />
+      <button onClick={() => setValue(777)}>Set 777</button>
+    </>
+  );
+}
+
+/** A parent that stores a rounded value after a timer. */
+function Slow() {
+  const [value, setValue] = useState(10);
+  return (
+    <NumberField
+      label="Count"
+      value={value}
+      onChange={(next) => setTimeout(() => setValue(next - (next % 8)), 20)}
+    />
+  );
+}
+
+const tick = (ms = 0) =>
+  act(async () => {
+    await new Promise((done) => setTimeout(done, ms));
+  });
+
+describe('NumberField with other parents', () => {
+  it('applies a change from outside while focused after an ignored report', async () => {
+    render(<Fixed />);
+    field().focus();
+    fireEvent.input(field(), { target: { value: '55' } });
+    await tick();
+    expect(field().value).toBe('55');
+    // A shortcut or script changes the value while the field keeps focus.
+    fireEvent.click(screen.getByText('Set 777'));
+    expect(field().value).toBe('777');
+  });
+
+  it('shows the value of a parent that answers after a timer, even while focused', async () => {
+    render(<Slow />);
+    field().focus();
+    fireEvent.input(field(), { target: { value: '100' } });
+    expect(field().value).toBe('100');
+    await tick(40);
+    // The answer arrives after the report has been settled, so it applies at once.
+    expect(field().value).toBe('96');
+  });
+});
+
 function Margin({ onChange }: { onChange: (value: number | null) => void }) {
   const [value, setValue] = useState<number | null>(null);
   return (

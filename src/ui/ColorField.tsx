@@ -61,6 +61,9 @@ export function ColorField(props: ColorFieldProps) {
             const next = normalizeHex(text);
             if (next !== null) draft.report(next);
           }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') draft.settle();
+          }}
           onBlur={() => draft.settle()}
         />
       </span>

@@ -8,14 +8,16 @@ export interface NumberLimits {
 /**
  * Reads a number as typed, without fitting it to any limits. Returns null when
  * the text is not a number. A comma is read as the decimal separator, except
- * before exactly three digits ("1,000"), or anywhere when `step` is 1 or
+ * before exactly three digits after a whole part other than 0 ("1,000"), or
+ * anywhere when `step` is 1 or
  * more: then the comma may separate thousands, so the text is rejected.
  */
 export function readNumber(text: string, step?: number): number | null {
   const trimmed = text.trim();
   if (trimmed.includes(',') && step !== undefined && step >= 1) return null;
-  // A comma before exactly three digits reads as a thousands separator ("1,000").
-  if (/,\d{3}(?!\d)/.test(trimmed)) return null;
+  // A comma before exactly three digits reads as a thousands separator
+  // ("1,000"), unless the whole part is 0 ("0,254").
+  if (/,\d{3}(?!\d)/.test(trimmed) && !/^[+-]?0,/.test(trimmed)) return null;
   const normalized = trimmed.replace(',', '.');
   if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(normalized)) return null;
   return Number(normalized);

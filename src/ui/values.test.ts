@@ -20,6 +20,14 @@ describe('parseNumber', () => {
     expect(parseNumber('1,000', { step: 0.001 })).toBeNull();
     expect(parseNumber('2,5')).toBe(2.5);
     expect(parseNumber('0,1234')).toBe(0.1234);
+    expect(parseNumber('12,345')).toBeNull();
+    expect(parseNumber('1,5')).toBe(1.5);
+  });
+
+  it('reads a comma before three digits as a decimal point after a whole part of 0', () => {
+    expect(parseNumber('0,254')).toBe(0.254);
+    expect(parseNumber('-0,125')).toBe(-0.125);
+    expect(parseNumber('0,254', { step: 0.001 })).toBe(0.254);
   });
 
   it('rejects a comma when the step is 1 or more, since it may separate thousands', () => {
