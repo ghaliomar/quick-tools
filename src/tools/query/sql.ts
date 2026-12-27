@@ -98,9 +98,12 @@ function withoutLeadingComments(sql: string): string {
   }
 }
 
-/** True for INSTALL, FORCE INSTALL and LOAD, which the page refuses: extensions are off. */
+/**
+ * True for INSTALL, FORCE INSTALL, LOAD and UPDATE EXTENSIONS, also as a prepared statement,
+ * which the page refuses: extensions are off.
+ */
 export function isExtensionStatement(statement: string): boolean {
-  return /^(?:force\s+)?(?:install|load|update\s+extensions)\b/i.test(
+  return /^(?:prepare\s+\S+\s+as\s+)?(?:force\s+)?(?:install|load|update\s+extensions)\b/i.test(
     withoutLeadingComments(statement),
   );
 }
@@ -192,10 +195,24 @@ export function copyStatements(statement: string, file: string, format: ExportFo
   return [`COPY (${s}\n) ${to}`, `COPY (SELECT * FROM (${s}\n)) ${to}`];
 }
 
-/** The column names and DuckDB types of a statement's result, when it can be used as a subquery. */
-export function describeStatement(statement: string): string {
-  return `DESCRIBE SELECT * FROM (${trimStatement(statement)}\n)`;
+/**
+ * DESCRIBE for a statement's result: the statement itself, or wrapped as a subquery, which
+ * SHOW and SUMMARIZE need. The plain form keeps repeated column names (a subquery renames them).
+ */
+export function describeStatement(statement: string, wrap = true): string {
+  const s = trimStatement(statement);
+  return wrap ? `DESCRIBE SELECT * FROM (${s}\n)` : `DESCRIBE ${s}\n`;
 }
+
+/** The SQL the page puts around a statement, which error messages should not show. */
+export const WRAPPER_PREFIXES = [
+  'DESCRIBE SELECT * FROM (',
+  'SELECT COLUMNS(*)::VARCHAR FROM (',
+  'SELECT count(*) AS n FROM (',
+  'COPY (SELECT * FROM (',
+  'COPY (',
+  'DESCRIBE ',
+] as const;
 
 /**
  * A statement's result with every value as DuckDB's own text, for the result table: DuckDB

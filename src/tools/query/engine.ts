@@ -40,7 +40,15 @@ export interface QueryResult {
   ms: number;
   /** The last statement, which Export writes out again. */
   statement: string;
+  /**
+   * The statement ran whole (CALL, PRAGMA, INSERT … RETURNING): Export writes the rows already
+   * read instead of running it again.
+   */
+  whole: boolean;
 }
+
+/** The table Export fills with a whole-statement result for COPY, dropped right after. */
+const EXPORT_TABLE = '__quick_tools_export';
 
 export interface Column {
   name: string;
@@ -116,6 +124,8 @@ export class Engine {
   #abort: (() => void) | null = null;
   /** Settles when a restart in progress has finished. */
   #restarting: Promise<void> | null = null;
+  /** The rows of the last whole-statement result, for Export. */
+  #whole: { result: QueryResult; table: Table } | null = null;
   #exportCount = 0;
 
   /** Starts DuckDB. `progress` follows the download of the WebAssembly module. */
@@ -239,7 +249,7 @@ export class Engine {
   async tables(): Promise<{ name: string; kind: 'view' | 'table' }[]> {
     const { meta } = await this.#ready();
     const result = await meta.query(
-      "SELECT table_name AS name, table_type AS type FROM information_schema.tables WHERE table_schema = 'main' ORDER BY table_name",
+      `SELECT table_name AS name, table_type AS type FROM information_schema.tables WHERE table_schema = 'main' AND table_name <> '${EXPORT_TABLE}' ORDER BY table_name`,
     );
     return result.toArray().map((row: { name: string; type: string }) => ({
       name: row.name,
@@ -285,6 +295,8 @@ export class Engine {
 
   /** Starts DuckDB again and brings back the opened files. Tables made by queries are lost. */
   restart(progress?: Progress): Promise<void> {
+    if (this.#restarting) return this.#restarting;
+    this.#whole = null;
     const restarting = this.#restart(progress);
     this.#restarting = restarting;
     return restarting.finally(() => {
@@ -367,18 +379,21 @@ export class Engine {
       // prints the values. Others (CALL, PRAGMA, EXPLAIN, INSERT … RETURNING) are run as they
       // are, with the values printed here from Arrow.
       let described: ResultColumn[] | null = null;
-      try {
-        const table = await (await user.send(describeStatement(last))).readAll();
-        described = table.flatMap((b) =>
-          (b.toArray() as unknown as { column_name: string; column_type: string }[]).map((r) => ({
-            name: r.column_name,
-            type: r.column_type,
-            numeric: isNumericTypeName(r.column_type),
-          })),
-        );
-      } catch (error) {
-        this.#check();
-        if (!isParserError(error)) throw error;
+      for (const wrap of [false, true]) {
+        try {
+          const table = await (await user.send(describeStatement(last, wrap))).readAll();
+          described = table.flatMap((b) =>
+            (b.toArray() as unknown as { column_name: string; column_type: string }[]).map((r) => ({
+              name: r.column_name,
+              type: r.column_type,
+              numeric: isNumericTypeName(r.column_type),
+            })),
+          );
+          break;
+        } catch (error) {
+          this.#check();
+          if (!isParserError(error)) throw error;
+        }
       }
       this.#check();
       if (!described) {
@@ -391,13 +406,16 @@ export class Engine {
           if (rows.length >= SHOWN_ROWS) break;
           rows.push(...batchRows(batch, SHOWN_ROWS - rows.length));
         }
-        return {
+        const result: QueryResult = {
           columns: resultColumns(table.schema.fields),
           rows,
           total: table.numRows,
           ms: performance.now() - started,
           statement: last,
+          whole: true,
         };
+        this.#whole = { result, table };
+        return result;
       }
       const reader = await user.send(displayStatement(last), true);
       this.#check();
@@ -427,16 +445,42 @@ export class Engine {
         }
       }
       this.#check();
-      return { columns, rows, total, ms: performance.now() - started, statement: last };
+      return {
+        columns,
+        rows,
+        total,
+        ms: performance.now() - started,
+        statement: last,
+        whole: false,
+      };
     });
   }
 
-  /** Writes a statement's whole result in a format, through DuckDB's COPY. */
-  exportResult(statement: string, format: ExportFormat): Promise<Uint8Array> {
+  /**
+   * Writes a result in a format, through DuckDB's COPY: the statement runs again, or, for a
+   * whole-statement result, the rows already read are copied from a table made for the purpose.
+   */
+  exportResult(result: QueryResult, format: ExportFormat): Promise<Uint8Array> {
     return this.#guard(async () => {
-      const { db, user } = await this.#ready();
+      const { db, user, meta } = await this.#ready();
       const file = `export-${++this.#exportCount}.${format === 'tsv' ? 'tsv' : format}`;
-      const [plain, wrapped] = copyStatements(statement, file, format);
+      if (result.whole) {
+        if (this.#whole?.result !== result)
+          throw new Error('Run the statement again to export its result.');
+        await meta.query(`DROP TABLE IF EXISTS ${quoteIdent(EXPORT_TABLE)}`);
+        try {
+          await meta.insertArrowTable(this.#whole.table, { name: EXPORT_TABLE, create: true });
+          const [copy] = copyStatements(`FROM ${quoteIdent(EXPORT_TABLE)}`, file, format);
+          await meta.query(copy as string);
+          return await db.copyFileToBuffer(file);
+        } finally {
+          await meta
+            .query(`DROP TABLE IF EXISTS ${quoteIdent(EXPORT_TABLE)}`)
+            .catch(() => undefined);
+          await db.dropFile(file).catch(() => undefined);
+        }
+      }
+      const [plain, wrapped] = copyStatements(result.statement, file, format);
       try {
         try {
           await user.send(plain as string);

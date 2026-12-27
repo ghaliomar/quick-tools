@@ -390,7 +390,7 @@ export function QueryTab({ sql, onSql, toast }: QueryTabProps) {
     await job(
       'Exporting',
       async (engine) => {
-        const bytes = await engine.exportResult(r.statement, format);
+        const bytes = await engine.exportResult(r, format);
         const base = exportName(r.statement);
         downloadBytes(
           bytes as Uint8Array<ArrayBuffer>,
@@ -408,7 +408,7 @@ export function QueryTab({ sql, onSql, toast }: QueryTabProps) {
     await job(
       'Copying',
       async (engine) => {
-        const bytes = await engine.exportResult(r.statement, 'tsv');
+        const bytes = await engine.exportResult(r, 'tsv');
         const text = new TextDecoder().decode(bytes);
         toast.show((await copyText(text)) ? 'Copied as TSV' : 'Clipboard unavailable');
       },

@@ -402,6 +402,10 @@ function writeToml(value: unknown, notes: string[]): string {
   }
   const dropped: string[] = [];
   const prepared = mapLeaves(value, (v, path) => {
+    if (typeof v === 'bigint' && (v > 9223372036854775807n || v < -9223372036854775808n))
+      throw new ConvertError(
+        `TOML integers hold 64 bits, and ${pathText(path)} is ${String(v)}. Write it as a string or a float.`,
+      );
     if (v !== null) return v;
     const last = path[path.length - 1];
     if (typeof last === 'number')

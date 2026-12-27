@@ -437,6 +437,58 @@ test('exports DESCRIBE and SUMMARIZE results', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('error lines, repeated column names and whole-statement exports', async ({ page }) => {
+  const problems = await open(page);
+  await openFiles(page, ['people.csv']);
+  await expect(status(page)).toHaveText(/^4 rows/);
+
+  // Errors quote the statement as typed, with the caret under the right place.
+  await run(page, 'SELECT nope');
+  const binder = (await sqlError(page).textContent()) ?? '';
+  expect(binder).toContain('Binder Error');
+  expect(binder).not.toContain('COLUMNS(*)');
+  expect(binder).not.toContain('DESCRIBE');
+  expect(binder).toContain('LINE 1: SELECT nope\n               ^');
+  expect(binder.match(/LINE 1:/g)).toHaveLength(1);
+  await run(page, "SELECT 'x'::INT");
+  const conversion = (await sqlError(page).textContent()) ?? '';
+  expect(conversion).toContain('Conversion Error');
+  expect(conversion).not.toMatch(/COLUMNS\(\*\)|DESCRIBE SELECT/);
+
+  // Repeated names stay as they are, as in an export.
+  await run(page, 'SELECT 1 AS a, 2 AS a', /^1 row/);
+  expect(await result(page).locator('.query-col-name').allTextContents()).toEqual(['a', 'a']);
+
+  const save = async (label: string) => {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: label }).click();
+    return readFileSync((await (await download).path()) ?? '', 'utf8');
+  };
+  // INSERT … RETURNING runs once; Export writes the rows already read.
+  await run(
+    page,
+    "CREATE TABLE notes (id INTEGER, body VARCHAR); INSERT INTO notes VALUES (1, 'a'), (2, 'b') RETURNING *",
+    /^2 rows/,
+  );
+  expect(await save('Download CSV')).toBe('id,body\n1,a\n2,b\n');
+  expect(JSON.parse(await save('Download JSON'))).toEqual([
+    { id: 1, body: 'a' },
+    { id: 2, body: 'b' },
+  ]);
+  await expect(sqlError(page)).toHaveText('');
+  await run(page, 'SELECT count(*) FROM notes', /^1 row/);
+  expect(await bodyRows(page)).toEqual([['2']]);
+  // CALL exports the same way, and the helper table never shows in the list.
+  await run(page, "CALL pragma_table_info('notes')", /^2 rows/);
+  const info = await save('Download CSV');
+  expect(info.split('\n')[0]).toBe('cid,name,type,notnull,dflt_value,pk');
+  await expect(page.locator('.query-table').getByLabel('Table name')).toHaveCount(2);
+
+  await run(page, 'PREPARE p AS LOAD httpfs');
+  await expect(sqlError(page)).toHaveText(NO_EXTENSIONS);
+  expect(problems).toEqual([]);
+});
+
 test('Cancel starts DuckDB again when a query cannot be interrupted', async ({ page }) => {
   test.setTimeout(150_000);
   const problems = await open(page);

@@ -112,6 +112,8 @@ describe('isExtensionStatement', () => {
     expect(isExtensionStatement('force install spatial')).toBe(true);
     expect(isExtensionStatement('  -- x\n/* y */ LOAD httpfs')).toBe(true);
     expect(isExtensionStatement('UPDATE EXTENSIONS')).toBe(true);
+    expect(isExtensionStatement('PREPARE p AS LOAD httpfs')).toBe(true);
+    expect(isExtensionStatement('PREPARE p AS SELECT 1')).toBe(false);
     expect(isExtensionStatement('SELECT * FROM loads')).toBe(false);
     expect(isExtensionStatement("SELECT 'LOAD x'")).toBe(false);
   });
@@ -152,6 +154,9 @@ describe('nested block comments', () => {
 describe('display statements', () => {
   it('reads a statement as a subquery', () => {
     expect(describeStatement('SUMMARIZE t;')).toBe('DESCRIBE SELECT * FROM (SUMMARIZE t\n)');
+    expect(describeStatement('SELECT 1 AS a, 2 AS a', false)).toBe(
+      'DESCRIBE SELECT 1 AS a, 2 AS a\n',
+    );
     expect(displayStatement('SELECT 1 -- x')).toBe(
       'SELECT COLUMNS(*)::VARCHAR FROM (SELECT 1 -- x\n)',
     );

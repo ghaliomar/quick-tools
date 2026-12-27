@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { duckdbError, isParserError, queryErrorText, NO_EXTENSIONS, NO_NETWORK } from './errors';
+import {
+  cleanExcerpts,
+  duckdbError,
+  isParserError,
+  queryErrorText,
+  NO_EXTENSIONS,
+  NO_NETWORK,
+} from './errors';
 import { DEFAULT_SAVED, parseSaved } from './state';
 
 describe('parseSaved', () => {
@@ -77,5 +84,49 @@ describe('duckdbError', () => {
     expect(isParserError(new Error('Parser Error: syntax error at or near ")"'))).toBe(true);
     expect(isParserError(new Error('Binder Error: no column x'))).toBe(false);
     expect(duckdbError('{not json').text).toBe('{not json');
+  });
+});
+
+describe('cleanExcerpts', () => {
+  it('drops the SQL put around the statement and moves the caret', () => {
+    const text = [
+      'Binder Error: Referenced column "nope" not found in FROM clause!',
+      '',
+      'LINE 1: SELECT COLUMNS(*)::VARCHAR FROM (SELECT nope',
+      '                                                ^',
+    ].join('\n');
+    expect(cleanExcerpts(text)).toBe(
+      [
+        'Binder Error: Referenced column "nope" not found in FROM clause!',
+        '',
+        'LINE 1: SELECT nope',
+        '               ^',
+      ].join('\n'),
+    );
+    expect(cleanExcerpts('X\n\nLINE 1: DESCRIBE SELECT * FROM (SELECT 1\n        ^')).toBe(
+      'X\n\nLINE 1: SELECT 1\n        ^',
+    );
+  });
+
+  it('keeps the statement as typed when it starts like a wrapper', () => {
+    const text =
+      'Catalog Error: Table nope does not exist!\n\nLINE 1: DESCRIBE nope\n                 ^';
+    expect(cleanExcerpts(text, 'DESCRIBE nope')).toBe(text);
+    expect(
+      cleanExcerpts('X\n\nLINE 1: DESCRIBE SELECT nope\n                ^', 'SELECT nope'),
+    ).toBe('X\n\nLINE 1: SELECT nope\n        ^');
+  });
+
+  it('shows a repeated excerpt once', () => {
+    const block = 'LINE 1: SELECT x\n               ^';
+    expect(cleanExcerpts(`Parser Error: x\n\n${block}\n\n${block}`)).toBe(
+      `Parser Error: x\n\n${block}`,
+    );
+  });
+
+  it('does not add the network line for the word httpfs alone', () => {
+    expect(queryErrorText(new Error('Catalog Error: Table with name httpfs does not exist!'))).toBe(
+      'Catalog Error: Table with name httpfs does not exist!',
+    );
   });
 });

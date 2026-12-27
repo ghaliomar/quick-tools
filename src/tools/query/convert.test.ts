@@ -129,10 +129,13 @@ describe('notes and errors', () => {
   });
 
   it('keeps large integers exact', () => {
-    const r = convertData('{"id": 12345678901234567890}', 'json', 'toml');
-    expect(r.text).toBe('id = 12345678901234567890\n');
-    expect(plain(parseData(r.text, 'toml').value)).toEqual({ id: '12345678901234567890' });
-    expect(convertData(r.text, 'toml', 'json').text).toBe('{\n  "id": 12345678901234567890\n}\n');
+    const r = convertData('{"id": 1234567890123456789}', 'json', 'toml');
+    expect(r.text).toBe('id = 1234567890123456789\n');
+    expect(plain(parseData(r.text, 'toml').value)).toEqual({ id: '1234567890123456789' });
+    expect(convertData(r.text, 'toml', 'json').text).toBe('{\n  "id": 1234567890123456789\n}\n');
+    expect(() => convertData('{"a": {"id": 12345678901234567890}}', 'json', 'toml')).toThrow(
+      'TOML integers hold 64 bits, and a.id is 12345678901234567890. Write it as a string or a float.',
+    );
   });
 
   it('writes NaN and infinity as null in JSON, with a note', () => {
