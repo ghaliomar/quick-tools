@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DiagramError } from './errors.ts';
-import { JSON5_ONLY, parseWaveJson, renderWave, resolveSkin } from './wavedrom.ts';
+import {
+  JSON5_ONLY,
+  parseWaveJson,
+  renderWave,
+  resolveSkin,
+  TOO_LARGE,
+  WAVE_LIMITS,
+} from './wavedrom.ts';
 
 const globals = globalThis as { pwned?: unknown };
 
@@ -117,7 +124,7 @@ describe('limits', () => {
   });
 
   it('keeps other errors as WaveDrom reports them', () => {
-    const source = parseWaveJson("{ signal: [{ name: 'a', wave: '01', period: 1e308 }] }");
+    const source = parseWaveJson("{ signal: [{ name: 'a', wave: '01' }], edge: [5] }");
     let message = '';
     try {
       renderWave(source, { skin: 'default', dark: false });
@@ -126,5 +133,74 @@ describe('limits', () => {
     }
     expect(message).toMatch(/^WaveDrom could not draw this source: /);
     expect(message).not.toContain('nested too deeply');
+  });
+
+  it('refuses numbers that would make WaveDrom draw without end, in a few ms', () => {
+    const started = performance.now();
+    expect(() => parseWaveJson("{ signal: [{ name: 'a', wave: '01', period: 1e308 }] }")).toThrow(
+      TOO_LARGE,
+    );
+    expect(performance.now() - started).toBeLessThan(50);
+    const refused = [
+      "{ signal: [{ wave: '01', period: 65 }] }",
+      "{ signal: [{ wave: '01', period: 'Infinity' }] }",
+      "{ signal: [{ wave: '01', phase: 1e6 }] }",
+      "{ signal: [['group', { wave: '01', phase: -1e6 }]] }",
+      "{ signal: [{ wave: '01' }], config: { hscale: 1e308 } }",
+      "{ signal: [{ wave: '01' }], config: { hbounds: [0, 1e12] } }",
+      "{ signal: [{ wave: '01' }], head: { tick: 1e300 } }",
+      "{ signal: [{ wave: '01' }], foot: { tock: ['1e300', 2] } }",
+      `{ signal: [{ wave: '${'1'.repeat(5000)}', period: 64 }] }`,
+      '{ reg: [{ bits: 1e9 }] }',
+      '{ reg: [{ bits: 4000 }, { bits: 4000 }] }',
+      '{ reg: [{ bits: -8 }] }',
+      '{ reg: [{ bits: 8 }], config: { lanes: 1e6 } }',
+      '{ reg: [{ bits: 8 }], config: { hspace: 1e308 } }',
+    ];
+    for (const text of refused) expect(() => parseWaveJson(text), text).toThrow(TOO_LARGE);
+  });
+
+  it('accepts the largest real diagrams', () => {
+    const lanes = Array.from(
+      { length: 40 },
+      () => `{ wave: '${'01'.repeat(100)}', period: 2, phase: 0.5 }`,
+    );
+    const source = parseWaveJson(
+      `{ signal: [${lanes.join(',')}], config: { hscale: 4 }, head: { tick: 0, every: 4 } }`,
+    );
+    expect(source.kind).toBe('signal');
+    expect(
+      parseWaveJson('{ reg: [{ bits: 64 }, { bits: 64 }], config: { lanes: 8, hspace: 2000 } }')
+        .kind,
+    ).toBe('reg');
+  });
+
+  it('draws the longest lane allowed in reasonable time, and refuses one brick more', () => {
+    const atLimit = `{ signal: [{ name: 'a', wave: '${'01'.repeat(WAVE_LIMITS.laneBricks / 2)}' }], head: { tick: 0 } }`;
+    const started = performance.now();
+    const drawn = renderWave(parseWaveJson(atLimit), { skin: 'default', dark: false });
+    expect(drawn.svg.startsWith('<svg')).toBe(true);
+    expect(performance.now() - started).toBeLessThan(2000);
+
+    const over = `{ signal: [{ name: 'a', wave: '${'01'.repeat(WAVE_LIMITS.laneBricks / 2)}0' }] }`;
+    const refused = performance.now();
+    expect(() => parseWaveJson(over)).toThrow(TOO_LARGE);
+    expect(performance.now() - refused).toBeLessThan(50);
+    // Period, hscale and phase count too.
+    const longer = `{ signal: [{ wave: '${'1'.repeat(5000)}', period: 2 }], config: { hscale: 2 } }`;
+    expect(() => parseWaveJson(longer)).not.toThrow();
+    expect(() =>
+      parseWaveJson(
+        `{ signal: [{ wave: '${'1'.repeat(5000)}', period: 2, phase: 1 }], config: { hscale: 2 } }`,
+      ),
+    ).toThrow(TOO_LARGE);
+  });
+
+  it('limits the total over all lanes', () => {
+    const lane = `{ wave: '${'1'.repeat(WAVE_LIMITS.laneBricks)}' }`;
+    const six = Array.from({ length: 6 }, () => lane).join(',');
+    expect(WAVE_LIMITS.bricks).toBe(120_000);
+    expect(() => parseWaveJson(`{ signal: [${six}] }`)).not.toThrow();
+    expect(() => parseWaveJson(`{ signal: [${six}, { wave: '1' }] }`)).toThrow(TOO_LARGE);
   });
 });
