@@ -10,5 +10,7 @@ export type WriterRequest =
   | { id: number; op: 'build'; items: readonly BuildItem[]; options: ImageOptions };
 
 export type WriterReply =
+  /** Sent once when the worker has started. */
+  | { ready: true }
   | { id: number; ok: true; value: OpenResult | Uint8Array<ArrayBuffer> }
   | { id: number; ok: false; error: string };

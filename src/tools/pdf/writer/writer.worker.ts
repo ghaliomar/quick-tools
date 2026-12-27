@@ -32,3 +32,5 @@ self.addEventListener('message', (event: MessageEvent<WriterRequest>) => {
     post({ id: req.id, ok: false, error: e instanceof Error ? e.message : String(e) });
   });
 });
+
+post({ ready: true });

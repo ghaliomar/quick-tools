@@ -42,7 +42,9 @@ import type { DisplayDocs } from './render/pdfjs';
 import { ThumbStore, thumbKey, type ThumbKey } from './render/thumbs';
 import { dropBeforeId, movedMessage } from './reorder';
 import { toSaved, type PdfOptions } from './settings';
-import type { BuildItem, PdfWriter } from './writer/types';
+import type { WriterClient } from './writer/client';
+import { WriterStopped } from './writer/errors';
+import type { BuildItem } from './writer/types';
 import { zip } from './zip';
 import pdfLibLicense from './LICENSE-pdf-lib.txt?url';
 import pdfjsLicense from './LICENSE-pdfjs.txt?url';
@@ -100,7 +102,7 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
   const anchor = useRef<number | null>(null);
   const nextId = useRef(1);
   const docs = useRef<DisplayDocs | null>(null);
-  const writerRef = useRef<PdfWriter | null>(null);
+  const writerRef = useRef<WriterClient | null>(null);
   const adding = useRef<Promise<void>>(Promise.resolve());
   const toolbar = useRef<HTMLDivElement>(null);
   const noticesRef = useRef<HTMLUListElement>(null);
@@ -123,9 +125,16 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
     [],
   );
 
-  const writer = async () => (writerRef.current ??= (await loadWriter()).startWriter());
+  const writer = async () => {
+    // A writer whose worker never started holds nothing yet: a new one replaces it.
+    if (writerRef.current?.failedToStart()) writerRef.current = null;
+    const { startWriter } = await loadWriter();
+    clearReload();
+    return (writerRef.current ??= startWriter());
+  };
   const displayDocs = async () => {
     const { DisplayDocs } = await loadPdfjs();
+    clearReload();
     return (docs.current ??= new DisplayDocs());
   };
 
@@ -158,6 +167,14 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
     if ((noticesRef.current?.getBoundingClientRect().top ?? 0) < 0) toast.show(text, 6000);
   };
 
+  /** Removes the reload notice once code loads again. */
+  const clearReload = () =>
+    setNotices((list) =>
+      list.some((x) => x.text === RELOAD_MESSAGE)
+        ? list.filter((x) => x.text !== RELOAD_MESSAGE)
+        : list,
+    );
+
   /** A notice, unless the same one is already shown. */
   const noticeOnce = (text: string) => {
     setNotices((list) =>
@@ -186,6 +203,7 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
   // ----- adding files -----
 
   const addSource = (source: Source, entries: PageEntry[]) => {
+    clearReload();
     sourcesRef.current = [...sourcesRef.current, source];
     setSources(sourcesRef.current);
     // One undo step per file, taken just before its pages appear.
@@ -283,6 +301,7 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
           else await addImage(file, bytes);
         } catch (e) {
           if (needsReload(e)) noticeOnce(RELOAD_MESSAGE);
+          else if (e instanceof WriterStopped) noticeOnce(e.message);
           else notice(`${file.name}: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
@@ -447,6 +466,7 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
       await run();
     } catch (e) {
       if (needsReload(e)) noticeOnce(RELOAD_MESSAGE);
+      else if (e instanceof WriterStopped) noticeOnce(e.message);
       else notice(`Could not build the PDF: ${e instanceof Error ? e.message : String(e)}`);
     }
     busyRef.current = false;

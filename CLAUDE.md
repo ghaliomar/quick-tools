@@ -438,8 +438,11 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
   time.
 - pdf.js and the writer load with the first file, through `lazy()` in
   `lazy.ts`. A failed load (a chunk gone after a deploy) is not kept, and the
-  page says "The page was updated; reload it to continue." The writer client
-  says the same when its worker fails.
+  page says "The page was updated; reload it to continue." until a later load
+  succeeds. The writer's worker posts `ready` when it starts: an error before
+  that gets the same notice, and the next try starts a new worker if nothing
+  was given to the failed one; an error after it says "The PDF writer
+  stopped; reload the page."
 - `Grid.tsx` is the page list with mouse, touch and keyboard moves;
   `PdfPage.tsx` holds the state and the rest of the page.
 - `pdf/#sign` redirects to `pdf/sign/`. That page (`pages/pdf/sign/index.html`,

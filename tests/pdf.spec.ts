@@ -435,13 +435,52 @@ test('asks for a reload when code from the old version is gone', async ({ page }
   await expect(cards(page)).toHaveCount(0);
 });
 
-test('asks for a reload when the writer worker cannot start', async ({ page }) => {
-  await page.route(/\/assets\/writer\.worker-[^/]*\.js$/, (route) => route.abort());
+test('a writer worker that cannot start is replaced on the next try', async ({ page }) => {
+  // The first request for the worker script fails, as after a new deploy; later ones work.
+  let blocked = 0;
+  await page.route(/\/assets\/writer\.worker-[^/]*\.js$/, (route) =>
+    blocked++ ? route.continue() : route.abort(),
+  );
   await open(page);
   await page.setInputFiles('#pdf-file', fixture('a.pdf'));
-  await expect(page.locator('.pdf-notices li')).toHaveText([
-    /^The page was updated; reload it to continue\./,
-  ]);
+  const notices = page.locator('.pdf-notices li');
+  await expect(notices).toHaveText([/^The page was updated; reload it to continue\./]);
+  await expect(cards(page)).toHaveCount(0);
+  // The next file starts a new worker, and the notice goes once it loads.
+  await add(page, [fixture('b.pdf')], 2);
+  await expect(notices).toHaveCount(0);
+  expect(blocked).toBe(2);
+  const saved = await download(page, () => page.click('#pdf-save-all'));
+  expect((await describePdf(saved.bytes)).pageCount).toBe(2);
+});
+
+test('says when the writer stops after it started', async ({ page }) => {
+  // Keeps the writer worker, so the test can report an error from it.
+  await page.addInitScript(() => {
+    const Original = window.Worker;
+    window.Worker = class extends Original {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        if (String(url).includes('writer.worker'))
+          (window as unknown as { __writer: Worker }).__writer = this;
+      }
+    };
+  });
+  await open(page);
+  await add(page, [fixture('a.pdf')], 3);
+  await page.evaluate(() =>
+    (window as unknown as { __writer: Worker }).__writer.dispatchEvent(
+      new ErrorEvent('error', { message: 'stopped' }),
+    ),
+  );
+  const notices = page.locator('.pdf-notices li');
+  await page.click('#pdf-save-all');
+  await expect(notices).toHaveText([/^The PDF writer stopped; reload the page\./]);
+  // Its files are gone with it, so the page does not start another writer.
+  await page.setInputFiles('#pdf-file', fixture('b.pdf'));
+  await expect(page.locator('.pdf-status')).toBeEmpty();
+  await expect(notices).toHaveText([/^The PDF writer stopped; reload the page\./]);
+  await expect(cards(page)).toHaveCount(3);
 });
 
 test('links the license notices', async ({ page }) => {
