@@ -115,4 +115,16 @@ describe('limits', () => {
     }
     expect(message).toBe('The source is nested too deeply to draw.');
   });
+
+  it('keeps other errors as WaveDrom reports them', () => {
+    const source = parseWaveJson("{ signal: [{ name: 'a', wave: '01', period: 1e308 }] }");
+    let message = '';
+    try {
+      renderWave(source, { skin: 'default', dark: false });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/^WaveDrom could not draw this source: /);
+    expect(message).not.toContain('nested too deeply');
+  });
 });

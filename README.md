@@ -566,10 +566,12 @@ up in a document or on a slide.
 - **Export.** SVG keeps the library's size (px for WaveDrom and Mermaid, pt for
   Graphviz) and is always transparent. PNG comes at 1x, 2x or 4x and records
   96, 192 or 384 dpi. PDF is vector, one page the size of the diagram, at
-  1 px = 0.75 pt. Its labels use the standard PDF fonts, so they can come out
-  slightly wider or narrower than on screen. PNG and PDF take a transparent or
-  white background. *Copy SVG* copies the SVG source and *Copy PNG* the image.
-  Files are named `diagram.svg` and so on, or after the opened file.
+  1 px = 0.75 pt, drawn with the styles the browser works out for the SVG.
+  Its labels use the standard PDF fonts (Helvetica, Times or Courier, normal
+  or bold), so they can come out slightly wider or narrower than on screen.
+  PNG and PDF take a transparent or white background. *Copy SVG* copies the
+  SVG source and *Copy PNG* the image. Files are named `diagram.svg` and so
+  on, or after the opened file.
 - **Files.** Open or drop a `.json` or `.json5` (WaveDrom), `.dot` or `.gv`
   (Graphviz), or `.mmd` or `.mermaid` (Mermaid) file of up to 200 KB.
 - **Share link**: `diagram/#lang=dot&z=…`, with the source compressed with

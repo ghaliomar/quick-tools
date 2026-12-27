@@ -65,12 +65,87 @@ function isLocalLink(value: string): boolean {
   return /^#[^\s]*$/.test(value.trim());
 }
 
+/**
+ * SVG presentation attributes: their values are read as CSS, so they get the
+ * same check as a style sheet.
+ */
+const PRESENTATION = new Set([
+  'alignment-baseline',
+  'baseline-shift',
+  'clip',
+  'clip-path',
+  'clip-rule',
+  'color',
+  'color-interpolation',
+  'color-interpolation-filters',
+  'cursor',
+  'direction',
+  'display',
+  'dominant-baseline',
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'filter',
+  'flood-color',
+  'flood-opacity',
+  'font',
+  'font-family',
+  'font-size',
+  'font-size-adjust',
+  'font-stretch',
+  'font-style',
+  'font-variant',
+  'font-weight',
+  'image-rendering',
+  'letter-spacing',
+  'lighting-color',
+  'marker',
+  'marker-end',
+  'marker-mid',
+  'marker-start',
+  'mask',
+  'opacity',
+  'overflow',
+  'paint-order',
+  'pointer-events',
+  'shape-rendering',
+  'stop-color',
+  'stop-opacity',
+  'stroke',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stroke-opacity',
+  'stroke-width',
+  'text-anchor',
+  'text-decoration',
+  'text-rendering',
+  'transform',
+  'transform-origin',
+  'unicode-bidi',
+  'vector-effect',
+  'visibility',
+  'word-spacing',
+  'writing-mode',
+]);
+
+/** Whether a value has a url() that points outside the document. */
+function externalUrl(value: string): boolean {
+  for (const match of value.matchAll(URL_CALL)) {
+    if (!(match[2] ?? '').trim().startsWith('#')) return true;
+  }
+  return false;
+}
+
 function attributeProblem(name: string, value: string): boolean {
   const lower = name.toLowerCase();
   if (lower === 'href' || lower.endsWith(':href')) return !isLocalLink(value);
-  // Style and presentation attributes are read as CSS, so every value gets
-  // the same check as a style sheet.
-  return cssProblem(value) !== null;
+  if (lower === 'style' || PRESENTATION.has(lower)) return cssProblem(value) !== null;
+  // Other attributes (ids, classes, titles, labels) are not read as CSS, but
+  // a url() pointing elsewhere is still removed.
+  return externalUrl(value);
 }
 
 const CONFIG: Config = {

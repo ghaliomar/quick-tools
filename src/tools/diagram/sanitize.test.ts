@@ -80,6 +80,17 @@ describe('sanitizeSvg', () => {
     expect(out).toContain('mask="url(#ok)"');
   });
 
+  it('keeps text attributes that only look like CSS', () => {
+    const out = clean(
+      '<a xlink:href="#n" xlink:title="see path\\to or image(1)"><rect class="a\\b" id="x\\y" aria-label="element (2)"/></a>' +
+        '<rect data-note="url(https://evil.example/x)"/>',
+    );
+    expect(out).toContain('xlink:title="see path\\to or image(1)"');
+    expect(out).toContain('class="a\\b"');
+    expect(out).toContain('aria-label="element (2)"');
+    expect(out).not.toContain('evil');
+  });
+
   it('cleans style sheets rule by rule', () => {
     const out = clean(
       '<style>@import url(https://evil.example/s.css); .a{fill:red} .b{background:url(https://evil.example/b.png)} @font-face{font-family:x;src:url(https://evil.example/f.woff)} .c{stroke:url(#m)}</style>',

@@ -35,7 +35,14 @@ export function mermaidError(error: unknown, source?: string): DiagramError {
   let message = raw;
   const parse = /^Parse error on line \d+:\n[^\n]*\n-*\^\n([\s\S]*)$/.exec(raw);
   if (parse?.[1]) message = parse[1];
-  message = message.replace(/\s+/g, ' ').trim();
+  // Langium parsers put the position in the text ("Lexer error on line 2,
+  // column 5: ..."), counted in Mermaid's cleaned copy. The mapped line is
+  // shown in front instead.
+  message = message
+    .replace(/\s*\bon line \d+(?:,\s*column \d+)?/gi, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+:/g, ':')
+    .trim();
   if (message.length > 300) message = `${message.slice(0, 297)}...`;
   if (!message) message = 'Mermaid could not draw this diagram.';
   if (line !== undefined && source !== undefined) line = mermaidLineMap(source)(line);

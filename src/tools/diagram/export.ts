@@ -123,8 +123,63 @@ function sizeInPx(size: string): string {
 /** Ids svg2pdf can look up: it fails on ids that do not start with a letter or _. */
 const PLAIN_ID = /^[A-Za-z_][\w-]*$/;
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
+
+/** Attributes of a `use` element that do not carry over to the group that replaces it. */
+const USE_ONLY = new Set(['x', 'y', 'width', 'height', 'href', 'xlink:href', 'id']);
+
+/**
+ * Replaces each `use` with a copy of what it points to, in a group moved by
+ * the use's x and y. svg2pdf draws a used element as a form XObject whose
+ * /BBox is the content's bounding box, and for a single horizontal line (such
+ * as WaveDrom's flat high and low levels) that box has no height, so the line
+ * is clipped away.
+ */
+export function inlineUses(root: Element): void {
+  const byId = new Map<string, Element>();
+  for (const element of root.querySelectorAll('[id]')) {
+    const id = element.getAttribute('id');
+    if (id !== null && !byId.has(id)) byId.set(id, element);
+  }
+  // A use can point at a group that holds other uses; each pass replaces one
+  // level. Uses that point at an ancestor of themselves, or at nothing, are
+  // removed.
+  for (let pass = 0; pass < 8; pass++) {
+    const uses = [...root.querySelectorAll('use')];
+    if (uses.length === 0) return;
+    for (const use of uses) {
+      const href = use.getAttribute('href') ?? use.getAttributeNS(XLINK_NS, 'href') ?? '';
+      const target = href.startsWith('#') ? byId.get(href.slice(1)) : undefined;
+      if (!target || target.contains(use)) {
+        use.remove();
+        continue;
+      }
+      const group = use.ownerDocument.createElementNS(SVG_NS, 'g');
+      for (const { name, value } of [...use.attributes]) {
+        if (!USE_ONLY.has(name)) group.setAttribute(name, value);
+      }
+      const x = Number(use.getAttribute('x') ?? 0) || 0;
+      const y = Number(use.getAttribute('y') ?? 0) || 0;
+      const transform = [use.getAttribute('transform'), x || y ? `translate(${x},${y})` : '']
+        .filter(Boolean)
+        .join(' ');
+      if (transform) group.setAttribute('transform', transform);
+      const clone = target.cloneNode(true) as Element;
+      // The copy must not repeat ids; references keep pointing at the original.
+      clone.removeAttribute('id');
+      for (const inner of clone.querySelectorAll('[id]')) inner.removeAttribute('id');
+      if (clone.localName === 'symbol') group.append(...clone.childNodes);
+      else group.append(clone);
+      use.replaceWith(group);
+    }
+  }
+  for (const use of root.querySelectorAll('use')) use.remove();
+}
+
 /**
  * A copy of the drawing for svg2pdf:
+ * - each `use` is replaced by a copy of its target (see `inlineUses`);
  * - font lists end in a generic family, since svg2pdf falls back to Times
  *   for names it does not know, such as Helvetica with a capital or B612;
  * - font weights are normal or bold;
@@ -134,12 +189,17 @@ const PLAIN_ID = /^[A-Za-z_][\w-]*$/;
  */
 export function pdfReady(svg: Element): Element {
   const copy = svg.cloneNode(true) as Element;
+  inlineUses(copy);
   const elements = [copy, ...copy.querySelectorAll('*')];
+  const taken = new Set(elements.map((element) => element.getAttribute('id')));
   const renamed = new Map<string, string>();
+  let next = 1;
   for (const element of elements) {
     const id = element.getAttribute('id');
     if (id === null || PLAIN_ID.test(id)) continue;
-    const name = `pdf-id-${renamed.size + 1}`;
+    while (taken.has(`pdf-id-${next}`)) next++;
+    const name = `pdf-id-${next}`;
+    taken.add(name);
     renamed.set(id, name);
     element.setAttribute('id', name);
   }
@@ -163,7 +223,10 @@ export function pdfReady(svg: Element): Element {
     );
   for (const element of elements) {
     for (const { name, value } of [...element.attributes]) {
-      if (name === 'font-family') element.setAttribute(name, withGenericFont(value));
+      // An empty font attribute (Mermaid writes font-weight="") means nothing
+      // in a browser, but would read as a value here.
+      if (name.startsWith('font-') && !value.trim()) element.removeAttribute(name);
+      else if (name === 'font-family') element.setAttribute(name, withGenericFont(value));
       else if (name === 'font-weight') element.setAttribute(name, pdfFontWeight(value));
       else if (name === 'font-size') element.setAttribute(name, sizeInPx(value));
       else if (name === 'style') element.setAttribute(name, fixCss(value));
@@ -185,6 +248,69 @@ export function pdfReady(svg: Element): Element {
   return copy;
 }
 
+/** Properties that `inlineComputedStyles` writes into each element's style. */
+const INLINED = [
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-opacity',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'opacity',
+  'font-family',
+  'font-size',
+  'font-style',
+  'font-weight',
+  'text-anchor',
+  'dominant-baseline',
+] as const;
+
+/**
+ * Writes the browser's computed styles into each element's style attribute
+ * and removes the style sheets. svg2pdf applies only part of CSS (Mermaid's
+ * class diagrams use selectors it misses, so hollow triangles came out solid
+ * and class names lost their bold), while the browser has already worked out
+ * every value. The drawing is put in the page out of sight for this; it has
+ * been cleaned, and the page's CSP refuses anything it could load.
+ */
+export function inlineComputedStyles(drawing: Element): void {
+  const holder = document.createElement('div');
+  holder.setAttribute('aria-hidden', 'true');
+  holder.style.cssText = 'position:absolute;left:-100000px;top:0;overflow:hidden';
+  holder.append(drawing);
+  document.body.append(holder);
+  try {
+    const elements = [drawing, ...drawing.querySelectorAll('*')];
+    const values = elements.map((element) => {
+      const computed = getComputedStyle(element);
+      const declarations: string[] = [];
+      for (const property of INLINED) {
+        let value = computed.getPropertyValue(property).trim();
+        if (!value) continue;
+        if (property === 'font-weight') value = pdfFontWeight(value);
+        if (property === 'font-family') value = withGenericFont(value);
+        declarations.push(`${property}:${value}`);
+      }
+      if (computed.getPropertyValue('display') === 'none') declarations.push('display:none');
+      if (computed.getPropertyValue('visibility') === 'hidden')
+        declarations.push('visibility:hidden');
+      return declarations.join(';');
+    });
+    elements.forEach((element, index) => {
+      if (element.localName === 'style') return;
+      element.setAttribute('style', values[index] ?? '');
+    });
+    for (const sheet of drawing.querySelectorAll('style')) sheet.remove();
+  } finally {
+    holder.remove();
+  }
+}
+
 /** A one-page vector PDF of the drawing, the size of the drawing. */
 export async function pdfDownload(svg: Element, white: boolean): Promise<Blob> {
   const size = diagramSize(svg);
@@ -202,7 +328,9 @@ export async function pdfDownload(svg: Element, white: boolean): Promise<Blob> {
     doc.setFillColor(255, 255, 255);
     doc.rect(0, 0, page.width, page.height, 'F');
   }
-  await svg2pdf(pdfReady(svg), doc, {
+  const prepared = pdfReady(svg);
+  inlineComputedStyles(prepared);
+  await svg2pdf(prepared, doc, {
     x: 0,
     y: 0,
     width: page.width,

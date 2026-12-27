@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   diagramSize,
   fileUnit,
+  inlineUses,
   fitsPdf,
   lengthPx,
   pdfFontWeight,
@@ -140,18 +141,55 @@ describe('PDF text and references', () => {
     const copy = pdfReady(
       svg(
         'xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10"',
-        '<defs><g id="000"><path d="M0 0"/></g><g id="0m1"/><marker id="arrow"/><linearGradient id="1g"/></defs>' +
-          '<use xlink:href="#000"/><use href="#0m1"/><path marker-end="url(#arrow)" fill="url(#1g)" style="stroke:url(\'#1g\')"/>',
+        '<defs><marker id="arrow"/><linearGradient id="1g"/></defs>' +
+          '<path marker-end="url(#arrow)" fill="url(#1g)" style="stroke:url(\'#1g\')"/>',
       ),
     );
     const ids = [...copy.querySelectorAll('[id]')].map((node) => node.getAttribute('id'));
-    expect(ids).toEqual(['pdf-id-1', 'pdf-id-2', 'arrow', 'pdf-id-3']);
-    const uses = copy.querySelectorAll('use');
-    expect(uses[0]?.getAttributeNS('http://www.w3.org/1999/xlink', 'href')).toBe('#pdf-id-1');
-    expect(uses[1]?.getAttribute('href')).toBe('#pdf-id-2');
+    expect(ids).toEqual(['arrow', 'pdf-id-1']);
     const path = copy.querySelector('path[marker-end]');
     expect(path?.getAttribute('marker-end')).toBe('url(#arrow)');
-    expect(path?.getAttribute('fill')).toBe('url(#pdf-id-3)');
-    expect(path?.getAttribute('style')).toBe("stroke:url('#pdf-id-3')");
+    expect(path?.getAttribute('fill')).toBe('url(#pdf-id-1)');
+    expect(path?.getAttribute('style')).toBe("stroke:url('#pdf-id-1')");
+  });
+
+  it('skips new names that the drawing already uses', () => {
+    const copy = pdfReady(
+      svg(
+        'width="10" height="10"',
+        '<linearGradient id="pdf-id-1"/><linearGradient id="2a"/><linearGradient id="pdf-id-2"/><linearGradient id="3b"/><rect fill="url(#2a)" stroke="url(#3b)"/>',
+      ),
+    );
+    const ids = [...copy.querySelectorAll('[id]')].map((node) => node.getAttribute('id'));
+    expect(ids).toEqual(['pdf-id-1', 'pdf-id-3', 'pdf-id-2', 'pdf-id-4']);
+    expect(copy.querySelector('rect')?.getAttribute('fill')).toBe('url(#pdf-id-3)');
+    expect(copy.querySelector('rect')?.getAttribute('stroke')).toBe('url(#pdf-id-4)');
+  });
+
+  it('replaces each use with a copy of its target in a moved group', () => {
+    const root = svg(
+      'xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10"',
+      '<defs><g id="000"><path d="M0,20 20,0" class="s2"/></g><g id="pair"><use xlink:href="#000"/><use href="#000" x="20"/></g>' +
+        '<symbol id="sym"><circle r="1"/></symbol></defs>' +
+        '<use xlink:href="#000" transform="translate(5,6)" class="lane"/><use href="#pair" x="40" y="2"/>' +
+        '<use href="#sym"/><use href="#missing"/>',
+    );
+    inlineUses(root);
+    expect(root.querySelectorAll('use')).toHaveLength(0);
+    const groups = [...root.children].filter((node) => node.localName === 'g');
+    expect(groups.map((group) => group.getAttribute('transform'))).toEqual([
+      'translate(5,6)',
+      'translate(40,2)',
+      null,
+    ]);
+    expect(groups[0]?.getAttribute('class')).toBe('lane');
+    expect(groups[0]?.querySelector('path')?.getAttribute('d')).toBe('M0,20 20,0');
+    // The nested uses in #pair are replaced too.
+    expect(groups[1]?.querySelectorAll('path')).toHaveLength(2);
+    expect(groups[1]?.querySelectorAll('g[transform="translate(20,0)"] path')).toHaveLength(1);
+    // A symbol's children go straight into the group.
+    expect(groups[2]?.firstElementChild?.localName).toBe('circle');
+    // Only the originals keep their ids.
+    expect(root.querySelectorAll('[id="000"]')).toHaveLength(1);
   });
 });

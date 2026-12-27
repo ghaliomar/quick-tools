@@ -81,10 +81,10 @@ Playwright needs Chromium: `npx playwright install chromium`.
   Computer Modern font as well. `html2canvas` and `canvg`, which jsPDF loads
   only for methods no page uses, resolve to a stub
   (`src/tools/diagram/jspdf-unused.ts`), so the build does not ship them. A
-  small plugin makes the dev and
-  preview servers serve `folder/index.html` at `folder/` and redirect `folder`
-  to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
-  Another, used only in the build, renders the index into its shell.
+  small plugin makes the dev and preview servers serve `folder/index.html` at
+  `folder/` and redirect `folder` to `folder/`, as GitHub Pages does, for
+  folders in `pages/` and `public/`. Another, used only in the build, renders
+  the index into its shell.
 - `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
   pull requests and on `main`; upload and deploy to Pages on `main` only.
 

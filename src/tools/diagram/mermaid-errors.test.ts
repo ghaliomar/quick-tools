@@ -17,6 +17,9 @@ describe('mermaidError', () => {
   it('reads 0-based line indexes and line numbers in the text', () => {
     expect(mermaidError(Object.assign(new Error('x'), { hash: { line: 4 } })).line).toBe(5);
     expect(mermaidError(new Error('Lexer error on line 2, column 5: bad')).line).toBe(2);
+    expect(mermaidError(new Error('Lexer error on line 2, column 5: bad')).message).toBe(
+      'Lexer error: bad',
+    );
     expect(mermaidError(new Error('No diagram type detected')).line).toBeUndefined();
   });
 
@@ -59,6 +62,17 @@ describe('mermaidLineMap', () => {
     const map = mermaidLineMap(source);
     expect(map(1)).toBe(4);
     expect(map(3)).toBe(6);
+  });
+
+  it('shows only the mapped line for Langium errors', () => {
+    const source = '---\ntitle: x\n---\npie\n  "a" : x\n';
+    const error = mermaidError(
+      new Error('Parsing failed: Parser error on line 2, column 9: Expecting token of type NUMBER'),
+      source,
+    );
+    expect(errorText(error)).toBe(
+      'Line 5: Parsing failed: Parser error: Expecting token of type NUMBER',
+    );
   });
 
   it('keeps lines past the end within the source', () => {

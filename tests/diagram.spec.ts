@@ -1,8 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { deflateRawSync } from 'node:zlib';
+import { deflateRawSync, inflateSync } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { readPngInfo } from '../src/shared/export/png';
 import { fileURLToPath } from 'node:url';
 
@@ -32,6 +32,8 @@ async function watch(page: Page, { allowCsp = false } = {}) {
   );
   page.on('console', (msg) => {
     if (allowCsp && msg.text().includes('Content Security Policy')) return;
+    // The test reads the preview image's blob; it can be replaced meanwhile.
+    if (msg.location().url.startsWith('blob:') && msg.text().includes('ERR_FILE_NOT_FOUND')) return;
     if (msg.type() === 'error' || msg.type() === 'warning') {
       problems.push(`console ${msg.type()}: ${msg.text()}`);
     }
@@ -47,8 +49,10 @@ async function watch(page: Page, { allowCsp = false } = {}) {
   });
   page.on('requestfailed', (request) => {
     const reason = request.failure()?.errorText ?? '';
-    // Requests cut off by a reload, and those the page's CSP refused.
+    // Requests cut off by a reload, the test's own reads of a preview image
+    // that was replaced meanwhile, and requests the page's CSP refused.
     if (external.includes(request.url()) || reason === 'net::ERR_ABORTED') return;
+    if (request.url().startsWith('blob:') && reason === 'net::ERR_FILE_NOT_FOUND') return;
     if (allowCsp && reason === 'csp') return;
     problems.push(`request failed: ${request.url()} (${request.failure()?.errorText})`);
   });
@@ -233,10 +237,13 @@ test('counts Mermaid error lines in the editor, after front matter, directives a
     ['---\ntitle: Demo\nconfig:\n  theme: forest\n---\nflowchart TD\n  A --> B\n  B --> C(\n', 8],
     ['%%{init: {"theme": "forest"}}%%\nflowchart TD\n  A --> B\n  B --> C(\n', 4],
     ['\n%% notes\n\nflowchart TD\n  %% inside\n  A --> B\n  B --> C(\n', 7],
+    // A Langium parser, which puts its own position in the message.
+    ['---\ntitle: Pie\n---\npie\n  "a" : x\n', 5],
   ] as const;
   for (const [source, line] of cases) {
     await editor(page).fill(source);
     await expect(errorLine(page)).toHaveText(new RegExp(`^Line ${line}: `));
+    await expect(errorLine(page)).not.toContainText('on line');
     await editor(page).fill('flowchart TD\n  A --> B\n');
     await drawn(page);
   }
@@ -379,14 +386,42 @@ const pdfjsFiles = ['pdf.min.mjs', 'pdf.worker.min.mjs', 'pdf.renderer.min.mjs']
 interface PdfCheck {
   text: string;
   sizes: number[];
+  /** Horizontal runs of ink in the PNG, and those the PDF does not draw. */
+  lines: number;
+  missingLines: number;
   inkPdf: number;
   inkPng: number;
-  /** Share of 4 by 4 pixel blocks whose ink differs by more than half. */
+  /** Share of 8 by 8 pixel blocks whose ink differs by more than 12 pixels. */
   differing: number;
   width: number;
   height: number;
   pngWidth: number;
   pngHeight: number;
+}
+
+/** The strings a PDF draws in a bold font, read from its page content. */
+async function boldTexts(pdf: Buffer): Promise<string[]> {
+  const doc = await PDFDocument.load(pdf);
+  const page = doc.getPage(0);
+  const fonts = new Map<string, string>();
+  const resources = page.node.Resources()?.lookup(PDFName.of('Font'));
+  if (resources instanceof PDFDict) {
+    for (const [key, value] of resources.entries()) {
+      const font = doc.context.lookup(value);
+      if (font instanceof PDFDict)
+        fonts.set(key.decodeText(), String(font.get(PDFName.of('BaseFont'))));
+    }
+  }
+  const stream = doc.context.lookup(page.node.Contents());
+  if (!(stream instanceof PDFRawStream)) throw new Error('No content stream');
+  const content = inflateSync(stream.contents).toString('latin1');
+  const bold: string[] = [];
+  let font = '';
+  for (const match of content.matchAll(/\/(\w+) [\d.]+ Tf|\(((?:\\.|[^\\)])*)\) Tj/g)) {
+    if (match[1]) font = fonts.get(match[1]) ?? '';
+    else if (/Bold/.test(font) && match[2]) bold.push(match[2]);
+  }
+  return bold;
 }
 
 /** Reads a PDF with pdf.js and compares its rendering with a PNG of the same drawing. */
@@ -420,8 +455,9 @@ async function checkPdf(page: Page, pdf: Buffer, png: Buffer): Promise<PdfCheck>
       const bitmap = await createImageBitmap(
         new Blob([new Uint8Array(pngData)], { type: 'image/png' }),
       );
-      // 1 px of the drawing is 0.75 pt, so pdf.js renders at 4/3 to match a 1x PNG.
-      const viewport = pdfPage.getViewport({ scale: 4 / 3 });
+      // 1 px of the drawing is 0.75 pt, so pdf.js renders at 4 × 4/3 to match a
+      // 4x PNG. At that size the 0.5 px level lines of WaveDrom are 2 pixels wide.
+      const viewport = pdfPage.getViewport({ scale: 16 / 3 });
       const width = bitmap.width;
       const height = bitmap.height;
       const rendered = document.createElement('canvas');
@@ -453,23 +489,53 @@ async function checkPdf(page: Page, pdf: Buffer, png: Buffer): Promise<PdfCheck>
       const sum = (values: Float32Array) => values.reduce((total, value) => total + value, 0);
       let blocks = 0;
       let differing = 0;
-      for (let y = 0; y + 4 <= height; y += 4) {
-        for (let x = 0; x + 4 <= width; x += 4) {
+      for (let y = 0; y + 8 <= height; y += 8) {
+        for (let x = 0; x + 8 <= width; x += 8) {
           let inkA = 0;
           let inkB = 0;
-          for (let dy = 0; dy < 4; dy++) {
-            for (let dx = 0; dx < 4; dx++) {
+          for (let dy = 0; dy < 8; dy++) {
+            for (let dx = 0; dx < 8; dx++) {
               inkA += a[(y + dy) * width + x + dx] ?? 0;
               inkB += b[(y + dy) * width + x + dx] ?? 0;
             }
           }
           blocks++;
-          if (Math.abs(inkA - inkB) > 8) differing++;
+          if (Math.abs(inkA - inkB) > 12) differing++;
+        }
+      }
+      // Horizontal lines in the PNG (runs of at least 60 pixels, 15 px of the
+      // drawing) that the PDF does not draw within two rows. WaveDrom's flat
+      // level lines are thin, so they barely change the block counts above.
+      let lines = 0;
+      let missingLines = 0;
+      for (let y = 0; y < height; y++) {
+        let x = 0;
+        while (x < width) {
+          if (!b[y * width + x]) {
+            x++;
+            continue;
+          }
+          const start = x;
+          while (x < width && b[y * width + x]) x++;
+          if (x - start < 60) continue;
+          lines++;
+          let covered = 0;
+          for (let cx = start; cx < x; cx++) {
+            for (let dy = -2; dy <= 2; dy++) {
+              if (a[(y + dy) * width + cx]) {
+                covered++;
+                break;
+              }
+            }
+          }
+          if (covered < 0.8 * (x - start)) missingLines++;
         }
       }
       return {
         text,
         sizes,
+        lines,
+        missingLines,
         inkPdf: sum(a),
         inkPng: sum(b),
         differing: differing / blocks,
@@ -514,39 +580,98 @@ const PDF_LABELS: Record<string, string[]> = {
   'Mermaid: flowchart': ['Change', 'Tests', 'Review', 'Fix', 'Approved?', 'Merge', 'yes', 'no'],
 };
 
+/** Extra drawings for the PDF check, typed into the editor. */
+const PDF_SOURCES = [
+  {
+    name: 'WaveDrom: narrow skin',
+    tab: 'WaveDrom',
+    skin: 'narrow',
+    source: "{ signal: [{ name: 'r', wave: '1...0...1.' }, { name: 'clk', wave: 'p.........' }] }",
+    labels: ['r', 'clk'],
+  },
+  {
+    name: 'WaveDrom: low key skin',
+    tab: 'WaveDrom',
+    skin: 'lowkey',
+    source: "{ signal: [{ name: 'r', wave: '1...0...1.' }, { name: 'clk', wave: 'p.........' }] }",
+    labels: ['r', 'clk'],
+  },
+  {
+    name: 'WaveDrom: high, low and z',
+    tab: 'WaveDrom',
+    skin: 'default',
+    source:
+      "{ signal: [{ name: 'sel', wave: '0..1..0...' }, { name: 'irq', wave: 'z..1..z.0.' }, { name: 'bus', wave: 'x.=.z.=.x.', data: ['A', 'B'] }] }",
+    labels: ['sel', 'irq', 'bus', 'A', 'B'],
+  },
+  {
+    name: 'Mermaid: class diagram',
+    tab: 'Mermaid',
+    source:
+      'classDiagram\n  Animal <|-- Duck\n  Animal <|-- Fish\n  Animal : +int age\n  Animal : +isMammal()\n  class Duck {\n    +swim()\n  }\n',
+    labels: ['Animal', 'Duck', 'Fish', 'age', 'swim()'],
+    bold: ['Animal', 'Duck', 'Fish'],
+  },
+];
+
 test('PDF files hold every label as text and draw what the PNG shows', async ({
   page,
   context,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const { problems } = await watch(page);
   await page.goto('diagram/');
   await drawn(page);
-  await page.getByLabel('PNG scale').selectOption('1');
+  await page.getByLabel('PNG scale').selectOption('4');
   await page.getByLabel('Background').selectOption('white');
   const reader = await context.newPage();
-  for (const example of EXAMPLES) {
-    await chooseExample(page, example.label);
-    await expect.poll(() => previewMarkup(page)).toContain(example.text);
+  const cases: { name: string; labels: string[]; bold?: string[]; show: () => Promise<void> }[] = [
+    ...EXAMPLES.map((example) => ({
+      name: example.label,
+      labels: PDF_LABELS[example.label] ?? [],
+      show: async () => {
+        await chooseExample(page, example.label);
+        await expect.poll(() => previewMarkup(page)).toContain(example.text);
+      },
+    })),
+    ...PDF_SOURCES.map((entry) => ({
+      name: entry.name,
+      labels: entry.labels,
+      ...('bold' in entry && { bold: entry.bold }),
+      show: async () => {
+        await page.getByRole('tab', { name: entry.tab }).click();
+        if (entry.skin) await page.getByLabel('Skin').selectOption(entry.skin);
+        await editor(page).fill(entry.source);
+        await expect.poll(() => previewMarkup(page)).toContain(entry.labels[0] ?? '');
+      },
+    })),
+  ];
+  for (const { name, labels, bold, show } of cases) {
+    await show();
     await drawn(page);
     const png = await download(page, 'Download PNG');
     const pdf = await download(page, 'Download PDF');
     const result = await checkPdf(reader, pdf.bytes, png.bytes);
-    const name = example.label;
     if (process.env.DEBUG_PDF) {
-      await writeFile(`test-results/${name.replace(/\W+/g, '-')}.pdf`, pdf.bytes);
-      console.log(name, JSON.stringify({ ...result, text: result.text.slice(0, 200) }));
+      const file = `test-results/${name.replace(/\W+/g, '-')}`;
+      await writeFile(`${file}.pdf`, pdf.bytes);
+      await writeFile(`${file}.png`, png.bytes);
+      const { text, sizes, ...numbers } = result;
+      console.log(name, JSON.stringify(numbers), text.slice(0, 80), Math.min(...sizes));
     }
-    for (const label of PDF_LABELS[name] ?? []) expect(result.text, name).toContain(label);
+    for (const label of labels) expect(result.text, name).toContain(label);
+    if (bold) expect(await boldTexts(pdf.bytes), name).toEqual(expect.arrayContaining(bold));
     expect(Math.min(...result.sizes), name).toBeGreaterThan(4);
-    expect(Math.abs(result.width - result.pngWidth), name).toBeLessThanOrEqual(1);
-    expect(Math.abs(result.height - result.pngHeight), name).toBeLessThanOrEqual(1);
+    expect(Math.abs(result.width - result.pngWidth), name).toBeLessThanOrEqual(4);
+    expect(Math.abs(result.height - result.pngHeight), name).toBeLessThanOrEqual(4);
+    // Every horizontal line of the PNG is in the PDF.
+    expect(result.missingLines, name).toBe(0);
     // Same lines, shapes and labels: about as much ink, in the same places.
     // Label fonts differ (standard PDF fonts against the browser's), so a few
     // blocks around the text do not match.
-    expect(result.inkPdf / result.inkPng, name).toBeGreaterThan(0.8);
-    expect(result.inkPdf / result.inkPng, name).toBeLessThan(1.25);
-    expect(result.differing, name).toBeLessThan(0.05);
+    expect(result.inkPdf / result.inkPng, name).toBeGreaterThan(0.9);
+    expect(result.inkPdf / result.inkPng, name).toBeLessThan(1.15);
+    expect(result.differing, name).toBeLessThan(0.04);
   }
   expect(problems).toEqual([]);
 });

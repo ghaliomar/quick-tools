@@ -38,7 +38,7 @@ export function parseWaveJson(text: string): WaveSource {
   try {
     value = JSON5.parse(text);
   } catch (error) {
-    if (error instanceof RangeError) throw tooDeep(error);
+    if (isStackOverflow(error)) throw tooDeep(error);
     const raw = error instanceof Error ? error.message : String(error);
     // JSON5 messages start with "JSON5: " and end with the position, which
     // the line number already gives.
@@ -102,9 +102,24 @@ function clearBackground(node: unknown): void {
   for (const child of node) clearBackground(child);
 }
 
+/** Whether an error is a stack overflow, which deep nesting causes. */
+function isStackOverflow(error: unknown): boolean {
+  return error instanceof RangeError && /call stack|too much recursion/i.test(error.message);
+}
+
 /** The error for a source nested too deeply to copy or draw. */
 function tooDeep(error: unknown): DiagramError {
   return new DiagramError('The source is nested too deeply to draw.', undefined, { cause: error });
+}
+
+/** A DiagramError for something WaveDrom or copying the source threw. */
+function drawError(error: unknown): DiagramError {
+  if (isStackOverflow(error)) return tooDeep(error);
+  if (error instanceof DiagramError) return error;
+  const detail = error instanceof Error ? error.message : String(error);
+  return new DiagramError(`WaveDrom could not draw this source: ${detail}`, undefined, {
+    cause: error,
+  });
 }
 
 /** Draws a parsed source as SVG markup. */
@@ -113,7 +128,7 @@ export function renderWave(source: WaveSource, options: WaveOptions): WaveResult
   try {
     value = structuredClone(source.value);
   } catch (error) {
-    throw tooDeep(error);
+    throw drawError(error);
   }
   const config = { ...(value.config as Record<string, unknown> | undefined) };
   let invert = false;
@@ -135,15 +150,13 @@ export function renderWave(source: WaveSource, options: WaveOptions): WaveResult
   try {
     tree = renderAny(0, value, SKINS);
   } catch (error) {
-    if (error instanceof RangeError) throw tooDeep(error);
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new DiagramError(`WaveDrom could not draw this source: ${detail}`);
+    throw drawError(error);
   }
   if (tree[0] !== 'svg') throw new DiagramError('WaveDrom could not draw this source.');
   try {
     clearBackground(tree);
     return { svg: onml.stringify(tree), invert };
   } catch (error) {
-    throw tooDeep(error);
+    throw drawError(error);
   }
 }
