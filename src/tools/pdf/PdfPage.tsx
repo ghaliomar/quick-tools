@@ -37,14 +37,15 @@ import {
 import { defaultName, groupName, outputBase, uniqueName } from './names';
 import { splitGroups, type SplitMode } from './ranges';
 import { readImage } from './render/image';
-import type { PdfDoc } from './render/pdfjs';
+import { lazy, needsReload, RELOAD_MESSAGE } from './lazy';
+import type { DisplayDocs } from './render/pdfjs';
 import { ThumbStore, thumbKey, type ThumbKey } from './render/thumbs';
 import { dropBeforeId, movedMessage } from './reorder';
 import { toSaved, type PdfOptions } from './settings';
 import type { BuildItem, PdfWriter } from './writer/types';
 import { zip } from './zip';
-import pdfjsLicense from './LICENSE-pdfjs.txt?url';
 import pdfLibLicense from './LICENSE-pdf-lib.txt?url';
+import pdfjsLicense from './LICENSE-pdfjs.txt?url';
 import './pdf.css';
 
 // PDF Toolkit, Arrange pages: files are opened in the browser, their pages shown as previews
@@ -68,7 +69,9 @@ const sizeOptions: readonly { value: ImagePageSize; label: string }[] = [
 ];
 
 /** pdf.js, loaded with the first PDF. */
-const loadPdfjs = () => import('./render/pdfjs');
+const loadPdfjs = lazy(() => import('./render/pdfjs'));
+/** The writer and its library, loaded with the first file. */
+const loadWriter = lazy(() => import('./writer/client'));
 
 interface Notice {
   id: number;
@@ -96,8 +99,8 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
   const busyRef = useRef(false);
   const anchor = useRef<number | null>(null);
   const nextId = useRef(1);
-  const docs = useRef(new Map<number, PdfDoc>());
-  const writerRef = useRef<Promise<PdfWriter> | null>(null);
+  const docs = useRef<DisplayDocs | null>(null);
+  const writerRef = useRef<PdfWriter | null>(null);
   const adding = useRef<Promise<void>>(Promise.resolve());
   const toolbar = useRef<HTMLDivElement>(null);
   const noticesRef = useRef<HTMLUListElement>(null);
@@ -110,19 +113,21 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
       new ThumbStore(
         async (key: ThumbKey) => {
           const [source, index] = key.split(':').map(Number) as [number, number];
-          const doc = docs.current.get(source);
-          if (!doc) return null;
           const { renderThumbnail } = await loadPdfjs();
-          return renderThumbnail(doc, index, THUMB);
+          return (
+            (await docs.current?.with(source, (doc) => renderThumbnail(doc, index, THUMB))) ?? null
+          );
         },
         (key) => pagesRef.current.some((p) => thumbKey(p.source, p.index) === key),
       ),
     [],
   );
 
-  // The writer and its library load with the first file.
-  const writer = () =>
-    (writerRef.current ??= import('./writer/client').then(({ startWriter }) => startWriter()));
+  const writer = async () => (writerRef.current ??= (await loadWriter()).startWriter());
+  const displayDocs = async () => {
+    const { DisplayDocs } = await loadPdfjs();
+    return (docs.current ??= new DisplayDocs());
+  };
 
   const setPages = (next: Pages) => {
     pagesRef.current = next;
@@ -151,6 +156,13 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
   const notice = (text: string) => {
     setNotices((list) => [...list, { id: nextId.current++, text }]);
     if ((noticesRef.current?.getBoundingClientRect().top ?? 0) < 0) toast.show(text, 6000);
+  };
+
+  /** A notice, unless the same one is already shown. */
+  const noticeOnce = (text: string) => {
+    setNotices((list) =>
+      list.some((x) => x.text === text) ? list : [...list, { id: nextId.current++, text }],
+    );
   };
 
   // Screen readers hear where pages ended up. The text clears a little later, so it is not
@@ -212,12 +224,13 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
         notice(`${file.name}: this PDF looks damaged and could not be read (${opened.message}).`);
       return;
     }
-    let doc: PdfDoc;
+    const display = await displayDocs();
+    let numPages: number;
     try {
-      const { openForDisplay } = await loadPdfjs();
-      doc = await openForDisplay(bytes);
+      numPages = await display.add(id, bytes);
     } catch (e) {
       w.close(id);
+      if (needsReload(e)) throw e;
       notice(
         `${file.name}: could not be displayed (${e instanceof Error ? e.message : String(e)}).`,
       );
@@ -225,18 +238,17 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
     }
     // The previews come from pdf.js and the saved file from the writer. If they disagree about
     // the pages (a damaged page tree), what is shown would not be what is saved.
-    if (doc.numPages !== opened.pageCount) {
-      void doc.loadingTask.destroy();
+    if (numPages !== opened.pageCount) {
+      display.remove(id);
       w.close(id);
       notice(
-        `${file.name}: the page structure of this PDF is damaged (it has ${doc.numPages} pages ` +
+        `${file.name}: the page structure of this PDF is damaged (it has ${numPages} pages ` +
           `for display but ${opened.pageCount} for editing), so it cannot be edited safely here. ` +
           'Saving it again with another app may fix it.',
       );
       return;
     }
     const source = { ...newSource(file.name, 'pdf', opened.pageCount), id };
-    docs.current.set(id, doc);
     addSource(source, entriesFor(source));
   };
 
@@ -270,7 +282,8 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
           if (looksLikePdf(bytes)) await addPdf(file, bytes);
           else await addImage(file, bytes);
         } catch (e) {
-          notice(`${file.name}: ${e instanceof Error ? e.message : String(e)}`);
+          if (needsReload(e)) noticeOnce(RELOAD_MESSAGE);
+          else notice(`${file.name}: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
       setStatus('');
@@ -433,7 +446,8 @@ export function PdfPage({ initial }: { initial: PdfOptions }) {
     try {
       await run();
     } catch (e) {
-      notice(`Could not build the PDF: ${e instanceof Error ? e.message : String(e)}`);
+      if (needsReload(e)) noticeOnce(RELOAD_MESSAGE);
+      else notice(`Could not build the PDF: ${e instanceof Error ? e.message : String(e)}`);
     }
     busyRef.current = false;
     setBusy(false);

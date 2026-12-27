@@ -1,4 +1,5 @@
 import type { ImageOptions } from '../images';
+import { ReloadNeeded } from '../lazy';
 import type { WriterReply, WriterRequest } from './protocol';
 import type { BuildItem, OpenResult, PageImage, PdfWriter } from './types';
 
@@ -24,9 +25,13 @@ export function startWriter(): PdfWriter {
     if (reply.ok) waiting.resolve(reply.value);
     else waiting.reject(new Error(reply.error));
   });
+  // The worker's script failed to load (as after a new deploy) or the worker stopped. Either
+  // way the open files are gone with it, so only a reload helps.
+  let stopped: ReloadNeeded | null = null;
   worker.addEventListener('error', (event) => {
-    const error = new Error(event.message || 'The PDF writer stopped.');
-    for (const waiting of pending.values()) waiting.reject(error);
+    event.preventDefault();
+    stopped = new ReloadNeeded(event.message);
+    for (const waiting of pending.values()) waiting.reject(stopped);
     pending.clear();
   });
 
@@ -37,6 +42,7 @@ export function startWriter(): PdfWriter {
   };
   const call = <T>(body: Body, transfer: Transferable[] = []) =>
     new Promise<T>((resolve, reject) => {
+      if (stopped) return reject(stopped);
       const id = send(body, transfer);
       pending.set(id, { resolve: resolve as (value: unknown) => void, reject });
     });
