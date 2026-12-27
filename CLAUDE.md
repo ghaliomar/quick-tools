@@ -572,3 +572,52 @@ typed. Line weights and dot sizes are in points.
   small custom page). After a change that is meant to alter the drawing, run
   `npx vitest run src/tools/graphpaper -u`, look at the new files and commit
   them with the change.
+
+## Data Query
+
+`pages/query/index.html`, code in `src/tools/query/`. DuckDB-Wasm 1.32.0 (`eh`
+build only) runs in a Web Worker; `engine.ts` holds everything that talks to
+it and is loaded only when a file is opened or a query runs.
+
+- Page policy. The shell's `<meta http-equiv="Content-Security-Policy">` sets
+  `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src
+  'self' blob:` and `connect-src 'self'`. The DuckDB worker starts from a
+  `blob:` URL that calls `importScripts` on the worker script, so it inherits
+  the policy; a worker loaded from a plain URL would take its policy from
+  response headers, which GitHub Pages does not send. Every asset the page
+  uses (WASM, worker, extensions) comes from the site through Vite `?url`
+  imports. Code in the page may not use `Function()` or `eval`: Arrow's
+  builders do, so `excel.ts` builds Arrow columns from typed arrays. A query
+  naming an `https://` path still makes the browser attempt the request,
+  which the policy refuses; `tests/query.spec.ts` checks that every such
+  request fails with `csp`.
+- DuckDB settings. Extension autoload, autoinstall and community extensions
+  are off and `lock_configuration` is on (`SETTINGS` in `limits.ts`).
+  `INSTALL`, `LOAD` and `UPDATE EXTENSIONS`, also behind `PREPARE`, are
+  refused before they reach DuckDB (`isExtensionStatement` in `sql.ts`).
+- Extensions. The json and parquet readers are extensions in this build.
+  DuckDB's signed `wasm_eh` builds for DuckDB 1.4.3 are committed in
+  `src/tools/query/extensions/`, loaded by URL before the settings are
+  locked. `extensions/SOURCES.md` lists their download addresses and SHA-256
+  values, and `extensions.test.ts` checks the files against them. To update
+  them with `@duckdb/duckdb-wasm`, download both files for its DuckDB version
+  from `https://extensions.duckdb.org/<version>/wasm_eh/<name>.duckdb_extension.wasm`,
+  replace them, and update `SOURCES.md` and the test.
+- Results. `engine.run` describes the last statement (plain `DESCRIBE`, then
+  as a subquery) and streams `SELECT COLUMNS(*)::VARCHAR` over it, so values
+  and type names are DuckDB's own. A statement that cannot be described
+  (`CALL`, `PRAGMA`, `INSERT ... RETURNING`) runs whole with `query()`,
+  because streamed results lose ENUM dictionaries; its Arrow table is kept,
+  and Export copies it into a helper table and runs `COPY` on that instead of
+  running the statement again. The helper table gets a name no table has
+  (`__quick_tools_export_<n>`, checked first) and only that table is dropped.
+  It is a regular table, because DuckDB-Wasm's Arrow insert cannot make a TEMP
+  one. `errors.ts` unwraps DuckDB's JSON errors and removes the
+  SQL the page puts around a statement from `LINE n:` excerpts.
+- Tests in Node. `tests/fixtures/query/duckdb.ts` opens DuckDB-Wasm's
+  blocking Node build with the same extensions and settings. That build
+  downloads a missing extension into `~/.duckdb`, so while the extensions
+  load, `HOME` points at a temporary folder holding the committed files and
+  nothing is fetched. In Node, `COPY ... TO` writes to the real file system.
+  `npm run fixtures:query` writes the fixtures in `tests/fixtures/query/`
+  with the same bytes on every run.
