@@ -1,0 +1,28 @@
+{
+  "case": {
+    "id": "reordered",
+    "a": { "text": "apple\nbanana\ncherry\ndate\n" },
+    "b": { "text": "date\ncherry\nbanana\napple\n" }
+  },
+  "summary": "2 changes: −3 +3 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "kind": "chg", "a": { "line": 1, "text": "apple" }, "b": null, "change": 0 },
+    { "kind": "chg", "a": { "line": 2, "text": "banana" }, "b": null },
+    { "kind": "chg", "a": { "line": 3, "text": "cherry" }, "b": null },
+    { "kind": "eq", "a": { "line": 4, "text": "date" }, "b": { "line": 1, "text": "date" } },
+    { "kind": "chg", "a": null, "b": { "line": 2, "text": "cherry" }, "change": 1 },
+    { "kind": "chg", "a": null, "b": { "line": 3, "text": "banana" } },
+    { "kind": "chg", "a": null, "b": { "line": 4, "text": "apple" } }
+  ],
+  "unified": [
+    { "kind": "del", "a": 1, "b": null, "text": "apple", "change": 0 },
+    { "kind": "del", "a": 2, "b": null, "text": "banana" },
+    { "kind": "del", "a": 3, "b": null, "text": "cherry" },
+    { "kind": "eq", "a": 4, "b": 1, "text": "date" },
+    { "kind": "add", "a": null, "b": 2, "text": "cherry", "change": 1 },
+    { "kind": "add", "a": null, "b": 3, "text": "banana" },
+    { "kind": "add", "a": null, "b": 4, "text": "apple" }
+  ]
+}

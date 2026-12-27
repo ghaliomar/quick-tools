@@ -1,0 +1,30 @@
+{
+  "case": {
+    "id": "moved-block",
+    "a": { "text": "a\nb\nc\nd\ne\nf\n" },
+    "b": { "text": "a\ne\nf\nb\nc\nd\n" }
+  },
+  "summary": "2 changes: −2 +2 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "kind": "eq", "a": { "line": 1, "text": "a" }, "b": { "line": 1, "text": "a" } },
+    { "kind": "chg", "a": null, "b": { "line": 2, "text": "e" }, "change": 0 },
+    { "kind": "chg", "a": null, "b": { "line": 3, "text": "f" } },
+    { "kind": "eq", "a": { "line": 2, "text": "b" }, "b": { "line": 4, "text": "b" } },
+    { "kind": "eq", "a": { "line": 3, "text": "c" }, "b": { "line": 5, "text": "c" } },
+    { "kind": "eq", "a": { "line": 4, "text": "d" }, "b": { "line": 6, "text": "d" } },
+    { "kind": "chg", "a": { "line": 5, "text": "e" }, "b": null, "change": 1 },
+    { "kind": "chg", "a": { "line": 6, "text": "f" }, "b": null }
+  ],
+  "unified": [
+    { "kind": "eq", "a": 1, "b": 1, "text": "a" },
+    { "kind": "add", "a": null, "b": 2, "text": "e", "change": 0 },
+    { "kind": "add", "a": null, "b": 3, "text": "f" },
+    { "kind": "eq", "a": 2, "b": 4, "text": "b" },
+    { "kind": "eq", "a": 3, "b": 5, "text": "c" },
+    { "kind": "eq", "a": 4, "b": 6, "text": "d" },
+    { "kind": "del", "a": 5, "b": null, "text": "e", "change": 1 },
+    { "kind": "del", "a": 6, "b": null, "text": "f" }
+  ]
+}

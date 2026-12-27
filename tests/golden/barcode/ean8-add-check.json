@@ -1,0 +1,17 @@
+{
+  "case": { "id": "ean8-add-check", "format": "ean8", "data": "9638507" },
+  "info": "EAN-8 · 96385074 · 26.7 × 21.2 mm including margins",
+  "pxinfo": "→ 324 × 257 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [{ "cls": "ok", "text": "Check digit 4 added.", "fix": null }],
+  "encoding": {
+    "value": "96385074",
+    "bits": "1010001011010111101111010110111010101001110111001010001001011100101",
+    "tall": "1110000000000000000000000000000111110000000000000000000000000000111",
+    "addon": null,
+    "text": { "kind": "ean8", "s": "96385074" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-ean8-96385074.svg"
+}

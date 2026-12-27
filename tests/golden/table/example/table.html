@@ -1,0 +1,36 @@
+<table>
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th style="text-align: right">Parameters (M)</th>
+      <th style="text-align: right">Accuracy (%)</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Baseline</td>
+      <td style="text-align: right">12</td>
+      <td style="text-align: right">71.4</td>
+      <td>no augmentation</td>
+    </tr>
+    <tr>
+      <td>Wide_v2</td>
+      <td style="text-align: right">48.5</td>
+      <td style="text-align: right">78.92</td>
+      <td>uses 50% more data &amp; mixup</td>
+    </tr>
+    <tr>
+      <td>Small</td>
+      <td style="text-align: right">3.2</td>
+      <td style="text-align: right">-0.5</td>
+      <td>regression vs. #2</td>
+    </tr>
+    <tr>
+      <td>Ensemble</td>
+      <td style="text-align: right"></td>
+      <td style="text-align: right">81.0</td>
+      <td>&quot;best&quot;, but slow</td>
+    </tr>
+  </tbody>
+</table>

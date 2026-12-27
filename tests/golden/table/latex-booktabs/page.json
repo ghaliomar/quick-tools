@@ -1,0 +1,28 @@
+{
+  "case": {
+    "id": "latex-booktabs",
+    "paste": {
+      "text": "\\begin{tabular}{lrr}\n\\toprule\nName & Value & Error \\\\\n\\midrule\nAlpha & 1.5 & 0.1 \\\\\nB\\_x \\& y & 20 & 2 \\\\\n\\multicolumn{2}{c}{Sum} & 2.1 \\\\\n\\bottomrule\n\\end{tabular}\n"
+    }
+  },
+  "info": "Detected: LaTeX tabular · 4 rows × 3 columns · 1 merged cell · LaTeX options set from the input.",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs} in the preamble.",
+    "md": "Markdown can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "html": "",
+    "csv": "CSV can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "tsv": "TSV can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty.",
+    "json": "One object per row, keyed by the header; values are kept as text. JSON can’t merge cells, so each merged cell’s text is in its top-left cell and the cells it covered are empty."
+  },
+  "variantNotes": {}
+}

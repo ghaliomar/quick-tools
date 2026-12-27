@@ -1,0 +1,22 @@
+[
+  {
+    "Key": "mass",
+    "Value": "1.0",
+    "Unit": "kg"
+  },
+  {
+    "Key": "length",
+    "Value": "2.5",
+    "Unit": "m"
+  },
+  {
+    "Key": "time",
+    "Value": "3",
+    "Unit": "s"
+  },
+  {
+    "Key": "",
+    "Value": "4",
+    "Unit": "s"
+  }
+]

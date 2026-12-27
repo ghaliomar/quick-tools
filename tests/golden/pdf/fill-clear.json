@@ -1,0 +1,142 @@
+{
+  "case": {
+    "id": "fill-clear",
+    "file": "form.pdf",
+    "values": { "reference": { "text": "" }, "name": { "text": "x" } }
+  },
+  "fieldList": [
+    ["Name", "x", "text · p. 1"],
+    ["Comments", "empty", "text · p. 1"],
+    ["Reference", "empty", "text · p. 1"],
+    ["Agree", "not checked", "checkbox · p. 1"],
+    ["Color", "none chosen", "choice · p. 1"],
+    ["Country", "empty", "list · p. 1"],
+    ["Page2 note", "empty", "text · p. 2"]
+  ],
+  "download": "form-filled.pdf",
+  "pdf": {
+    "pageCount": 2,
+    "pages": [
+      {
+        "text": ["F1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": [],
+        "annotations": 8
+      },
+      {
+        "text": ["F2"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": [],
+        "annotations": 1
+      }
+    ],
+    "acroForm": true,
+    "fields": [
+      {
+        "name": "name",
+        "type": "text",
+        "value": "x",
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 699.5, 241, 23],
+            "state": null,
+            "appearance": { "states": null, "text": ["x"] }
+          }
+        ]
+      },
+      {
+        "name": "comments",
+        "type": "text",
+        "value": null,
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 599.5, 301, 71],
+            "state": null,
+            "appearance": { "states": null, "text": [""] }
+          }
+        ]
+      },
+      {
+        "name": "reference",
+        "type": "text",
+        "value": "",
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [359.5, 699.5, 151, 23],
+            "state": null,
+            "appearance": { "states": null, "text": [""] }
+          }
+        ]
+      },
+      {
+        "name": "agree",
+        "type": "checkbox",
+        "value": false,
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 559.5, 17, 17],
+            "state": "Off",
+            "appearance": { "states": ["Off", "Yes"], "text": [] }
+          }
+        ]
+      },
+      {
+        "name": "color",
+        "type": "radio",
+        "value": null,
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 519.5, 17, 17],
+            "state": "Off",
+            "appearance": { "states": ["0", "Off"], "text": [] }
+          },
+          {
+            "page": 0,
+            "rect": [99.5, 519.5, 17, 17],
+            "state": "Off",
+            "appearance": { "states": ["1", "Off"], "text": [] }
+          },
+          {
+            "page": 0,
+            "rect": [159.5, 519.5, 17, 17],
+            "state": "Off",
+            "appearance": { "states": ["2", "Off"], "text": [] }
+          }
+        ]
+      },
+      {
+        "name": "country",
+        "type": "dropdown",
+        "value": [],
+        "widgets": [
+          {
+            "page": 0,
+            "rect": [39.5, 469.5, 161, 23],
+            "state": null,
+            "appearance": { "states": null, "text": [""] }
+          }
+        ]
+      },
+      {
+        "name": "page2_note",
+        "type": "text",
+        "value": null,
+        "widgets": [
+          {
+            "page": 1,
+            "rect": [39.5, 699.5, 241, 23],
+            "state": null,
+            "appearance": { "states": null, "text": [""] }
+          }
+        ]
+      }
+    ]
+  }
+}

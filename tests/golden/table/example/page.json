@@ -1,0 +1,36 @@
+{
+  "case": {
+    "id": "example",
+    "latexVariants": {
+      "grid": { "style": "grid" },
+      "siunitx": { "siunitx": true },
+      "float": { "float": true, "caption": "Results on the test set", "label": "tab:results" },
+      "no-escape": { "escape": false }
+    }
+  },
+  "info": "Detected: Tab-separated · 5 rows × 4 columns",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs} in the preamble.",
+    "md": "",
+    "html": "",
+    "csv": "",
+    "tsv": "",
+    "json": "One object per row, keyed by the header; values are kept as text."
+  },
+  "variantNotes": {
+    "grid": "",
+    "siunitx": "Needs \\usepackage{booktabs, siunitx} in the preamble.",
+    "float": "Needs \\usepackage{booktabs} in the preamble.",
+    "no-escape": "Needs \\usepackage{booktabs} in the preamble."
+  }
+}

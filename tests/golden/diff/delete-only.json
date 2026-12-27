@@ -1,0 +1,26 @@
+{
+  "case": {
+    "id": "delete-only",
+    "a": { "text": "zero\none\ntwo\ntwo and a half\nthree\nfour\n" },
+    "b": { "text": "one\ntwo\nthree\n" }
+  },
+  "summary": "3 changes: −3 +0 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "kind": "chg", "a": { "line": 1, "text": "zero" }, "b": null, "change": 0 },
+    { "kind": "eq", "a": { "line": 2, "text": "one" }, "b": { "line": 1, "text": "one" } },
+    { "kind": "eq", "a": { "line": 3, "text": "two" }, "b": { "line": 2, "text": "two" } },
+    { "kind": "chg", "a": { "line": 4, "text": "two and a half" }, "b": null, "change": 1 },
+    { "kind": "eq", "a": { "line": 5, "text": "three" }, "b": { "line": 3, "text": "three" } },
+    { "kind": "chg", "a": { "line": 6, "text": "four" }, "b": null, "change": 2 }
+  ],
+  "unified": [
+    { "kind": "del", "a": 1, "b": null, "text": "zero", "change": 0 },
+    { "kind": "eq", "a": 2, "b": 1, "text": "one" },
+    { "kind": "eq", "a": 3, "b": 2, "text": "two" },
+    { "kind": "del", "a": 4, "b": null, "text": "two and a half", "change": 1 },
+    { "kind": "eq", "a": 5, "b": 3, "text": "three" },
+    { "kind": "del", "a": 6, "b": null, "text": "four", "change": 2 }
+  ]
+}

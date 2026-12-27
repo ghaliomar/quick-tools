@@ -1,0 +1,20 @@
+--- original
++++ changed
+@@ -2,7 +2,7 @@
+ line 2
+ line 3
+ line 4
+-line 5
++line five
+ line 6
+ line 7
+ line 8
+@@ -32,7 +32,7 @@
+ line 32
+ line 33
+ line 34
+-line 35
++line 35 changed
+ line 36
+ line 37
+ line 38

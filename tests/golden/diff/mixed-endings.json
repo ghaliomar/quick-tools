@@ -1,0 +1,12 @@
+{
+  "case": {
+    "id": "mixed-endings",
+    "a": { "text": "a\r\nb\nc\r\n", "file": "mixed.txt" },
+    "b": { "text": "a\nb\nc\n" }
+  },
+  "summary": "The texts differ only in line endings (the original uses a mix, the changed text LF (Mac, Linux)).",
+  "note": "",
+  "patch": "mixed.patch",
+  "sideBySide": [],
+  "unified": []
+}

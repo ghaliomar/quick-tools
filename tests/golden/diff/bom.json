@@ -1,0 +1,8 @@
+{
+  "case": { "id": "bom", "a": { "text": "﻿x\ny\n", "file": "bom.txt" }, "b": { "text": "x\ny\n" } },
+  "summary": "The texts differ only in a byte order mark at the start (only the original has one).",
+  "note": "",
+  "patch": "bom.patch",
+  "sideBySide": [],
+  "unified": []
+}

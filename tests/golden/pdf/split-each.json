@@ -1,0 +1,97 @@
+{
+  "case": {
+    "id": "split-each",
+    "files": ["a.pdf", "b.pdf"],
+    "steps": [],
+    "output": { "split": "each" }
+  },
+  "shown": ["a.pdf · p. 1", "a.pdf · p. 2", "a.pdf · p. 3", "b.pdf · p. 1", "b.pdf · p. 2"],
+  "download": "combined-split.zip",
+  "files": [
+    {
+      "name": "combined-p1.pdf",
+      "pdf": {
+        "pageCount": 1,
+        "pages": [
+          {
+            "text": ["A1"],
+            "mediaBox": [0, 0, 595.28, 841.89],
+            "rotation": 0,
+            "images": [],
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    },
+    {
+      "name": "combined-p2.pdf",
+      "pdf": {
+        "pageCount": 1,
+        "pages": [
+          {
+            "text": ["A2"],
+            "mediaBox": [0, 0, 792, 612],
+            "rotation": 0,
+            "images": [],
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    },
+    {
+      "name": "combined-p3.pdf",
+      "pdf": {
+        "pageCount": 1,
+        "pages": [
+          {
+            "text": ["A3"],
+            "mediaBox": [0, 0, 595.28, 841.89],
+            "rotation": 90,
+            "images": [],
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    },
+    {
+      "name": "combined-p4.pdf",
+      "pdf": {
+        "pageCount": 1,
+        "pages": [
+          {
+            "text": ["B1"],
+            "mediaBox": [0, 0, 400, 300],
+            "rotation": 0,
+            "images": [],
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    },
+    {
+      "name": "combined-p5.pdf",
+      "pdf": {
+        "pageCount": 1,
+        "pages": [
+          {
+            "text": ["B2"],
+            "mediaBox": [0, 0, 300, 400],
+            "rotation": 180,
+            "images": [],
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    }
+  ]
+}

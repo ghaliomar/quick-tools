@@ -1,0 +1,26 @@
+{
+  "case": {
+    "id": "unrelated-lines",
+    "a": { "text": "first\ncompletely different text here\nlast\n" },
+    "b": { "text": "first\nnothing alike at all, really\nlast\n" }
+  },
+  "summary": "1 change: −1 +1 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "kind": "eq", "a": { "line": 1, "text": "first" }, "b": { "line": 1, "text": "first" } },
+    {
+      "kind": "chg",
+      "a": { "line": 2, "text": "completely different text here" },
+      "b": { "line": 2, "text": "nothing alike at all, really" },
+      "change": 0
+    },
+    { "kind": "eq", "a": { "line": 3, "text": "last" }, "b": { "line": 3, "text": "last" } }
+  ],
+  "unified": [
+    { "kind": "eq", "a": 1, "b": 1, "text": "first" },
+    { "kind": "del", "a": 2, "b": null, "text": "completely different text here", "change": 0 },
+    { "kind": "add", "a": null, "b": 2, "text": "nothing alike at all, really" },
+    { "kind": "eq", "a": 3, "b": 3, "text": "last" }
+  ]
+}

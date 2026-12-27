@@ -1,0 +1,6 @@
+--- a/config.ini
++++ b/config.ini
+@@ -1,2 +1,2 @@
+ [main]
+-key=1
++key=2

@@ -1,0 +1,7 @@
+--- original
++++ changed
+@@ -1,2 +1,2 @@
+-Hello World
+-foo
++hello world
++FOO bar

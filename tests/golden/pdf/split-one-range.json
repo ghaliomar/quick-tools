@@ -1,0 +1,38 @@
+{
+  "case": {
+    "id": "split-one-range",
+    "files": ["a.pdf", "b.pdf"],
+    "steps": [],
+    "output": { "split": "ranges", "ranges": "2-4" }
+  },
+  "shown": ["a.pdf · p. 1", "a.pdf · p. 2", "a.pdf · p. 3", "b.pdf · p. 1", "b.pdf · p. 2"],
+  "download": "combined-p2-4.pdf",
+  "pdf": {
+    "pageCount": 3,
+    "pages": [
+      {
+        "text": ["A2"],
+        "mediaBox": [0, 0, 792, 612],
+        "rotation": 0,
+        "images": [],
+        "annotations": 0
+      },
+      {
+        "text": ["A3"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 90,
+        "images": [],
+        "annotations": 0
+      },
+      {
+        "text": ["B1"],
+        "mediaBox": [0, 0, 400, 300],
+        "rotation": 0,
+        "images": [],
+        "annotations": 0
+      }
+    ],
+    "acroForm": false,
+    "fields": []
+  }
+}

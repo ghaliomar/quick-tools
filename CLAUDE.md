@@ -29,7 +29,7 @@ Node 26 (`.nvmrc`). Install with `npm ci`.
 | --- | --- |
 | `npm run dev` | Dev server at <http://localhost:5173/quick-tools/> |
 | `npm run build` | `npm run typecheck`, then `vite build` into `dist/` |
-| `npm run typecheck` | `tsc` with `tsconfig.json` (browser code in `src/`) and `tsconfig.node.json` (configs and `tests/`) |
+| `npm run typecheck` | `tsc` with `tsconfig.json` (browser code in `src/`) and `tsconfig.node.json` (configs, `tests/` and the unit tests in `src/`) |
 | `npm run preview` | Serves `dist/` at <http://localhost:4173/quick-tools/> |
 | `npm test` | `test:unit`, then `test:e2e` |
 | `npm run test:unit` | Vitest, once |
@@ -168,6 +168,64 @@ and is not in the registry.
   registry through Vite's `runnerImport`.
 - CI runs `npm run lint`, `npm run build`, `npm run test:unit` and
   `npx playwright test`, in that order.
+
+## Golden files
+
+`tests/golden/` records what the pages in `public/` produced before they were
+ported, so each port can be checked against them. Each tool has its inputs in
+`tests/golden/<tool>.ts`, a Playwright spec in `tests/golden/<tool>.spec.ts`
+and the recorded files in `tests/golden/<tool>/`:
+
+- QR: payload, info line, messages and module matrix for each input at levels
+  L, M, Q and H.
+- Barcode: modules and value from the encoder, the page's messages, and the
+  downloaded SVG.
+- Table: each output format as Copy puts it on the clipboard, for pasted text,
+  spreadsheet and web page HTML, CSV, Markdown and LaTeX.
+- Diff: summary, side-by-side and unified rows, and the downloaded `.patch`.
+- PDF: what Arrange pages and Fill & sign save, as `describePdf` reads it: for
+  each page the text drawn (Form XObjects included), size, rotation and image
+  boxes, and for each form field its value and each widget's `/AS` and
+  appearance text. The input files are in `tests/golden/pdf/fixtures/`,
+  written by `tests/golden/pdf-fixtures.ts`.
+
+While a legacy page exists, its spec runs with the other page tests and fails
+when the page's output no longer matches the files. `npm run test:golden` runs
+only these specs. `npm run golden` records the fixtures and the golden files
+again, deletes files that are no longer produced, and writes nothing if a test
+fails. Run it only when a change to a legacy page is meant to change its
+output.
+
+Once a tool is ported and its page leaves `public/`, its spec is skipped and
+its golden files are frozen. The port compares against them in its own tests
+and never records them again.
+
+Some recorded text belongs to the old interface (info lines, notes, messages,
+file names) and will change. Each tool module has a helper that picks what a
+port must reproduce:
+
+- `qrFacts`: the payload, and for each level the version, the level used and
+  the matrix.
+- `barcodeFacts`: the encoding (for rejected input, only that it is rejected
+  and the suggested fix) and the SVG drawing from `barcodeSvgGeometry`.
+- `tableFacts`: the header and LaTeX settings taken from the input. The
+  output files are compared exactly.
+- `diffFacts`: the patch text and both views as rows (`kind`, line numbers,
+  text and highlighted pieces), without CSS classes.
+- `pdfFacts`: `describePdf` of each saved PDF.
+
+A port builds the same shape from its own output and compares it with the
+helper's result for the golden file, read with `readGoldenJson` or
+`readGolden` from `tests/golden/files.ts`. Unit tests in `src/` can import
+these modules, as `src/golden.test.ts` does. `tsconfig.node.json` type-checks
+unit tests, so Node APIs are available there.
+
+After a merge, the legacy PDF page keeps form widgets on the pages but drops
+the AcroForm (pdf-lib `copyPages` does not copy it), so `pdf/merge-form.json`
+records fields that can no longer be filled. Ports need not reproduce this.
+
+Prettier skips the folders of recorded files, and
+`tests/golden/.gitattributes` keeps their line endings as they are.
 
 ## Shared helpers
 

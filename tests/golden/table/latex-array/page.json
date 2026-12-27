@@ -1,0 +1,28 @@
+{
+  "case": {
+    "id": "latex-array",
+    "paste": {
+      "text": "$$\\left(\\begin{array}{rc|l} 1 & -2 & a \\\\ 3.5 & 4 & b_1 \\end{array}\\right)$$\n"
+    }
+  },
+  "info": "Detected: LaTeX tabular · 2 rows × 3 columns · LaTeX options set from the input.",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "grid",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "",
+    "md": "",
+    "html": "",
+    "csv": "",
+    "tsv": "",
+    "json": "One object per row, keyed by the header; values are kept as text."
+  },
+  "variantNotes": {}
+}

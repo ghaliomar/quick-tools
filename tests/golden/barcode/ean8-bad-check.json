@@ -1,0 +1,17 @@
+{
+  "case": { "id": "ean8-bad-check", "format": "ean8", "data": "96385070", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "The check digit (the last one) should be 4, not 0. A scanner would reject this code.",
+      "fix": "Use 96385074"
+    }
+  ],
+  "encoding": {
+    "error": "The check digit (the last one) should be 4, not 0. A scanner would reject this code.",
+    "fix": "96385074"
+  },
+  "download": null
+}

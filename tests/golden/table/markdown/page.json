@@ -1,0 +1,28 @@
+{
+  "case": {
+    "id": "markdown",
+    "paste": {
+      "text": "| Item | Qty | Price |\n|:-----|:---:|------:|\n| Apple | 3 | 1.20 |\n| Pear \\| green | 10 | 0.5 |\n| `code` | **2** | <br> |\n"
+    }
+  },
+  "info": "Detected: Markdown table · 4 rows × 3 columns",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs} in the preamble.",
+    "md": "",
+    "html": "",
+    "csv": "",
+    "tsv": "",
+    "json": "One object per row, keyed by the header; values are kept as text."
+  },
+  "variantNotes": {}
+}

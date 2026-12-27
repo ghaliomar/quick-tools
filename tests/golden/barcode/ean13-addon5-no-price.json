@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "ean13-addon5-no-price",
+    "format": "ean13",
+    "data": "9780306406157",
+    "addon": "90000"
+  },
+  "info": "EAN-13 · 9780306406157 + 90000 · 55.1 × 25.8 mm including margins",
+  "pxinfo": "→ 668 × 313 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [
+    { "cls": "ok", "text": "This is an ISBN (books).", "fix": null },
+    { "cls": "ok", "text": "Add-on 90000: no suggested price.", "fix": null }
+  ],
+  "encoding": {
+    "value": "9780306406157",
+    "bits": "10101110110001001010011101111010100111010111101010101110011100101010000110011010011101000100101",
+    "tall": "11100000000000000000000000000000000000000000011111000000000000000000000000000000000000000000111",
+    "addon": { "digits": "90000", "bits": "10110001011010100111010001101010100111010001101" },
+    "text": { "kind": "ean13", "s": "9780306406157" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-ean13-9780306406157-90000.svg"
+}

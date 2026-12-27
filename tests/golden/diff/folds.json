@@ -1,0 +1,87 @@
+{
+  "case": {
+    "id": "folds",
+    "a": {
+      "text": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\n"
+    },
+    "b": {
+      "text": "line 1\nline 2\nline 3\nline 4\nline five\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35 changed\nline 36\nline 37\nline 38\nline 39\nline 40\n"
+    }
+  },
+  "summary": "2 changes: −2 +2 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "kind": "eq", "a": { "line": 1, "text": "line 1" }, "b": { "line": 1, "text": "line 1" } },
+    { "kind": "eq", "a": { "line": 2, "text": "line 2" }, "b": { "line": 2, "text": "line 2" } },
+    { "kind": "eq", "a": { "line": 3, "text": "line 3" }, "b": { "line": 3, "text": "line 3" } },
+    { "kind": "eq", "a": { "line": 4, "text": "line 4" }, "b": { "line": 4, "text": "line 4" } },
+    {
+      "kind": "chg",
+      "a": { "line": 5, "text": "line 5", "pieces": [["line ", false], ["5", true]] },
+      "b": { "line": 5, "text": "line five", "pieces": [["line ", false], ["five", true]] },
+      "change": 0
+    },
+    { "kind": "eq", "a": { "line": 6, "text": "line 6" }, "b": { "line": 6, "text": "line 6" } },
+    { "kind": "eq", "a": { "line": 7, "text": "line 7" }, "b": { "line": 7, "text": "line 7" } },
+    { "kind": "eq", "a": { "line": 8, "text": "line 8" }, "b": { "line": 8, "text": "line 8" } },
+    { "kind": "fold", "hidden": 23 },
+    { "kind": "eq", "a": { "line": 32, "text": "line 32" }, "b": { "line": 32, "text": "line 32" } },
+    { "kind": "eq", "a": { "line": 33, "text": "line 33" }, "b": { "line": 33, "text": "line 33" } },
+    { "kind": "eq", "a": { "line": 34, "text": "line 34" }, "b": { "line": 34, "text": "line 34" } },
+    {
+      "kind": "chg",
+      "a": { "line": 35, "text": "line 35" },
+      "b": {
+        "line": 35,
+        "text": "line 35 changed",
+        "pieces": [["line 35", false], [" changed", true]]
+      },
+      "change": 1
+    },
+    { "kind": "eq", "a": { "line": 36, "text": "line 36" }, "b": { "line": 36, "text": "line 36" } },
+    { "kind": "eq", "a": { "line": 37, "text": "line 37" }, "b": { "line": 37, "text": "line 37" } },
+    { "kind": "eq", "a": { "line": 38, "text": "line 38" }, "b": { "line": 38, "text": "line 38" } },
+    { "kind": "fold", "hidden": 2 }
+  ],
+  "unified": [
+    { "kind": "eq", "a": 1, "b": 1, "text": "line 1" },
+    { "kind": "eq", "a": 2, "b": 2, "text": "line 2" },
+    { "kind": "eq", "a": 3, "b": 3, "text": "line 3" },
+    { "kind": "eq", "a": 4, "b": 4, "text": "line 4" },
+    {
+      "kind": "del",
+      "a": 5,
+      "b": null,
+      "text": "line 5",
+      "pieces": [["line ", false], ["5", true]],
+      "change": 0
+    },
+    {
+      "kind": "add",
+      "a": null,
+      "b": 5,
+      "text": "line five",
+      "pieces": [["line ", false], ["five", true]]
+    },
+    { "kind": "eq", "a": 6, "b": 6, "text": "line 6" },
+    { "kind": "eq", "a": 7, "b": 7, "text": "line 7" },
+    { "kind": "eq", "a": 8, "b": 8, "text": "line 8" },
+    { "kind": "fold", "hidden": 23 },
+    { "kind": "eq", "a": 32, "b": 32, "text": "line 32" },
+    { "kind": "eq", "a": 33, "b": 33, "text": "line 33" },
+    { "kind": "eq", "a": 34, "b": 34, "text": "line 34" },
+    { "kind": "del", "a": 35, "b": null, "text": "line 35", "change": 1 },
+    {
+      "kind": "add",
+      "a": null,
+      "b": 35,
+      "text": "line 35 changed",
+      "pieces": [["line 35", false], [" changed", true]]
+    },
+    { "kind": "eq", "a": 36, "b": 36, "text": "line 36" },
+    { "kind": "eq", "a": 37, "b": 37, "text": "line 37" },
+    { "kind": "eq", "a": 38, "b": 38, "text": "line 38" },
+    { "kind": "fold", "hidden": 2 }
+  ]
+}

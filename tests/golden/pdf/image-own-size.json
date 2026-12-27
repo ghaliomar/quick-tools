@@ -1,0 +1,25 @@
+{
+  "case": {
+    "id": "image-own-size",
+    "files": ["image.png"],
+    "steps": [],
+    "output": { "save": "all" },
+    "image": { "size": "image", "margin": true }
+  },
+  "shown": ["image.png"],
+  "download": "image.pdf",
+  "pdf": {
+    "pageCount": 1,
+    "pages": [
+      {
+        "text": [],
+        "mediaBox": [0, 0, 86.7, 71.7],
+        "rotation": 0,
+        "images": [[28.35, 28.35, 30, 15]],
+        "annotations": 0
+      }
+    ],
+    "acroForm": false,
+    "fields": []
+  }
+}

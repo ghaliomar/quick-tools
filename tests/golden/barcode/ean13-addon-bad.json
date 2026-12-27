@@ -1,0 +1,23 @@
+{
+  "case": {
+    "id": "ean13-addon-bad",
+    "format": "ean13",
+    "data": "5901234123457",
+    "addon": "123",
+    "rejected": true
+  },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "An add-on is 2 digits (such as a magazine issue) or 5 digits (such as a book price). “123” isn’t either.",
+      "fix": null
+    }
+  ],
+  "encoding": {
+    "error": "An add-on is 2 digits (such as a magazine issue) or 5 digits (such as a book price). “123” isn’t either.",
+    "fix": null
+  },
+  "download": null
+}

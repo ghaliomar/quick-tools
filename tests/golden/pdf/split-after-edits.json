@@ -1,0 +1,65 @@
+{
+  "case": {
+    "id": "split-after-edits",
+    "files": ["b.pdf", "a.pdf"],
+    "steps": [
+      { "select": [1] },
+      { "action": "rotateRight" },
+      { "select": [3] },
+      { "action": "delete" }
+    ],
+    "output": { "split": "every", "pages": 3 }
+  },
+  "shown": ["b.pdf · p. 1 · rotated 90°", "b.pdf · p. 2", "a.pdf · p. 2", "a.pdf · p. 3"],
+  "download": "combined-split.zip",
+  "files": [
+    {
+      "name": "combined-p1-3.pdf",
+      "pdf": {
+        "pageCount": 3,
+        "pages": [
+          {
+            "text": ["B1"],
+            "mediaBox": [0, 0, 400, 300],
+            "rotation": 90,
+            "images": [],
+            "annotations": 0
+          },
+          {
+            "text": ["B2"],
+            "mediaBox": [0, 0, 300, 400],
+            "rotation": 180,
+            "images": [],
+            "annotations": 0
+          },
+          {
+            "text": ["A2"],
+            "mediaBox": [0, 0, 792, 612],
+            "rotation": 0,
+            "images": [],
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    },
+    {
+      "name": "combined-p4.pdf",
+      "pdf": {
+        "pageCount": 1,
+        "pages": [
+          {
+            "text": ["A3"],
+            "mediaBox": [0, 0, 595.28, 841.89],
+            "rotation": 90,
+            "images": [],
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    }
+  ]
+}

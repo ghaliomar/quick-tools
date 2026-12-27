@@ -1,0 +1,17 @@
+{
+  "case": { "id": "gs1128-content-count", "format": "gs1128", "data": "(02)09501101530003(37)24" },
+  "info": "GS1-128 · (02)09501101530003(37)24 · 87.1 × 37.9 mm including margins",
+  "pxinfo": "→ 1056 × 459 px, 6 px per bar module (prints at 0.508 mm)",
+  "messages": [{ "cls": "ok", "text": "CONTENT 09501101530003 · COUNT 24", "fix": null }],
+  "encoding": {
+    "value": "(02)09501101530003(37)24",
+    "bits": "110100111001111010111011001100110110010010001100010111011000100100110011011001101110111011011001100100100110001000110100011101001100110110111101100011101011",
+    "tall": null,
+    "addon": null,
+    "text": { "kind": "center", "s": "(02)09501101530003(37)24" },
+    "upca": null,
+    "symbols": 14,
+    "dataChars": 20
+  },
+  "download": "barcode-gs1128-02-09501101530003-37-24.svg"
+}

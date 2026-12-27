@@ -1,0 +1,100 @@
+{
+  "case": {
+    "id": "words",
+    "a": {
+      "text": "The quick brown fox jumps over the lazy dog.\nSecond line stays.\nprice = 10\n"
+    },
+    "b": { "text": "The quick red fox leaped over the lazy dog!\nSecond line stays.\nprice = 12\n" }
+  },
+  "summary": "2 changes: −2 +2 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "kind": "chg",
+      "a": {
+        "line": 1,
+        "text": "The quick brown fox jumps over the lazy dog.",
+        "pieces": [
+          ["The quick ", false],
+          ["brown", true],
+          [" fox ", false],
+          ["jumps", true],
+          [" over the lazy dog", false],
+          [".", true]
+        ]
+      },
+      "b": {
+        "line": 1,
+        "text": "The quick red fox leaped over the lazy dog!",
+        "pieces": [
+          ["The quick ", false],
+          ["red", true],
+          [" fox ", false],
+          ["leaped", true],
+          [" over the lazy dog", false],
+          ["!", true]
+        ]
+      },
+      "change": 0
+    },
+    {
+      "kind": "eq",
+      "a": { "line": 2, "text": "Second line stays." },
+      "b": { "line": 2, "text": "Second line stays." }
+    },
+    {
+      "kind": "chg",
+      "a": { "line": 3, "text": "price = 10", "pieces": [["price = ", false], ["10", true]] },
+      "b": { "line": 3, "text": "price = 12", "pieces": [["price = ", false], ["12", true]] },
+      "change": 1
+    }
+  ],
+  "unified": [
+    {
+      "kind": "del",
+      "a": 1,
+      "b": null,
+      "text": "The quick brown fox jumps over the lazy dog.",
+      "pieces": [
+        ["The quick ", false],
+        ["brown", true],
+        [" fox ", false],
+        ["jumps", true],
+        [" over the lazy dog", false],
+        [".", true]
+      ],
+      "change": 0
+    },
+    {
+      "kind": "add",
+      "a": null,
+      "b": 1,
+      "text": "The quick red fox leaped over the lazy dog!",
+      "pieces": [
+        ["The quick ", false],
+        ["red", true],
+        [" fox ", false],
+        ["leaped", true],
+        [" over the lazy dog", false],
+        ["!", true]
+      ]
+    },
+    { "kind": "eq", "a": 2, "b": 2, "text": "Second line stays." },
+    {
+      "kind": "del",
+      "a": 3,
+      "b": null,
+      "text": "price = 10",
+      "pieces": [["price = ", false], ["10", true]],
+      "change": 1
+    },
+    {
+      "kind": "add",
+      "a": null,
+      "b": 3,
+      "text": "price = 12",
+      "pieces": [["price = ", false], ["12", true]]
+    }
+  ]
+}

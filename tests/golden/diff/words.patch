@@ -1,0 +1,8 @@
+--- original
++++ changed
+@@ -1,3 +1,3 @@
+-The quick brown fox jumps over the lazy dog.
++The quick red fox leaped over the lazy dog!
+ Second line stays.
+-price = 10
++price = 12

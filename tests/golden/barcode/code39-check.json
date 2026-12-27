@@ -1,0 +1,17 @@
+{
+  "case": { "id": "code39-check", "format": "code39", "data": "CODE39", "c39check": true },
+  "info": "Code 39 · CODE39W · 53.8 × 19.1 mm including margins",
+  "pxinfo": "→ 652 × 231 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [],
+  "encoding": {
+    "value": "CODE39W",
+    "bits": "10001011101110101110111010001010111010111010001010101110001011101110101110001010111011100010101010111000101110101110001110101010100010111011101",
+    "tall": null,
+    "addon": null,
+    "text": { "kind": "center", "s": "CODE39W" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-code39-code39w.svg"
+}

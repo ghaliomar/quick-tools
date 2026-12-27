@@ -1,0 +1,17 @@
+[
+  {
+    "Region": "North",
+    "Sales / Q1": "10",
+    "Sales / Q2": "12.5"
+  },
+  {
+    "Region": "South",
+    "Sales / Q1": "8",
+    "Sales / Q2": "9"
+  },
+  {
+    "Region": "Total",
+    "Sales / Q1": "",
+    "Sales / Q2": "39.5"
+  }
+]

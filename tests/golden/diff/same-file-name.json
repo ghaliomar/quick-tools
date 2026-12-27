@@ -1,0 +1,31 @@
+{
+  "case": {
+    "id": "same-file-name",
+    "a": { "text": "[main]\nkey=1\n", "file": "config.ini" },
+    "b": { "text": "[main]\nkey=2\n", "file": "config.ini" }
+  },
+  "summary": "1 change: −1 +1 lines",
+  "note": "",
+  "patch": "config.patch",
+  "sideBySide": [
+    { "kind": "eq", "a": { "line": 1, "text": "[main]" }, "b": { "line": 1, "text": "[main]" } },
+    {
+      "kind": "chg",
+      "a": { "line": 2, "text": "key=1", "pieces": [["key=", false], ["1", true]] },
+      "b": { "line": 2, "text": "key=2", "pieces": [["key=", false], ["2", true]] },
+      "change": 0
+    }
+  ],
+  "unified": [
+    { "kind": "eq", "a": 1, "b": 1, "text": "[main]" },
+    {
+      "kind": "del",
+      "a": 2,
+      "b": null,
+      "text": "key=1",
+      "pieces": [["key=", false], ["1", true]],
+      "change": 0
+    },
+    { "kind": "add", "a": null, "b": 2, "text": "key=2", "pieces": [["key=", false], ["2", true]] }
+  ]
+}

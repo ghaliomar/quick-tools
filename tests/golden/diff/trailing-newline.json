@@ -1,0 +1,8 @@
+{
+  "case": { "id": "trailing-newline", "a": { "text": "a\nb\n" }, "b": { "text": "a\nb" } },
+  "summary": "The texts differ only in the line break at the end (only the original has one).",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [],
+  "unified": []
+}

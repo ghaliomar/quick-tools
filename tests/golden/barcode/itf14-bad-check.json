@@ -1,0 +1,17 @@
+{
+  "case": { "id": "itf14-bad-check", "format": "itf14", "data": "15400141288760", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "The check digit (the last one) should be 3, not 0. A scanner would reject this code.",
+      "fix": "Use 15400141288763"
+    }
+  ],
+  "encoding": {
+    "error": "The check digit (the last one) should be 3, not 0. A scanner would reject this code.",
+    "fix": "15400141288763"
+  },
+  "download": null
+}
