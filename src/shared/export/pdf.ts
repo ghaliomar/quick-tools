@@ -166,7 +166,7 @@ export function drawingPdf(d: Drawing, options: DrawingPdfOptions): string {
     content: pdfPlaced(d, { scale: options.scale, measure: options.measure }),
   };
   return pdfDocument([page], {
-    producer: options.producer,
+    ...options,
     helvetica: options.helvetica ?? !!d.texts?.length,
   });
 }

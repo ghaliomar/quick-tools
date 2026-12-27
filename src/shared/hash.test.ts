@@ -64,8 +64,9 @@ describe('parseHash', () => {
 describe('parseHash with rest, as the legacy #text= and #tex= links', () => {
   // The legacy pages matched /^#text=(.*)$/ and /^#tex=(.*)$/ and decoded the
   // whole match, so a raw & belonged to the value. Where decoding failed they
-  // left the field as it was; the raw text is kept instead.
-  const legacy = (hash: string, key: string) => {
+  // left the field as it was; parseHash keeps the raw text instead, and this
+  // helper does the same so it can check every case.
+  const legacyRegexWithRawFallback = (hash: string, key: string) => {
     const raw = new RegExp('^#' + key + '=(.*)$').exec(hash)?.[1] ?? '';
     try {
       return decodeURIComponent(raw);
@@ -92,7 +93,7 @@ describe('parseHash with rest, as the legacy #text= and #tex= links', () => {
   for (const [hash, key, value] of cases) {
     it(hash, () => {
       expect(parseHash(hash, { rest: key })).toEqual({ [key]: value });
-      expect(legacy(hash, key)).toBe(value);
+      expect(legacyRegexWithRawFallback(hash, key)).toBe(value);
     });
   }
 
