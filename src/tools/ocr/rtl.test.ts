@@ -69,11 +69,11 @@ describe('rewriteRtl', () => {
   });
 
   it('leaves out direction marks inside right-to-left words', () => {
-    // صغير. with Tesseract's LRM before the full stop: five glyphs wide, as before.
+    // صغير. with Tesseract's LRM before the full stop: the five glyphs left span 75 to 100.
     const out = rewriteRtl(
       'BT -1 0 0 1 100 50 Tm /f-0-0 10 Tf 100 Tz [ <0635063A064A0631200E002E> ] TJ ET',
     );
-    expect(out).toContain('1 0 0 1 70 50 Tm [ <002E0631064A063A0635> ] TJ');
+    expect(out).toContain('1 0 0 1 75 50 Tm [ <002E0631064A063A0635> ] TJ');
   });
 
   it('leaves content it does not expect alone', () => {

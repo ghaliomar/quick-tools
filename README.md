@@ -318,8 +318,8 @@ uploaded.
   each. PDF pages are drawn at 300 dpi with pdf.js, and a page range such as
   `1-3, 5` picks pages. Files can be up to 50 MB, and a run takes up to 500 PDF
   pages. Images and pages larger than 10,000 px on a side, or 4096 × 4096 px in
-  area, are scaled down first; a large image is decoded straight at that size.
-  Encrypted PDFs are refused.
+  area, are scaled down first. Images above 100 million pixels are refused
+  before they are decoded. Encrypted PDFs are refused.
 - **Languages.** English, French and Arabic, in any combination, such as
   Arabic and English for a mixed page. Each language loads from this site the
   first time it is used (English 3.0 MB, French 0.7 MB, Arabic 1.7 MB), and
@@ -364,8 +364,8 @@ uploaded.
   from left to right. Acrobat Reader has not been checked.
 - **Progress.** "Page 3 of 12", with *Cancel*, which stops the workers at
   once. Pages finished before Cancel stay. The workers also end 30 seconds
-  after a run, which frees several hundred MB; the next run starts them again
-  from the browser's cache.
+  after a run, which frees their memory (about 100 MB); the next run starts
+  them again from the browser's cache.
 - **Saved settings.** Languages, layout, auto-rotate and the skip setting are
   kept in `localStorage` under `quick-tools:ocr`. Files and text are not saved,
   and there is no share link.

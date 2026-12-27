@@ -80,7 +80,16 @@ function TextView({ pages, markers }: { pages: readonly PageResult[]; markers: b
           )}
           {page.text.split('\n').map((line, i) =>
             line ? (
-              <div class="ocr-line" dir="auto" key={i}>
+              <div
+                class="ocr-line"
+                dir="auto"
+                lang={
+                  /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/.test(line)
+                    ? 'ar'
+                    : undefined
+                }
+                key={i}
+              >
                 {line}
               </div>
             ) : (

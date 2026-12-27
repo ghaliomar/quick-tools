@@ -193,7 +193,9 @@ export function rewriteRtl(content: string): string {
         // Tesseract's space after the word stays, at the word's left end (where the next word
         // in reading order is), so readers keep the words apart even when their boxes touch.
         const space = points.at(-1) === 0x20;
-        const chars = space ? points.slice(0, -1) : points;
+        // Direction marks Tesseract puts in some words (U+200E before a full stop) are left
+        // out, and the word's width is that of the glyphs that remain.
+        const chars = (space ? points.slice(0, -1) : points).filter((p) => !isBidiControl(p));
         const width = (chars.length + (space ? 1 : 0)) * GLYPH_WIDTH * size * scale;
         // Mirrored back, the word runs rightwards from what was its left end: the origin moves
         // left by the width of the word and its space (a and b are the mirrored direction).
@@ -202,12 +204,7 @@ export function rewriteRtl(content: string): string {
           size,
           scale,
           matrix: [-a, -b, c, d, e + width * a, f + width * b],
-          // Direction marks Tesseract puts in some words (U+200E before a full stop) are left
-          // out; the width above still counts them, so the word keeps its place.
-          hex: hexOf([
-            ...(space ? [0x20] : []),
-            ...chars.filter((p) => !isBidiControl(p)).reverse(),
-          ]),
+          hex: hexOf([...(space ? [0x20] : []), ...chars.reverse()]),
         });
         changed = true;
         break;

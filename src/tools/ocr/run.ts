@@ -6,13 +6,14 @@ import type { Turn } from './overlay';
 import {
   canvasBlob,
   decodeImage,
+  imageSize,
   drawImage,
   drawPdfPage,
   existingText,
   shrinkCanvas,
   turnCanvas,
 } from './render';
-import { MIN_EXISTING_TEXT } from './pages';
+import { MAX_IMAGE_PIXELS, MIN_EXISTING_TEXT } from './pages';
 import { psmFor, type OcrSettings } from './settings';
 import { tidyText } from './text';
 
@@ -278,6 +279,12 @@ export class Runner {
           return recognize(worker, id, label, index, canvas, dpi, 'image/png', 'text');
         }
         const file = source.files[index] as File;
+        const size = await guard(imageSize(file));
+        if (size && size.width * size.height > MAX_IMAGE_PIXELS)
+          return {
+            ...empty(file.name, index),
+            note: `This image is ${size.width} × ${size.height} pixels, more than the ${MAX_IMAGE_PIXELS / 1_000_000} million this page opens. Scale it down first.`,
+          };
         const image = await guard(decodeImage(file));
         if (!image)
           return { ...empty(file.name, index), note: 'This file could not be read as an image.' };

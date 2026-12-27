@@ -1,6 +1,6 @@
 import { createReadStream, existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { resolve, sep } from 'node:path';
+import { basename, resolve, sep } from 'node:path';
 import preact from '@preact/preset-vite';
 import { defineConfig, runnerImport, type Connect, type Plugin } from 'vite';
 import { fillApp } from './src/index/shell';
@@ -146,18 +146,23 @@ function blockCdns(): Plugin {
   return {
     name: 'quick-tools:block-cdns',
     apply: 'build',
+    enforce: 'pre',
+    // Script files imported with ?url (such as tesseract.js's worker) are emitted here, after
+    // the rewrite, so their hashed names match what they hold.
+    load(id) {
+      const [file, query] = id.split('?');
+      if (query !== 'url' || !file || !/\.m?js$/.test(file)) return null;
+      const code = readFileSync(file, 'utf8');
+      if (!hasCdn(code)) return null;
+      const ref = this.emitFile({
+        type: 'asset',
+        name: basename(file),
+        source: noCdn(code),
+      });
+      return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
+    },
     renderChunk(code) {
       return hasCdn(code) ? noCdn(code) : null;
-    },
-    generateBundle(_options, bundle) {
-      for (const output of Object.values(bundle)) {
-        if (output.type !== 'asset' || !/\.m?js$/.test(output.fileName)) continue;
-        const text =
-          typeof output.source === 'string'
-            ? output.source
-            : new TextDecoder().decode(output.source);
-        if (hasCdn(text)) output.source = noCdn(text);
-      }
     },
   };
 }

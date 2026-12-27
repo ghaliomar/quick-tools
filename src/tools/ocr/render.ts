@@ -4,8 +4,11 @@ import type { Turn } from './overlay';
 
 // Page images for recognition: images opened in the browser, and PDF pages drawn with pdf.js.
 
-/** An image's size as shown (after its EXIF orientation), read without decoding its pixels. */
-async function imageSize(file: Blob): Promise<{ width: number; height: number } | null> {
+/**
+ * An image's size as shown (after its EXIF orientation), read without decoding its pixels,
+ * or null when the browser cannot read it.
+ */
+export async function imageSize(file: Blob): Promise<{ width: number; height: number } | null> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -25,21 +28,12 @@ async function imageSize(file: Blob): Promise<{ width: number; height: number } 
 }
 
 /**
- * An image opened by the browser, turned upright by its EXIF orientation, or null. A very
- * large image is decoded straight at the size it is recognized at (see fitScale), so its full
- * size never sits in memory.
+ * An image opened by the browser, turned upright by its EXIF orientation, or null. It is
+ * decoded at its full size and scaled when drawn (drawImage): decoding at a smaller size with
+ * createImageBitmap's resize options holds the full image and the scaled copy at once.
  */
 export async function decodeImage(file: Blob): Promise<ImageBitmap | null> {
   try {
-    const size = await imageSize(file);
-    const fit = size && fitScale(size.width, size.height);
-    if (fit && fit.scale < 1)
-      return await createImageBitmap(file, {
-        imageOrientation: 'from-image',
-        resizeWidth: fit.width,
-        resizeHeight: fit.height,
-        resizeQuality: 'high',
-      });
     return await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
     return null;

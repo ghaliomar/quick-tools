@@ -90,7 +90,9 @@ Playwright needs Chromium: `npx playwright install chromium`.
   `src/tools/ocr/langs.ts`), which Tesseract fetches by name. `blockCdns`
   replaces jsDelivr and unpkg addresses in the built JavaScript with a scheme
   no browser loads (tesseract.js falls back to jsDelivr for unset paths);
-  `tests/ocr.spec.ts` fails if `dist/` names either.
+  `tests/ocr.spec.ts` fails if `dist/` names either. Script files imported
+  with `?url` are emitted by this plugin after the rewrite, so their hashed
+  names match their contents.
 - `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
   pull requests and on `main`; upload and deploy to Pages on `main` only.
 
@@ -589,7 +591,9 @@ The page is `pages/ocr/index.html` with its code in `src/tools/ocr/`.
   the result that reads more is kept, since a skewed page can lose lines.
   Auto-rotate tries a small copy turned 90, 180 and 270 degrees when a page's
   mean confidence is under 60. Cancel ends the workers, and they also end 30
-  seconds after a run. Large images are decoded at the size they are read at.
+  seconds after a run. Images above `MAX_IMAGE_PIXELS` (100 million) are
+  refused after reading their size with an `<img>`, before anything is
+  decoded; others are decoded whole and scaled when drawn.
   "Skip pages that already have text" needs `MIN_EXISTING_TEXT` (100)
   characters on a page. `run.ts`, pdf.js and the writer load through
   `lazy()`.

@@ -12,6 +12,11 @@ export const PDF_DPI = 300;
  * characters besides spaces, so a footer such as "Scanned with PhoneScan" does not count.
  */
 export const MIN_EXISTING_TEXT = 100;
+/**
+ * Largest image the page opens, in pixels. Decoding takes 4 bytes a pixel, so larger images
+ * are refused before they are decoded.
+ */
+export const MAX_IMAGE_PIXELS = 100_000_000;
 /** Longest side of a page image, in pixels. Larger images and pages are scaled down. */
 export const MAX_SIDE = 10_000;
 /** Most pixels in a page image: the largest canvas Safari draws. */
