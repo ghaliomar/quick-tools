@@ -107,8 +107,8 @@ Playwright needs Chromium: `npx playwright install chromium`.
    `pages/qr/index.html` for `qr/`. It loads the tool with
    `<script type="module" src="/src/tools/<id>/main.tsx">`. The shell is the
    only file a tool keeps outside `src/tools/<id>/`. Existing URLs
-   (`latex.html`, `table.html`, `qr/`, `barcode/`, `diff/`, `pdf/`) must not
-   change.
+   (`latex.html`, `table.html`, `graphpaper.html`, `qr/`, `barcode/`, `diff/`,
+   `pdf/`) must not change.
 4. Remove the tool's old files from `public/` in the same change. The build
    fails while a page is in both folders.
 5. Add a row for the tool to the README tool table, with the name, the live
@@ -505,3 +505,30 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
   `sign/legacy/sign.js`, the legacy scripts with the changes listed at its
   top. `sign/legacy/` is not linted, formatted or type-checked. Change it only
   to fix a bug before the rewrite.
+
+## Graph Paper
+
+`pages/graphpaper.html`, code in `src/tools/graphpaper/`. All lengths are
+kept in millimetres; the units setting only changes how they are shown and
+typed. Line weights and dot sizes are in points.
+
+- `settings.ts` holds every setting with its default and limits, the saved
+  state (`quick-tools:graphpaper`, the settings object as is) and the share
+  link. The link has the general keys plus only the current paper type's keys
+  (`s` is that type's main spacing), lengths written with their unit (`5mm`,
+  `0.25in`). Unknown keys and bad values are ignored, value by value.
+- `geometry.ts` turns settings into a `Sheet`: line segments, arcs, frames,
+  dot centers and axis numbers in millimetres, already clipped to the grid
+  area with `clip.ts` (Liang-Barsky for lines, circle and rectangle
+  intersection for polar rings). Nothing relies on clipping paths. A page
+  with more than `MAX_ITEMS` dots or lines is refused with a message.
+- `output.ts` makes the shared `Drawing` (minor group, major group with the
+  frames, axis group at twice the major weight, dots in the major color),
+  the PDF through `pdfDocument` with `shareContents: true`, the SVG with its
+  size in mm or inches, and the file names. `preview.ts` adds the page
+  outline and the margins, which are not exported.
+- `output.test.ts` compares one SVG per paper type with
+  `tests/fixtures/graphpaper/<type>.svg` (Vitest `toMatchFileSnapshot`, on a
+  small custom page). After a change that is meant to alter the drawing, run
+  `npx vitest run src/tools/graphpaper -u`, look at the new files and commit
+  them with the change.
