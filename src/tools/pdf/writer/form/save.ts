@@ -126,7 +126,7 @@ export function recoverInfo(doc: PDFDocument, bytes?: Uint8Array): boolean {
 }
 
 export const SIGNATURE_WARNING =
-  'This PDF has a digital signature. Saving changes here makes that signature invalid (it shows as altered), so keep the original if the signature matters.';
+  'This PDF has a digital signature. Saving changes the file, so the signature will no longer be valid. Keep the original if the signature matters.';
 export const EXTENSIONS_WARNING =
   'Adobe Reader extensions were removed: they are tied to the original file and stop working after any change.';
 

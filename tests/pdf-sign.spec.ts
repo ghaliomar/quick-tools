@@ -133,10 +133,10 @@ test('fills every kind of field', async ({ page }) => {
   await page.locator('.sign-page[data-page="1"]').scrollIntoViewIfNeeded();
   await field(page, 'turned').fill('Sideways');
   await expect(page.locator('.sign-fields [data-name="single"] .sign-list-value')).toHaveText(
-    'One line',
+    'One line,',
   );
   await expect(page.locator('.sign-fields [data-name="secret"] .sign-list-value')).toHaveText(
-    '•••',
+    '•••,',
   );
 
   const { bytes } = await save(page);
@@ -544,4 +544,72 @@ test('fits a 390 px screen', async ({ page }) => {
   expect(pageBox?.width ?? 0).toBeLessThanOrEqual(390);
   for (const id of ['#sign-open', '#sign-add-signature', '#sign-save', '#sign-place'])
     expect((await page.locator(id).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+});
+
+test.describe('phones', () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test('show the open button and the first page in the first screen', async ({ page }) => {
+    await open(page);
+    const openBox = await page.locator('#sign-open').boundingBox();
+    expect((openBox?.y ?? 9999) + (openBox?.height ?? 0)).toBeLessThanOrEqual(664);
+    await page.setInputFiles('#sign-file-input', fixture('pages.pdf'));
+    // Page 1 draws without scrolling.
+    await expect(page.locator('.sign-page[data-page="0"] .sign-slot[data-drawn]')).toBeAttached();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    const first = await page.locator('.sign-page[data-page="0"]').boundingBox();
+    expect(first?.y ?? 9999).toBeLessThan(664);
+    // The toolbar link leads to the signature tools.
+    await page.click('#sign-to-tools');
+    await expect(page.locator('#sign-signature-heading')).toBeFocused();
+  });
+});
+
+test('keeps ink, paper and form controls light in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open(page);
+  await openPdf(page, fixture('fields.pdf'), 2);
+  const style = (selector: string) =>
+    page.locator(selector).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { background: s.backgroundColor, scheme: s.colorScheme };
+    });
+  expect(await style('#sign-pad')).toEqual({ background: 'rgb(255, 255, 255)', scheme: 'light' });
+  expect(await style('#sign-preview')).toEqual({
+    background: 'rgb(255, 255, 255)',
+    scheme: 'light',
+  });
+  expect(await style('.sign-page[data-page="0"]')).toEqual({
+    background: 'rgb(255, 255, 255)',
+    scheme: 'light',
+  });
+});
+
+test('names fields in the list, groups radio buttons, and keeps focus with the keyboard', async ({
+  page,
+}) => {
+  await open(page);
+  await openPdf(page, fixture('fields.pdf'), 2);
+  // Read as "Single, empty, text, page 1" (the names keep a space before each comma).
+  await expect(
+    page.getByRole('button', { name: /^Single\s*,\s*empty\s*,\s*text, page 1$/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Needed\s*,\s*required\s*,\s*empty\s*,\s*text, page 1$/ }),
+  ).toBeVisible();
+  const names = await field(page, 'size').evaluateAll((list) =>
+    list.map((el) => (el as HTMLInputElement).name),
+  );
+  expect(names).toHaveLength(2);
+  expect(names[0]).toBeTruthy();
+  expect(names[1]).toBe(names[0]);
+  // Escape on a placed item leaves focus on its page.
+  await drawSignature(page);
+  await page.click('#sign-place');
+  await expect(placed(page).first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.sign-page[data-page="0"]')).toBeFocused();
+  // The toolbar's Download saves too.
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#sign-download')]);
+  expect(file.suggestedFilename()).toBe('fields-filled.pdf');
 });

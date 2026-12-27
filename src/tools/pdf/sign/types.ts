@@ -70,6 +70,8 @@ export interface FormInfo {
   pages: PageGeometry[];
   /** What saving will mean: digital signatures broken, Reader extensions removed. */
   warnings: string[];
+  /** Widgets the form reader left out, in words for the field list. */
+  notes: string[];
 }
 
 /** A signature, image or text placed on a page, in view units of that page at scale 1. */

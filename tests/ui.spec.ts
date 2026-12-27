@@ -258,3 +258,20 @@ test('settings update the preview caption', async ({ page }) => {
   await size.blur();
   await expect(size).toHaveValue('4096');
 });
+
+test('ToolColumns with outputFirst puts the output first at every width', async ({ page }) => {
+  await openDemo(page);
+  const columns = page.locator('#demo-output-first + .ui-columns');
+  await expect(columns).toHaveClass(/ui-columns-output-first/);
+  for (const width of [1200, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const output = await columns.locator('.ui-columns-output').boundingBox();
+    const settings = await columns.locator('.ui-columns-settings').boundingBox();
+    if (!output || !settings) throw new Error('no columns');
+    if (width > 600) expect(output.x).toBeLessThan(settings.x);
+    else expect(output.y).toBeLessThan(settings.y);
+  }
+  // The page order matches what is on screen.
+  const classes = await columns.evaluate((el) => [...el.children].map((c) => c.className));
+  expect(classes).toEqual(['ui-columns-output', 'ui-columns-settings']);
+});

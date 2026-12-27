@@ -193,7 +193,7 @@ export function flattenWidgets(doc: PDFDocument, which: Set<PDFDict> | null): nu
       if (!ap) continue;
       const b = o.numbers(ap.stream.dict.get(N('BBox')));
       let r = o.numbers(w.get(N('Rect')));
-      if (b.length < 4 || r.length < 4) continue;
+      if (b.length < 4 || r.length < 4 || ![...b, ...r].every(Number.isFinite)) continue;
       r = [
         Math.min(r[0] ?? 0, r[2] ?? 0),
         Math.min(r[1] ?? 0, r[3] ?? 0),

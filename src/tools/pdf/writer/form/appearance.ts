@@ -1,4 +1,5 @@
 import {
+  PDFBool,
   PDFDict,
   PDFName,
   PDFString,
@@ -27,7 +28,12 @@ export type TextImage = (
 
 export interface AppearanceOptions extends FontOptions {
   textImage?: TextImage;
+  /** The fields are drawn into the page afterwards, so readers will not draw them. */
+  flatten?: boolean;
 }
+
+/** Documents with a field whose value could not be drawn here, for /NeedAppearances. */
+export const undrawn = new WeakSet<PDFDocument>();
 
 /** How a text or choice field shows a value. */
 export type ShowMode = 'single' | 'multi' | 'comb' | 'list';
@@ -246,7 +252,10 @@ export async function textAppearances(
   opts: AppearanceOptions,
 ): Promise<string[]> {
   const o = new Objects(doc.context);
-  const { lines, mode, selected } = shown;
+  const { mode, selected } = shown;
+  // Precomposed letters draw better than a letter and a combining mark, which pdf-lib places
+  // without the font's positioning data.
+  const lines = shown.lines.map((l) => l.normalize('NFC'));
   const notes: string[] = [];
   const text = lines.join('\n');
   const font = await fieldFont(doc, acro, f.da.font, text, opts);
@@ -282,13 +291,15 @@ export async function textAppearances(
     } else {
       const png = await opts.textImage?.(text, bw, bh, multiline);
       if (!png) {
-        // The old look would show a value that is no longer there; without one, readers that
-        // draw fields themselves (/NeedAppearances) show the new value.
-        o.dict(w.get(N('AP')))?.delete(N('N'));
+        // The old look would show a value that is no longer there. The field keeps its
+        // background and border, and readers are asked to draw its value (/NeedAppearances).
+        setNormal(o, w, appearanceStream(o, wi, frame.ops));
         continue;
       }
       const img = await doc.embedPng(png);
-      const content = `${frame.ops}q ${n4(bw)} 0 0 ${n4(bh)} 0 0 cm /Im0 Do Q`;
+      // Marked as variable text, so readers that draw field values (as Preview does) replace
+      // the picture instead of drawing over it.
+      const content = `${frame.ops}/Tx BMC\nq ${n4(bw)} 0 0 ${n4(bh)} 0 0 cm /Im0 Do Q\nEMC`;
       setNormal(o, w, appearanceStream(o, wi, content, { XObject: { Im0: img.ref } }));
       drawn++;
     }
@@ -308,10 +319,17 @@ export async function textAppearances(
       notes.push(
         `“${f.label}” has characters no font here can draw as text (${chars}), so its look is a picture of the text. The value itself is saved as typed.`,
       );
-    else if (f.widgets.length)
+    else if (f.widgets.length && opts.flatten)
       notes.push(
-        `“${f.label}” has characters that cannot be drawn here (${chars}). The value is saved as typed, and PDF readers draw it when they open the file.`,
+        `“${f.label}” has characters that cannot be drawn here (${chars}), so the flattened page shows the field empty.`,
       );
+    else if (f.widgets.length) {
+      undrawn.add(doc);
+      acro?.set(N('NeedAppearances'), PDFBool.True);
+      notes.push(
+        `“${f.label}” has characters that cannot be drawn here (${chars}). The value is saved as typed, and the PDF asks readers to draw it when they open the file.`,
+      );
+    }
   }
   return notes;
 }

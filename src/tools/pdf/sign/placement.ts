@@ -53,15 +53,23 @@ export function clampToPage<T extends Item>(p: T, page: PageSize): T {
   return out;
 }
 
-/** A new item does not land exactly on another one: it steps down and to the right. */
+/** True when two boxes share more than half of the smaller one. */
+export function mostlyOverlaps(a: Box2, b: Box2): boolean {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  if (w <= 0 || h <= 0) return false;
+  return w * h > 0.5 * Math.min(a.w * a.h, b.w * b.h);
+}
+
+/**
+ * A new item does not land on another one on its page: while it covers most of one, it steps
+ * down and to the right.
+ */
 export function avoidStacking<T extends Item>(p: T, others: readonly Item[], page: PageSize): T {
   let out = clampToPage(p, page);
   for (
     let tries = 0;
-    tries < 20 &&
-    others.some(
-      (q) => q.page === out.page && Math.abs(q.x - out.x) < 4 && Math.abs(q.y - out.y) < 4,
-    );
+    tries < 20 && others.some((q) => q.page === out.page && mostlyOverlaps(q, out));
     tries++
   )
     out = clampToPage({ ...out, x: out.x + 14, y: out.y + 14 }, page);

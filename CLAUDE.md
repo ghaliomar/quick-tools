@@ -135,7 +135,10 @@ and is not in the registry.
   from '../../ui'`. That module also imports `ui.css` with the tokens and base
   styles, so a page needs no other stylesheet.
 - Wrap the page in `PageShell` with the tool's name and a one-line
-  description. Put the settings form and the output in `ToolColumns`.
+  description. Put the settings form and the output in `ToolColumns`. With
+  `outputFirst` the output comes first in the page and on screen (on the
+  left, or above the settings on narrow screens), for pages whose output is
+  the thing being worked on, such as a PDF.
 - Components: `TextField`, `TextAreaField`, `SelectField`, `NumberField`,
   `ColorField`, `CheckboxField`, `Button` (`primary`, `secondary` or `text`),
   `TabRow` with `TabPanel`, `PreviewPanel`, `FileDrop`, and `Toast` with
@@ -161,7 +164,12 @@ and is not in the registry.
 - Colors are CSS custom properties named after the tokens (`--bg`, `--fg`,
   `--muted`, `--rule`, `--accent`, `--accent-soft`, `--panel`, `--on-accent`,
   `--control-border`, `--danger`), with dark values under
-  `prefers-color-scheme: dark`. `--rule` is for hairlines and secondary
+  `prefers-color-scheme: dark`. The paper set (`--paper`, `--paper-fg`,
+  `--paper-muted`, `--paper-accent`, `--paper-accent-soft`, `--paper-rule`,
+  `--paper-border`, `--paper-danger`) has the same values in both schemes,
+  for what sits on a white page, such as a rendered PDF page or a signature
+  pad; give such elements `color-scheme: light` too, so form controls on
+  them keep their light look. `--rule` is for hairlines and secondary
   button borders. `--control-border` is for the borders of inputs, selects,
   text areas and color swatches, which need 3:1 against the page (WCAG
   1.4.11). `--danger` is for error messages and invalid controls. Fonts are
@@ -545,8 +553,10 @@ placed on the pages and written into their content, not as annotations.
   and radio buttons keep the form's own looks, and one without a look for
   its state gets one drawn from `/MK`. `fonts.ts` picks the font: the
   field's `/DR` font when the reader supplies it and it can encode the text,
-  else Helvetica, else Noto Sans (whole when the field stays fillable, a
-  subset when the text goes into the page), added to `/DR` and `/DA`. Text
+  else Helvetica, else Noto Sans (Latin with Vietnamese and IPA, Greek,
+  Cyrillic, Devanagari; whole when the field stays fillable, a subset when
+  the text goes into the page), added to `/DR` and `/DA`. Values are
+  precomposed (NFC), since pdf-lib applies no mark positioning. Text
   Noto Sans lacks is drawn as a picture on an OffscreenCanvas
   (`textImage.ts`), and the page says so. `fill.ts` sets values (read-only
   fields never change, passwords are saved as a fixed mask without `/V`,
@@ -560,6 +570,9 @@ placed on the pages and written into their content, not as annotations.
   the page's picture of the text). `save.ts` warns about digital signatures,
   removes Reader extensions, recovers a lost `/Info` and drops objects
   nothing points to.
+- The toolbar (open, zoom, page picker, add, download, a link to the
+  signature tools) comes before `ToolColumns` with `outputFirst`, so on
+  phones the open button and the first page are in the first screen.
 - `SignPage.tsx` holds the state; `FieldInput.tsx` is a field's input on the
   page, `PlacedBox.tsx` a placed item (drag to move, corner handles to
   resize), `SignaturePanel.tsx` the Draw, Type and Image tabs and the preview

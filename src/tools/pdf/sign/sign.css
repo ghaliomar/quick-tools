@@ -5,8 +5,8 @@
 @media (min-width: 900px) {
   .sign-root .ui-columns-settings {
     position: sticky;
-    top: 16px;
-    max-height: calc(100vh - 32px);
+    top: calc(var(--sign-toolbar, 64px) + 16px);
+    max-height: calc(100vh - var(--sign-toolbar, 64px) - 32px);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 0 4px 4px 2px;
@@ -133,12 +133,17 @@
   height: 130px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  background: var(--panel);
+  /* Ink goes on white paper in both schemes, as it will on the page. */
+  color-scheme: light;
+  background: var(--paper);
   touch-action: none;
   cursor: crosshair;
 }
 
 .sign-preview {
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--paper-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -146,7 +151,6 @@
   overflow: hidden;
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
-  color: var(--muted);
   font-size: 0.875rem;
   cursor: grab;
   touch-action: none;
@@ -212,12 +216,12 @@
   padding-right: 10px;
 }
 
-.sign-zoom-menu {
-  display: none;
-}
-
 .sign-toolbar .ui-select {
   display: inline-block;
+}
+
+.sign-toolbar .sign-zoom-menu {
+  display: none;
 }
 
 .sign-page-pick {
@@ -267,8 +271,17 @@
 
 .sign-notices {
   list-style: none;
-  margin: 0;
+  margin: 16px 0 0;
   padding: 0;
+}
+
+.sign-root > .ui-columns {
+  margin-top: 16px;
+}
+
+.sign-page:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .sign-notices:empty {
@@ -308,23 +321,16 @@
   width: 100%;
 }
 
-/* Paper is white in both color schemes, so what sits on it uses the light values of the
-   tokens. */
+/* Paper is white in both color schemes, so what sits on it uses the paper tokens, and its
+   form controls are drawn in their light look. */
 .sign-page {
-  --fg: #1c2220;
-  --muted: #5b6561;
-  --accent: #0a7655;
-  --accent-soft: #e3f1ea;
-  --panel: #ffffff;
-  --rule: #e2e5df;
-  --control-border: #86908b;
-  --danger: #b42318;
   position: relative;
   flex: none;
   margin: 0 auto;
-  outline: 1px solid var(--control-border);
-  background: var(--panel);
-  color: var(--fg);
+  outline: 1px solid var(--paper-border);
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--paper-fg);
   scroll-margin-top: 80px;
 }
 
@@ -334,12 +340,6 @@
   top: -22px;
   color: var(--muted);
   font-size: 0.75rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  .sign-page-number {
-    color: #a0aaa5;
-  }
 }
 
 .sign-slot,
@@ -363,28 +363,28 @@
   min-width: 0;
   margin: 0;
   padding: 0 2px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--paper-accent);
   border-radius: 2px;
-  background: color-mix(in srgb, var(--accent-soft) 80%, transparent);
-  color: var(--fg);
+  background: color-mix(in srgb, var(--paper-accent-soft) 80%, transparent);
+  color: var(--paper-fg);
   font-family: Helvetica, Arial, sans-serif;
   font-size: var(--fs, 12px);
   scroll-margin-top: 80px;
 }
 
 .sign-field:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--paper-accent);
   outline-offset: 0;
-  background: var(--accent-soft);
+  background: var(--paper-accent-soft);
 }
 
 .sign-field-ro {
-  border-color: var(--control-border);
-  background: var(--rule);
+  border-color: var(--paper-border);
+  background: var(--paper-rule);
 }
 
 .sign-field-req {
-  border-color: var(--danger);
+  border-color: var(--paper-danger);
 }
 
 .sign-field-grown {
@@ -410,7 +410,7 @@ select.sign-field {
   font-size: max(16px, var(--fs, 12px));
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .sign-field:focus {
     font-size: max(16px, var(--fs, 12px));
   }
@@ -432,13 +432,13 @@ select.sign-field {
   padding: 0;
   border: 0;
   background: none;
-  accent-color: var(--accent);
+  accent-color: var(--paper-accent);
 }
 
 .sign-reqmark {
   position: absolute;
   transform: translate(-45%, -55%);
-  color: var(--danger);
+  color: var(--paper-danger);
   font: 700 13px/1 var(--font-sans);
   pointer-events: none;
 }
@@ -448,15 +448,17 @@ select.sign-field {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--accent);
+  border: 1px dashed var(--paper-accent);
 }
 
 .sign-sigfield button {
+  width: 100%;
+  height: 100%;
   padding: 2px 6px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--paper-accent);
   border-radius: 4px;
-  background: var(--panel);
-  color: var(--accent);
+  background: var(--paper);
+  color: var(--paper-accent);
   font: 600 0.75rem/1.2 var(--font-sans);
   cursor: pointer;
 }
@@ -474,12 +476,12 @@ select.sign-field {
 
 .sign-placed:hover,
 .sign-placed-selected {
-  outline-color: var(--accent);
+  outline-color: var(--paper-accent);
 }
 
 .sign-placed:focus-visible,
 .sign-placed:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--paper-accent);
 }
 
 .sign-placed img,
@@ -496,9 +498,9 @@ select.sign-field {
   display: none;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--accent);
+  border: 2px solid var(--paper-accent);
   border-radius: 2px;
-  background: var(--panel);
+  background: var(--paper);
   touch-action: none;
 }
 
@@ -539,10 +541,10 @@ select.sign-field {
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--danger);
+  border: 1px solid var(--paper-danger);
   border-radius: 50%;
-  background: var(--panel);
-  color: var(--danger);
+  background: var(--paper);
+  color: var(--paper-danger);
   font: 1rem/1 var(--font-sans);
   cursor: pointer;
 }
@@ -553,7 +555,7 @@ select.sign-field {
 }
 
 /* Fingers: larger handles, and a larger touch area around them. */
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .sign-handle {
     width: 20px;
     height: 20px;

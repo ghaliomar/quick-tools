@@ -43,7 +43,7 @@ export function describeValue(f: FieldInfo, v: FieldValue): string {
 }
 
 /** The note above the field list. */
-export function formNote(form: Pick<FormInfo, 'xfa' | 'fields'>): string {
+export function formNote(form: Pick<FormInfo, 'xfa' | 'fields'> & { notes?: string[] }): string {
   const list = listedFields(form.fields);
   const required = list.filter((f) => f.required).length;
   const parts: string[] = [];
@@ -71,6 +71,7 @@ export function formNote(form: Pick<FormInfo, 'xfa' | 'fields'>): string {
     );
   if (form.fields.some((f) => f.type === 'unknown'))
     parts.push('Some fields could not be read and are left as they are.');
+  parts.push(...(form.notes ?? []));
   return parts.join(' ');
 }
 

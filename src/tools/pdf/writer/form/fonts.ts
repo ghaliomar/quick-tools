@@ -12,9 +12,10 @@ import { isWinAnsi } from '../../sign/text';
 import { N, Objects } from './objects';
 
 // Fonts for drawing field values and placed text. Text the standard fonts can encode uses the
-// field's own font when the reader supplies it, or Helvetica. Other text uses Noto Sans (Latin,
-// Greek, Cyrillic and Vietnamese), embedded in the file. Text that neither can draw is drawn as
-// a picture by the caller.
+// field's own font when the reader supplies it, or Helvetica. Other text uses Noto Sans (Latin
+// with Vietnamese and IPA, Greek, Cyrillic and Devanagari), embedded in the file. pdf-lib applies
+// no mark positioning (GPOS), so marks over or under a letter can sit slightly off; values are
+// precomposed (NFC) first. Text that neither font can draw is drawn as a picture by the caller.
 
 /** Loads the Noto Sans TTF. */
 export type FontLoader = () => Promise<Uint8Array>;

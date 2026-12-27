@@ -1,7 +1,13 @@
 import { PDFBool, PDFDict, PDFHexString, PDFStream, type PDFDocument } from '@cantoo/pdf-lib';
 import { normalizeText } from '../../sign/text';
 import type { FieldValue } from '../../sign/types';
-import { markAppearance, shownValue, textAppearances, type AppearanceOptions } from './appearance';
+import {
+  markAppearance,
+  shownValue,
+  textAppearances,
+  undrawn,
+  type AppearanceOptions,
+} from './appearance';
 import { flattenWidgets, keepOnlyFields } from './flatten';
 import { N, Objects } from './objects';
 import { currentAppearance, readForm, xfaKind, type Field, type Form } from './read';
@@ -198,15 +204,10 @@ export async function fillForm(
     opts,
   );
   warnings = warnings.concat(drawnNotes);
-  if (needAppearances && form.acro && !opts.flatten) {
+  if (needAppearances && form.acro && !opts.flatten && !undrawn.has(doc)) {
     // Every field has a look now, so readers need not redraw them, which could lose text that
     // their own fonts cannot show. Kept when some field could not be drawn.
-    const undrawn = current.fields.some((f) =>
-      f.widgetDicts.some(
-        (w) => !currentAppearance(o, w) && f.type !== 'signature' && f.type !== 'button',
-      ),
-    );
-    if (!undrawn) form.acro.delete(N('NeedAppearances'));
+    form.acro.delete(N('NeedAppearances'));
   }
 
   if (xfa === 'hybrid' && form.acro) {

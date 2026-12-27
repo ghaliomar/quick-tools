@@ -35,9 +35,11 @@ export class FormLibWriter extends LibWriter implements FormWriter {
     try {
       const doc = await PDFDocument.load(bytes, { updateMetadata: false });
       const xfa = xfaKind(doc);
+      const read = xfa === 'dynamic' ? null : readForm(doc);
       const form: FormInfo = {
         xfa,
-        fields: xfa === 'dynamic' ? [] : readForm(doc).fields.map(fieldInfo),
+        fields: read ? read.fields.map(fieldInfo) : [],
+        notes: read?.notes ?? [],
         pages: doc.getPages().map(pageGeometry),
         // What saving will mean (signatures, Reader extensions).
         warnings: xfa === 'dynamic' ? [] : prepareSave(doc, bytes),

@@ -86,6 +86,67 @@ describe('reading the form', () => {
   });
 });
 
+describe('unusual forms', () => {
+  /** A one-page PDF with the given widgets, each a field of its own. */
+  async function withWidgets(widgets: Record<string, unknown>[]) {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 300]);
+    const refs = widgets.map((w) =>
+      doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Widget', ...w } as never)),
+    );
+    for (const r of refs) page.node.addAnnot(r);
+    doc.catalog.set(N('AcroForm'), doc.context.obj({ Fields: refs }));
+    return doc;
+  }
+
+  it('reads /MaxLen 0 as no limit', async () => {
+    const doc = await withWidgets([
+      { FT: 'Tx', T: PDFString.of('t'), MaxLen: 0, Rect: [0, 0, 100, 20] },
+    ]);
+    expect(readForm(doc).fields[0]?.maxLength).toBeNull();
+  });
+
+  it('skips widgets without a usable position, and says so', async () => {
+    const doc = await withWidgets([
+      { FT: 'Tx', T: PDFString.of('good'), Rect: [0, 0, 100, 20] },
+      { FT: 'Tx', T: PDFString.of('bad'), Rect: [0, 0, 100] },
+    ]);
+    const form = readForm(doc);
+    expect(form.fields.map((f) => f.name)).toEqual(['good']);
+    expect(form.notes).toEqual([
+      'A widget of “Bad” on page 1 has no usable position, so it is left as it is.',
+    ]);
+  });
+
+  it('keeps the first kind when fields of different kinds share a name', async () => {
+    const doc = await withWidgets([
+      { FT: 'Tx', T: PDFString.of('same'), Rect: [0, 0, 100, 20] },
+      { FT: 'Btn', T: PDFString.of('same'), Rect: [0, 40, 20, 60] },
+    ]);
+    const form = readForm(doc);
+    expect(form.fields).toHaveLength(1);
+    expect(form.fields[0]).toMatchObject({ type: 'text' });
+    expect(form.fields[0]?.widgets).toHaveLength(1);
+    expect(form.notes).toEqual([
+      '“Same” is used by fields of different kinds; only its text fields can be filled here.',
+    ]);
+  });
+
+  it('draws with a default appearance when /DA is broken', async () => {
+    const doc = await withWidgets([
+      {
+        FT: 'Tx',
+        T: PDFString.of('t'),
+        DA: PDFString.of('/Helv Tf 1 0 rg'),
+        Rect: [0, 0, 100, 20],
+      },
+    ]);
+    await fillForm(doc, { t: 'Hi' });
+    const facts = await describePdf(await doc.save());
+    expect(facts.fields[0]?.widgets[0]?.appearance?.text).toEqual(['Hi']);
+  });
+});
+
 describe('appearances', () => {
   const font: DrawFont = {
     name: 'F',
@@ -219,13 +280,31 @@ describe('filling', () => {
     expect(notes).toEqual([
       '“Single” has characters no font here can draw as text (中 文), so its look is a picture of the text. The value itself is saved as typed.',
     ]);
-    const facts = await describePdf(await doc.save());
+    const saved = await doc.save();
+    const facts = await describePdf(saved);
     expect(facts.fields.find((f) => f.name === 'single')?.widgets[0]?.appearance).toMatchObject({
       text: [],
     });
+    // The picture is marked as variable text, so readers that draw values replace it.
+    const look = readForm(await PDFDocument.load(saved))
+      .fields.find((f) => f.name === 'single')
+      ?.widgetDicts[0]?.lookup(N('AP'), PDFDict)
+      .lookup(N('N')) as PDFRawStream;
+    expect(Buffer.from(decodePDFRawStream(look).decode()).toString()).toMatch(
+      /\/Tx BMC\nq [\d.]+ 0 0 [\d.]+ 0 0 cm \/Im0 Do Q\nEMC$/,
+    );
     doc = await load('fields.pdf');
     notes = await fillForm(doc, { single: '中文' }, { unicodeFont: notoSans });
     expect(notes[0]).toMatch(/^“Single” has characters that cannot be drawn here \(中 文\)/);
+    // The field keeps its border and background, and readers are asked to draw the value.
+    expect(doc.catalog.lookup(N('AcroForm'), PDFDict).get(N('NeedAppearances'))).toBe(PDFBool.True);
+    const after = await describePdf(await doc.save());
+    expect(after.fields.find((f) => f.name === 'single')?.widgets[0]?.appearance?.text).toEqual([]);
+    doc = await load('fields.pdf');
+    notes = await fillForm(doc, { single: '中文' }, { unicodeFont: notoSans, flatten: true });
+    expect(notes[0]).toBe(
+      '“Single” has characters that cannot be drawn here (中 文), so the flattened page shows the field empty.',
+    );
   });
 
   it('flattens, keeping nothing of the form', async () => {

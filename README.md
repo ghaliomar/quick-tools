@@ -223,9 +223,15 @@ Page-level PDF editing in the browser. Files are not uploaded.
     export values. Saved fields get fresh appearances, so readers that do not
     draw fields themselves still show the values: text in the field's own
     font when it can show the text, Helvetica otherwise, and Noto Sans
-    (embedded) for Greek, Cyrillic and other Latin letters. Text Noto Sans
-    does not have either (Chinese, Arabic and so on) is saved as a picture of
-    the text in the field, and the page says which characters. Check boxes
+    (embedded) for other Latin letters (Vietnamese and IPA included), Greek,
+    Cyrillic and Devanagari. Text Noto Sans does not have either (Chinese,
+    Arabic, Hebrew and so on) is saved as a picture of the text in the field,
+    and the page says which characters. Saved text is drawn without the
+    font's mark positioning, so a combining mark over or under a letter can
+    sit slightly off; letters are precomposed first where Unicode has a
+    single character for them. A fillable save with such text embeds the
+    whole font (about 325 KB), so later edits in other readers can use it; a
+    flattened save embeds only the letters used. Check boxes
     and radio buttons keep the form's own look (one is drawn from the field's
     own settings when the form has none, as with LaTeX hyperref check boxes),
     and fields sharing a name are all updated. Forms that ask readers to draw
@@ -241,7 +247,9 @@ Page-level PDF editing in the browser. Files are not uploaded.
     explained, since only Adobe software can display them. Saving a PDF that
     already carries a digital signature invalidates it (the page warns), and
     Adobe Reader extensions, which any change breaks, are removed with a note.
-    Scripts in the PDF are never run here.
+    Document, page and link actions (JavaScript, `/AA` triggers, Launch and
+    URI actions) are kept in the saved file but never run on the page;
+    flattening drops the actions of the fields and widgets it flattens.
   - *Signatures.* Draw one with a mouse, pen or finger (smoothed, with undo),
     type a name in one of three handwriting fonts that come with the page
     (Dancing Script, Great Vibes, Caveat), or use an image (a paper-white

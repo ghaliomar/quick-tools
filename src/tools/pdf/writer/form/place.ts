@@ -51,7 +51,13 @@ export async function drawPlacements(
     }),
   );
   warnings.push(
-    ...(await refreshAppearances(doc, form, coveredFields, { all: false, boxes: true }, opts)),
+    ...(await refreshAppearances(
+      doc,
+      form,
+      coveredFields,
+      { all: false, boxes: true },
+      { ...opts, flatten: true },
+    )),
   );
   const covered = new Set<PDFDict>();
   const coveredLabels: string[] = [];

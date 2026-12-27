@@ -13,6 +13,16 @@
   --control-border: #86908b;
   --danger: #b42318;
 
+  /* Paper: what sits on a white page in both schemes, such as a PDF page or a signature pad. */
+  --paper: #ffffff;
+  --paper-fg: #1c2220;
+  --paper-muted: #5b6561;
+  --paper-accent: #0a7655;
+  --paper-accent-soft: #e3f1ea;
+  --paper-rule: #e2e5df;
+  --paper-border: #86908b;
+  --paper-danger: #b42318;
+
   --font-serif:
     'Iowan Old Style', 'Palatino Linotype', Palatino, Charter, 'Bitstream Charter', Georgia, serif;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -36,5 +46,13 @@
     --on-accent: #111513;
     --control-border: #626c67;
     --danger: #f28b82;
+    --paper: #ffffff;
+    --paper-fg: #1c2220;
+    --paper-muted: #5b6561;
+    --paper-accent: #0a7655;
+    --paper-accent-soft: #e3f1ea;
+    --paper-rule: #e2e5df;
+    --paper-border: #86908b;
+    --paper-danger: #b42318;
   }
 }

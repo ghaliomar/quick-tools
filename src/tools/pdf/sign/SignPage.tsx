@@ -4,6 +4,7 @@ import { looksLikePdf, readBytes } from '../../../shared/files';
 import { saveState, storageKey } from '../../../shared/storage';
 import {
   Button,
+  buttonClass,
   CheckboxField,
   ColorField,
   FileDrop,
@@ -442,6 +443,17 @@ export function SignPage({ initial }: { initial: SignStyle }) {
     window.scrollTo(window.scrollX, r.top + window.scrollY + keep.frac * r.height - keep.top);
   }, [zoom]);
 
+  // The tools beside the pages stick below the toolbar, whose height changes as it wraps.
+  useEffect(() => {
+    const tb = toolbar.current;
+    if (!tb || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() =>
+      tb.parentElement?.style.setProperty('--sign-toolbar', `${tb.offsetHeight}px`),
+    );
+    ro.observe(tb);
+    return () => ro.disconnect();
+  }, []);
+
   // The picker follows the page in view; the toolbar gets a hairline when it is stuck.
   useEffect(() => {
     let raf = 0;
@@ -619,8 +631,11 @@ export function SignPage({ initial }: { initial: SignStyle }) {
     const size = pageSize(p.page);
     if ('remove' in action) return removeItem(p);
     if ('deselect' in action) {
+      // Focus goes to the item's page, so the keyboard stays where the item is.
       select(null);
-      (e.currentTarget as HTMLElement).blur();
+      document
+        .querySelector<HTMLElement>(`.sign-page[data-page="${p.page}"]`)
+        ?.focus({ preventScroll: true });
       return;
     }
     if ('page' in action) {
@@ -883,6 +898,34 @@ export function SignPage({ initial }: { initial: SignStyle }) {
           )}
         </>
       )}
+      {doc && !dynamic && (
+        <Button
+          id="sign-download"
+          aria-disabled={busy || undefined}
+          title="Download the filled and signed PDF"
+          onClick={() => void save()}
+        >
+          <span>
+            Download<span class="sign-long"> PDF</span>
+          </span>
+        </Button>
+      )}
+      {!dynamic && (
+        <a
+          id="sign-to-tools"
+          class={buttonClass('text')}
+          href="#sign-signature"
+          onClick={(e) => {
+            e.preventDefault();
+            const head = document.getElementById('sign-signature-heading');
+            head?.scrollIntoView({ block: 'start' });
+            head?.focus({ preventScroll: true });
+          }}
+        >
+          <span class="sign-long">Signature and text</span>
+          <span class="sign-short">Signature</span>
+        </a>
+      )}
       <span class="sign-count" id="sign-count">
         {status || (doc ? `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}` : '')}
       </span>
@@ -902,7 +945,8 @@ export function SignPage({ initial }: { initial: SignStyle }) {
           {listed.map((f) => {
             const first = shownWidgets(f)[0];
             const value = describeValue(f, values[f.name] ?? null);
-            const kind = `${typeName(f)}${f.readOnly ? ', locked' : ''} · p. ${(first?.page ?? 0) + 1}`;
+            const kindName = `${typeName(f)}${f.readOnly ? ', locked' : ''}`;
+            const pageNumber = (first?.page ?? 0) + 1;
             return (
               <li key={f.name}>
                 <button type="button" data-name={f.name} onClick={() => focusField(f)}>
@@ -910,10 +954,26 @@ export function SignPage({ initial }: { initial: SignStyle }) {
                     class={f.required ? 'sign-list-label sign-list-required' : 'sign-list-label'}
                   >
                     {f.label}
-                    {f.required ? ' *' : ''}
+                    {f.required && (
+                      <>
+                        <span aria-hidden="true"> *</span>
+                        <span class="ui-visually-hidden">, required</span>
+                      </>
+                    )}
+                    <span class="ui-visually-hidden">,</span>
                   </span>
-                  <span class="sign-list-value">{value}</span>
-                  <span class="sign-list-kind">{kind}</span>
+                  <span class="sign-list-value">
+                    {value}
+                    <span class="ui-visually-hidden">,</span>
+                  </span>
+                  <span class="sign-list-kind">
+                    <span aria-hidden="true">
+                      {kindName} · p. {pageNumber}
+                    </span>
+                    <span class="ui-visually-hidden">
+                      {kindName}, page {pageNumber}
+                    </span>
+                  </span>
                 </button>
               </li>
             );
@@ -998,7 +1058,12 @@ export function SignPage({ initial }: { initial: SignStyle }) {
           onChange={setFlatten}
         />
       )}
-      <Button id="sign-save" variant="primary" disabled={busy} onClick={() => void save()}>
+      <Button
+        id="sign-save"
+        variant="primary"
+        aria-disabled={busy || undefined}
+        onClick={() => void save()}
+      >
         Download PDF
       </Button>
       <p class="ui-hint">
@@ -1038,43 +1103,47 @@ export function SignPage({ initial }: { initial: SignStyle }) {
       }
     >
       <div class="sign-root" data-drawn={drawn}>
-        <ToolColumns settings={settings} settingsLabel="Form, signature, text and saving">
-          {toolbarEl}
-          <input
-            ref={fileInput}
-            id="sign-file-input"
-            class="ui-visually-hidden"
-            type="file"
-            tabIndex={-1}
-            aria-hidden="true"
-            accept=".pdf,application/pdf"
-            onChange={(e) => {
-              const file = e.currentTarget.files?.[0];
-              e.currentTarget.value = '';
-              void openFile(file);
-            }}
-          />
-          <ul class="sign-notices" ref={noticesRef}>
-            {notices.map((item) => (
-              <li key={item.id}>
-                <span>{item.text}</span>
-                <Button
-                  variant="text"
-                  aria-label="Dismiss"
-                  onClick={() => setNotices((list) => list.filter((x) => x.id !== item.id))}
-                >
-                  ×
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <p class="ui-visually-hidden" aria-live="polite">
-            {announcement}
-          </p>
-          <p class="ui-visually-hidden" id="sign-item-keys">
-            Arrow keys move it, plus and minus resize it, Page Up and Page Down move it to another
-            page, Delete removes it.
-          </p>
+        {toolbarEl}
+        <input
+          ref={fileInput}
+          id="sign-file-input"
+          class="ui-visually-hidden"
+          type="file"
+          tabIndex={-1}
+          aria-hidden="true"
+          accept=".pdf,application/pdf"
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            void openFile(file);
+          }}
+        />
+        <ul class="sign-notices" ref={noticesRef}>
+          {notices.map((item) => (
+            <li key={item.id}>
+              <span>{item.text}</span>
+              <Button
+                variant="text"
+                aria-label="Dismiss"
+                onClick={() => setNotices((list) => list.filter((x) => x.id !== item.id))}
+              >
+                ×
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <p class="ui-visually-hidden" aria-live="polite">
+          {announcement}
+        </p>
+        <p class="ui-visually-hidden" id="sign-item-keys">
+          Arrow keys move it, plus and minus resize it, Page Up and Page Down move it to another
+          page, Delete removes it.
+        </p>
+        <ToolColumns
+          outputFirst
+          settings={settings}
+          settingsLabel="Form, signature, text and saving"
+        >
           <div class="sign-viewer" ref={viewer} id="sign-viewer">
             {!doc && (
               <div class="sign-empty">
@@ -1181,6 +1250,7 @@ function PageBox({
     <div
       class="sign-page"
       data-page={page.index}
+      tabIndex={-1}
       style={{
         width: `${Math.round(page.t.width * scale)}px`,
         height: `${Math.round(page.t.height * scale)}px`,

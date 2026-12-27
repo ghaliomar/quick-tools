@@ -379,6 +379,19 @@ function States({ toast }: { toast: ToastState }) {
         </TabPanel>
       </section>
 
+      <section class="demo-section" aria-labelledby="demo-output-first">
+        <h2 id="demo-output-first">Columns with the output first</h2>
+        <ToolColumns
+          outputFirst
+          settingsLabel="Sample settings"
+          settings={<TextField label="Sample setting" value="" onInput={() => undefined} />}
+        >
+          <PreviewPanel label="Sample output">
+            <span>The output comes first, on the left or above the settings.</span>
+          </PreviewPanel>
+        </ToolColumns>
+      </section>
+
       <Section title="Preview panel">
         <PreviewPanel label="Empty preview">
           <span class="ui-muted">Nothing to show yet</span>

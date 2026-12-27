@@ -23,7 +23,14 @@ describe('placement', () => {
     expect(big).toMatchObject({ x: 0, w: 600, h: 138, size: 120 });
   });
   it('steps a new item off one in the same place', () => {
-    expect(avoidStacking({ ...item, id: 2 }, [item], page)).toMatchObject({ x: 114, y: 114 });
+    // It steps until it covers less than half of the other one.
+    expect(avoidStacking({ ...item, id: 2 }, [item], page)).toMatchObject({ x: 142, y: 142 });
+    // Centered texts of different widths start at different left edges but still overlap.
+    const wide = { ...text, x: 250, y: 680, w: 100 };
+    const narrow = { ...text, id: 2, x: 275, y: 680, w: 50 };
+    expect(avoidStacking(narrow, [wide], page)).toMatchObject({ x: 289, y: 694 });
+    // Boxes that only touch stay where they are.
+    expect(avoidStacking({ ...item, id: 2, x: 300 }, [item], page)).toMatchObject({ x: 300 });
     expect(avoidStacking({ ...item, id: 2, page: 1 }, [item], page)).toMatchObject({
       x: 100,
       y: 100,

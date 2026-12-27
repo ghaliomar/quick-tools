@@ -58,6 +58,8 @@ export interface Form {
    * SignaturesExist alone only means there is a signature field.
    */
   signaturesExist: boolean;
+  /** Widgets left out, in words for the page. */
+  notes: string[];
 }
 
 /** 'none', 'hybrid' (XFA and a normal AcroForm) or 'dynamic' (XFA only). */
@@ -161,6 +163,10 @@ export function readForm(doc: PDFDocument): Form {
   const acroQ = acro ? o.num(acro.get(N('Q')), 0) : 0;
   const byName = new Map<string, Field>();
   const out: Field[] = [];
+  const notes: string[] = [];
+  const note = (text: string) => {
+    if (!notes.includes(text)) notes.push(text);
+  };
 
   const newField = (term: PDFDict, name: string): Field => {
     const ff = o.num(o.inherit(term, 'Ff'), 0);
@@ -198,7 +204,8 @@ export function readForm(doc: PDFDocument): Form {
       f.password = !!(ff & FF.password);
       f.multiline = !!(ff & FF.multiline) && !f.password;
       const ml = o.num(o.inherit(term, 'MaxLen'), null);
-      f.maxLength = ml !== null && ml >= 0 ? ml : null;
+      // /MaxLen 0 means no limit, as pdf.js reads it.
+      f.maxLength = ml !== null && ml > 0 ? Math.floor(ml) : null;
       f.comb = !!(ff & FF.comb) && (f.maxLength ?? 0) > 0 && !f.multiline && !f.password;
       // PDF line breaks are often \r.
       f.value = (o.str(v) ?? '').replace(/\r\n?/g, '\n');
@@ -255,11 +262,24 @@ export function readForm(doc: PDFDocument): Form {
       const parent = o.dict(w.get(N('Parent')));
       const term = !w.get(N('T')) && parent ? parent : w;
       const name = qualifiedName(o, term);
+      const nums = o.numbers(w.get(N('Rect')), NaN);
+      if (nums.length < 4 || !nums.slice(0, 4).every(Number.isFinite)) {
+        note(
+          `A widget of “${readableName(name)}” on page ${pi + 1} has no usable position, so it is left as it is.`,
+        );
+        continue;
+      }
       let f = byName.get(name);
       if (!f) {
         f = newField(term, name);
         byName.set(name, f);
         out.push(f);
+      } else if (!f.terms.includes(term) && newField(term, name).type !== f.type) {
+        // Fields of different kinds with one name (a malformed file): the first kind is kept.
+        note(
+          `“${f.label}” is used by fields of different kinds; only its ${f.type} fields can be filled here.`,
+        );
+        continue;
       }
       if (!f.terms.includes(term)) {
         f.terms.push(term);
@@ -268,8 +288,7 @@ export function readForm(doc: PDFDocument): Form {
       }
       if (f.widgetDicts.includes(w)) continue;
       const flags = o.num(w.get(N('F')), 0);
-      const nums = o.numbers(w.get(N('Rect')));
-      const rect: Box = nums.length >= 4 ? normalizeBox(nums) : [0, 0, 0, 0];
+      const rect: Box = normalizeBox(nums);
       const mk = o.dict(w.get(N('MK')));
       const rot = mk ? o.num(mk.get(N('R')), 0) : 0;
       const wi: WidgetInfo = {
@@ -347,6 +366,7 @@ export function readForm(doc: PDFDocument): Form {
     acro,
     signed: out.some((f) => f.signed),
     signaturesExist: (sigFlags & 3) === 3,
+    notes,
   };
 }
 

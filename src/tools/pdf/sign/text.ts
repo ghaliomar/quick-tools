@@ -30,10 +30,14 @@ export function missingCharacters(text: string, can: (ch: string) => boolean): s
 
 /**
  * What a text field can hold: single-line fields get no tabs or line breaks; multi-line ones
- * keep line breaks (as \n) and turn tabs into spaces.
+ * keep line breaks (as \n) and turn tabs into spaces. Letters with combining marks are
+ * precomposed (NFC) where Unicode has a single character for them, since saved text is drawn
+ * without the font's mark positioning.
  */
 export function normalizeText(s: unknown, multiline: boolean): string {
-  const text = String(s ?? '').replace(/\r\n?/g, '\n');
+  const text = String(s ?? '')
+    .normalize('NFC')
+    .replace(/\r\n?/g, '\n');
   return multiline ? text.replace(/\t/g, '    ') : text.replace(/[\t\n]+/g, ' ');
 }
 
@@ -97,18 +101,33 @@ export interface DefaultAppearance {
   color: string;
 }
 
+const DA_COLOR_OPERANDS: Record<string, number> = { g: 1, rg: 3, k: 4 };
+
+/**
+ * The font, size and color of a /DA string. Operands that are missing or not numbers fall back
+ * to the defaults (Helvetica at the automatic size, black), so a broken /DA cannot produce
+ * broken drawing instructions.
+ */
 export function parseDA(s: string | null | undefined): DefaultAppearance {
   const da: DefaultAppearance = { font: 'Helv', size: 0, color: '0 g' };
   if (!s) return da;
-  const m = /\/([^\s/[\]()<>]+)\s+([-+.\d]+)\s+Tf/.exec(s);
+  const m = /\/([^\s/[\]()<>]+)\s+(\S+)\s+Tf/.exec(s);
   if (m?.[1]) {
     da.font = m[1];
-    da.size = Math.max(0, parseFloat(m[2] ?? '') || 0);
+    const size = Number(m[2]);
+    da.size = Number.isFinite(size) && size > 0 ? size : 0;
   }
-  const c = /((?:[-+.\d]+\s+){0,3}[-+.\d]+)\s+(g|rg|k)(?![A-Za-z])/.exec(
-    s.replace(/\/\S+\s+[-+.\d]+\s+Tf/, ''),
-  );
-  if (c) da.color = `${c[1]} ${c[2]}`;
+  const rest = s.replace(/\/\S+\s+\S+\s+Tf/, ' ');
+  const tokens = rest.trim().split(/\s+/);
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const need = DA_COLOR_OPERANDS[tokens[i] ?? ''];
+    if (!need) continue;
+    const operands = tokens.slice(Math.max(0, i - need), i);
+    const nums = operands.map(Number);
+    if (operands.length === need && nums.every((n) => Number.isFinite(n)))
+      da.color = `${nums.join(' ')} ${tokens[i]}`;
+    break;
+  }
   return da;
 }
 
