@@ -1,0 +1,39 @@
+{
+  "case": {
+    "id": "save-selected",
+    "files": ["a.pdf", "b.pdf"],
+    "steps": [{ "select": [5, 1, 3] }],
+    "output": { "save": "selected" }
+  },
+  "shown": ["a.pdf · p. 1", "a.pdf · p. 2", "a.pdf · p. 3", "b.pdf · p. 1", "b.pdf · p. 2"],
+  "download": "combined-selection.pdf",
+  "pdf": {
+    "producer": "quick-tools PDF Toolkit (pdf-lib)",
+    "pageCount": 3,
+    "pages": [
+      {
+        "text": ["A1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": 0,
+        "annotations": 0
+      },
+      {
+        "text": ["A3"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 90,
+        "images": 0,
+        "annotations": 0
+      },
+      {
+        "text": ["B2"],
+        "mediaBox": [0, 0, 300, 400],
+        "rotation": 180,
+        "images": 0,
+        "annotations": 0
+      }
+    ],
+    "acroForm": false,
+    "fields": []
+  }
+}

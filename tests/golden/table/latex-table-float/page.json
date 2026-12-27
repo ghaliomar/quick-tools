@@ -1,0 +1,28 @@
+{
+  "case": {
+    "id": "latex-table-float",
+    "paste": {
+      "text": "\\begin{table}[ht]\n\\centering\n\\caption{Measured values}\n\\label{tab:measured}\n\\begin{tabular}{|l|c|r|}\n\\hline\nSample & Temp. (\\%) & $x$ \\\\ \\hline\nA & 20 & 3.14 \\\\\nB & \\textbf{25} & -2 \\\\ \\hline\n\\end{tabular}\n\\end{table}\n"
+    }
+  },
+  "info": "Detected: LaTeX tabular · 3 rows × 3 columns · Other LaTeX commands were kept as text: \\textbf (the LaTeX output escapes them while “Escape special characters” is on). · LaTeX options, caption and label set from the input.",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "grid",
+    "escape": true,
+    "siunitx": false,
+    "float": true,
+    "caption": "Measured values",
+    "label": "tab:measured"
+  },
+  "notes": {
+    "latex": "",
+    "md": "",
+    "html": "",
+    "csv": "",
+    "tsv": "",
+    "json": "One object per row, keyed by the header; values are kept as text."
+  },
+  "variantNotes": {}
+}

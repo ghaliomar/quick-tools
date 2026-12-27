@@ -1,0 +1,22 @@
+{
+  "case": {
+    "id": "gs1128-bad-date",
+    "format": "gs1128",
+    "data": "(01)09501101530003(17)261332",
+    "rejected": true
+  },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "(17) USE BY: 261332 isn’t a valid date (YYMMDD; DD may be 00 for a whole month).",
+      "fix": null
+    }
+  ],
+  "encoding": {
+    "error": "(17) USE BY: 261332 isn’t a valid date (YYMMDD; DD may be 00 for a whole month).",
+    "fix": null
+  },
+  "download": null
+}

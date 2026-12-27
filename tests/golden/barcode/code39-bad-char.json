@@ -1,0 +1,17 @@
+{
+  "case": { "id": "code39-bad-char", "format": "code39", "data": "A*B", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "Code 39 can hold capital letters A–Z, digits, space and - . $ / + %. \"*\" can’t be encoded.",
+      "fix": null
+    }
+  ],
+  "encoding": {
+    "error": "Code 39 can hold capital letters A–Z, digits, space and - . $ / + %. \"*\" can’t be encoded.",
+    "fix": null
+  },
+  "download": null
+}

@@ -1,0 +1,265 @@
+{
+  "case": {
+    "id": "folds",
+    "a": {
+      "text": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\n"
+    },
+    "b": {
+      "text": "line 1\nline 2\nline 3\nline 4\nline five\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35 changed\nline 36\nline 37\nline 38\nline 39\nline 40\n"
+    }
+  },
+  "summary": "2 changes: −2 +2 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "line 1" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "line 1" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "line 2" },
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "line 2" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "line 3" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "line 3" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "4" },
+        { "cls": "txt", "text": "line 4" },
+        { "cls": "num", "text": "4" },
+        { "cls": "txt", "text": "line 4" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "5" },
+        { "cls": "txt del", "pieces": [["line ", false], ["5", true]] },
+        { "cls": "num add", "text": "5" },
+        { "cls": "txt add", "pieces": [["line ", false], ["five", true]] }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "6" },
+        { "cls": "txt", "text": "line 6" },
+        { "cls": "num", "text": "6" },
+        { "cls": "txt", "text": "line 6" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "7" },
+        { "cls": "txt", "text": "line 7" },
+        { "cls": "num", "text": "7" },
+        { "cls": "txt", "text": "line 7" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "8" },
+        { "cls": "txt", "text": "line 8" },
+        { "cls": "num", "text": "8" },
+        { "cls": "txt", "text": "line 8" }
+      ]
+    },
+    { "fold": "⋯ Show 23 unchanged lines" },
+    {
+      "cells": [
+        { "cls": "num", "text": "32" },
+        { "cls": "txt", "text": "line 32" },
+        { "cls": "num", "text": "32" },
+        { "cls": "txt", "text": "line 32" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "33" },
+        { "cls": "txt", "text": "line 33" },
+        { "cls": "num", "text": "33" },
+        { "cls": "txt", "text": "line 33" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "34" },
+        { "cls": "txt", "text": "line 34" },
+        { "cls": "num", "text": "34" },
+        { "cls": "txt", "text": "line 34" }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num del", "text": "35" },
+        { "cls": "txt del", "text": "line 35" },
+        { "cls": "num add", "text": "35" },
+        { "cls": "txt add", "pieces": [["line 35", false], [" changed", true]] }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "36" },
+        { "cls": "txt", "text": "line 36" },
+        { "cls": "num", "text": "36" },
+        { "cls": "txt", "text": "line 36" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "37" },
+        { "cls": "txt", "text": "line 37" },
+        { "cls": "num", "text": "37" },
+        { "cls": "txt", "text": "line 37" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "38" },
+        { "cls": "txt", "text": "line 38" },
+        { "cls": "num", "text": "38" },
+        { "cls": "txt", "text": "line 38" }
+      ]
+    },
+    { "fold": "⋯ Show 2 unchanged lines" }
+  ],
+  "unified": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "line 1" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "2" },
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "line 2" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "line 3" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "4" },
+        { "cls": "num", "text": "4" },
+        { "cls": "txt", "text": "line 4" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "5" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "pieces": [["line ", false], ["5", true]] }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "5" },
+        { "cls": "txt add", "pieces": [["line ", false], ["five", true]] }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "6" },
+        { "cls": "num", "text": "6" },
+        { "cls": "txt", "text": "line 6" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "7" },
+        { "cls": "num", "text": "7" },
+        { "cls": "txt", "text": "line 7" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "8" },
+        { "cls": "num", "text": "8" },
+        { "cls": "txt", "text": "line 8" }
+      ]
+    },
+    { "fold": "⋯ Show 23 unchanged lines" },
+    {
+      "cells": [
+        { "cls": "num", "text": "32" },
+        { "cls": "num", "text": "32" },
+        { "cls": "txt", "text": "line 32" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "33" },
+        { "cls": "num", "text": "33" },
+        { "cls": "txt", "text": "line 33" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "34" },
+        { "cls": "num", "text": "34" },
+        { "cls": "txt", "text": "line 34" }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num del", "text": "35" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "line 35" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "35" },
+        { "cls": "txt add", "pieces": [["line 35", false], [" changed", true]] }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "36" },
+        { "cls": "num", "text": "36" },
+        { "cls": "txt", "text": "line 36" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "37" },
+        { "cls": "num", "text": "37" },
+        { "cls": "txt", "text": "line 37" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "38" },
+        { "cls": "num", "text": "38" },
+        { "cls": "txt", "text": "line 38" }
+      ]
+    },
+    { "fold": "⋯ Show 2 unchanged lines" }
+  ]
+}

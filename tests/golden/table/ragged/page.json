@@ -1,0 +1,23 @@
+{
+  "case": { "id": "ragged", "paste": { "text": "a\tb\tc\td\n1\t2\n3\n\t\t\t4\n" } },
+  "info": "Detected: Tab-separated · 4 rows × 4 columns · Some rows were shorter, so empty cells were added.",
+  "mode": "auto",
+  "header": true,
+  "latex": {
+    "style": "booktabs",
+    "escape": true,
+    "siunitx": false,
+    "float": false,
+    "caption": "",
+    "label": ""
+  },
+  "notes": {
+    "latex": "Needs \\usepackage{booktabs} in the preamble.",
+    "md": "",
+    "html": "",
+    "csv": "",
+    "tsv": "",
+    "json": "One object per row, keyed by the header; values are kept as text."
+  },
+  "variantNotes": {}
+}

@@ -1,0 +1,80 @@
+{
+  "case": {
+    "id": "whole-lines",
+    "a": {
+      "text": "The quick brown fox jumps over the lazy dog.\nSecond line stays.\nprice = 10\n"
+    },
+    "b": { "text": "The quick red fox leaped over the lazy dog!\nSecond line stays.\nprice = 12\n" },
+    "options": { "inline": "none" }
+  },
+  "summary": "2 changes: −2 +2 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "1" },
+        { "cls": "txt del", "text": "The quick brown fox jumps over the lazy dog." },
+        { "cls": "num add", "text": "1" },
+        { "cls": "txt add", "text": "The quick red fox leaped over the lazy dog!" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "Second line stays." },
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "Second line stays." }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num del", "text": "3" },
+        { "cls": "txt del", "text": "price = 10" },
+        { "cls": "num add", "text": "3" },
+        { "cls": "txt add", "text": "price = 12" }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "1" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "The quick brown fox jumps over the lazy dog." }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "1" },
+        { "cls": "txt add", "text": "The quick red fox leaped over the lazy dog!" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "2" },
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "Second line stays." }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num del", "text": "3" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "price = 10" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "3" },
+        { "cls": "txt add", "text": "price = 12" }
+      ]
+    }
+  ]
+}

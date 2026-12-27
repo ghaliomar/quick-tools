@@ -1,0 +1,9 @@
+\begin{tabular}{lrr}
+\toprule
+Name & Value & Error \\
+\midrule
+Alpha & 1.5 & 0.1 \\
+B\_x \& y & 20 & 2 \\
+\multicolumn{2}{c}{Sum} & 2.1 \\
+\bottomrule
+\end{tabular}

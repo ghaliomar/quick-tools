@@ -1,0 +1,42 @@
+{
+  "case": { "id": "empty-original", "a": { "text": "" }, "b": { "text": "new\ntext\n" } },
+  "summary": "1 change: −0 +2 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" },
+        { "cls": "num add", "text": "1" },
+        { "cls": "txt add", "text": "new" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "text" }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "1" },
+        { "cls": "txt add", "text": "new" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "text" }
+      ]
+    }
+  ]
+}

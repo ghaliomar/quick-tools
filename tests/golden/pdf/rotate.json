@@ -1,0 +1,67 @@
+{
+  "case": {
+    "id": "rotate",
+    "files": ["a.pdf", "b.pdf"],
+    "steps": [
+      { "select": [1, 2, 3, 4, 5] },
+      { "action": "rotateRight" },
+      { "select": [1] },
+      { "action": "rotateRight" },
+      { "select": [2, 5] },
+      { "action": "rotateLeft" },
+      { "action": "rotateLeft" }
+    ],
+    "output": { "save": "all" }
+  },
+  "shown": [
+    "a.pdf · p. 1 · rotated 180°",
+    "a.pdf · p. 2 · rotated 270°",
+    "a.pdf · p. 3 · rotated 90°",
+    "b.pdf · p. 1 · rotated 90°",
+    "b.pdf · p. 2 · rotated 270°"
+  ],
+  "download": "combined.pdf",
+  "pdf": {
+    "producer": "quick-tools PDF Toolkit (pdf-lib)",
+    "pageCount": 5,
+    "pages": [
+      {
+        "text": ["A1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 180,
+        "images": 0,
+        "annotations": 0
+      },
+      {
+        "text": ["A2"],
+        "mediaBox": [0, 0, 792, 612],
+        "rotation": 270,
+        "images": 0,
+        "annotations": 0
+      },
+      {
+        "text": ["A3"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 180,
+        "images": 0,
+        "annotations": 0
+      },
+      {
+        "text": ["B1"],
+        "mediaBox": [0, 0, 400, 300],
+        "rotation": 90,
+        "images": 0,
+        "annotations": 0
+      },
+      {
+        "text": ["B2"],
+        "mediaBox": [0, 0, 300, 400],
+        "rotation": 90,
+        "images": 0,
+        "annotations": 0
+      }
+    ],
+    "acroForm": false,
+    "fields": []
+  }
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "Item": "Apple",
+    "Price": "1,20",
+    "Qty": "3"
+  },
+  {
+    "Item": "Pear",
+    "Price": "0,95",
+    "Qty": "10"
+  },
+  {
+    "Item": "A;B",
+    "Price": "2,00",
+    "Qty": "1"
+  }
+]

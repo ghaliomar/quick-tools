@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "Alpha",
+    "Value": "1.5",
+    "Error": "0.1"
+  },
+  {
+    "Name": "B_x & y",
+    "Value": "20",
+    "Error": "2"
+  },
+  {
+    "Name": "Sum",
+    "Value": "",
+    "Error": "2.1"
+  }
+]

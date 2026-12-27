@@ -1,0 +1,13 @@
+{
+  "case": {
+    "id": "ignore-whitespace",
+    "a": { "text": "if (x) {\n  return 1;\n}\n" },
+    "b": { "text": "if(x){\n    return 1;\n}\n" },
+    "options": { "ignoreWhitespace": true }
+  },
+  "summary": "No differences with the current ignore options.",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [],
+  "unified": []
+}

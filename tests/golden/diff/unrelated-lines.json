@@ -1,0 +1,68 @@
+{
+  "case": {
+    "id": "unrelated-lines",
+    "a": { "text": "first\ncompletely different text here\nlast\n" },
+    "b": { "text": "first\nnothing alike at all, really\nlast\n" }
+  },
+  "summary": "1 change: −1 +1 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "first" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "first" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "txt del", "text": "completely different text here" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "nothing alike at all, really" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "last" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "last" }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "first" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "completely different text here" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "nothing alike at all, really" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "last" }
+      ]
+    }
+  ]
+}

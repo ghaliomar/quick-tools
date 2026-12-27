@@ -1,0 +1,123 @@
+{
+  "case": {
+    "id": "reordered",
+    "a": { "text": "apple\nbanana\ncherry\ndate\n" },
+    "b": { "text": "date\ncherry\nbanana\napple\n" }
+  },
+  "summary": "2 changes: −3 +3 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "1" },
+        { "cls": "txt del", "text": "apple" },
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "txt del", "text": "banana" },
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num del", "text": "3" },
+        { "cls": "txt del", "text": "cherry" },
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "4" },
+        { "cls": "txt", "text": "date" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "date" }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "cherry" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" },
+        { "cls": "num add", "text": "3" },
+        { "cls": "txt add", "text": "banana" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" },
+        { "cls": "num add", "text": "4" },
+        { "cls": "txt add", "text": "apple" }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "1" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "apple" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "banana" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num del", "text": "3" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "cherry" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "4" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "date" }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "cherry" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "3" },
+        { "cls": "txt add", "text": "banana" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "4" },
+        { "cls": "txt add", "text": "apple" }
+      ]
+    }
+  ]
+}

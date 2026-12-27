@@ -1,0 +1,24 @@
+{
+  "case": { "id": "ean13-upca-hint", "format": "ean13", "data": "036000291452" },
+  "info": "EAN-13 · 0360002914522 · 37.3 × 25.8 mm including margins",
+  "pxinfo": "→ 452 × 313 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [
+    { "cls": "ok", "text": "Check digit 2 added.", "fix": null },
+    {
+      "cls": "ok",
+      "text": "If these 12 digits are a UPC-A code (US and Canadian products), its EAN-13 form is 0036000291452.",
+      "fix": "Use 0036000291452"
+    }
+  ],
+  "encoding": {
+    "value": "0360002914522",
+    "bits": "10101111010101111000110100011010001101001001101010111010011001101011100100111011011001101100101",
+    "tall": "11100000000000000000000000000000000000000000011111000000000000000000000000000000000000000000111",
+    "addon": null,
+    "text": { "kind": "ean13", "s": "0360002914522" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-ean13-0360002914522.svg"
+}

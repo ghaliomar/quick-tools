@@ -1,0 +1,43 @@
+{
+  "case": { "id": "fill-unchanged", "file": "form.pdf", "values": {} },
+  "fieldList": [
+    ["Name", "empty", "text · p. 1"],
+    ["Comments", "empty", "text · p. 1"],
+    ["Reference", "Q-123", "text · p. 1"],
+    ["Agree", "not checked", "checkbox · p. 1"],
+    ["Color", "none chosen", "choice · p. 1"],
+    ["Country", "empty", "list · p. 1"],
+    ["Page2 note", "empty", "text · p. 2"]
+  ],
+  "download": "form-filled.pdf",
+  "pdf": {
+    "producer": null,
+    "pageCount": 2,
+    "pages": [
+      {
+        "text": ["F1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": 0,
+        "annotations": 8
+      },
+      {
+        "text": ["F2"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": 0,
+        "annotations": 1
+      }
+    ],
+    "acroForm": true,
+    "fields": [
+      { "name": "name", "type": "text", "value": null, "widgets": 1 },
+      { "name": "comments", "type": "text", "value": null, "widgets": 1 },
+      { "name": "reference", "type": "text", "value": "Q-123", "widgets": 1 },
+      { "name": "agree", "type": "checkbox", "value": false, "widgets": 1 },
+      { "name": "color", "type": "radio", "value": null, "widgets": 3 },
+      { "name": "country", "type": "dropdown", "value": [], "widgets": 1 },
+      { "name": "page2_note", "type": "text", "value": null, "widgets": 1 }
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "case": {
+    "id": "split-ranges",
+    "files": ["a.pdf", "b.pdf"],
+    "steps": [],
+    "output": { "split": "ranges", "ranges": "1-2, 4, 5-" }
+  },
+  "shown": ["a.pdf · p. 1", "a.pdf · p. 2", "a.pdf · p. 3", "b.pdf · p. 1", "b.pdf · p. 2"],
+  "download": "combined-split.zip",
+  "files": [
+    {
+      "name": "combined-p1-2.pdf",
+      "pdf": {
+        "producer": "quick-tools PDF Toolkit (pdf-lib)",
+        "pageCount": 2,
+        "pages": [
+          {
+            "text": ["A1"],
+            "mediaBox": [0, 0, 595.28, 841.89],
+            "rotation": 0,
+            "images": 0,
+            "annotations": 0
+          },
+          {
+            "text": ["A2"],
+            "mediaBox": [0, 0, 792, 612],
+            "rotation": 0,
+            "images": 0,
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    },
+    {
+      "name": "combined-p4.pdf",
+      "pdf": {
+        "producer": "quick-tools PDF Toolkit (pdf-lib)",
+        "pageCount": 1,
+        "pages": [
+          {
+            "text": ["B1"],
+            "mediaBox": [0, 0, 400, 300],
+            "rotation": 0,
+            "images": 0,
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    },
+    {
+      "name": "combined-p5.pdf",
+      "pdf": {
+        "producer": "quick-tools PDF Toolkit (pdf-lib)",
+        "pageCount": 1,
+        "pages": [
+          {
+            "text": ["B2"],
+            "mediaBox": [0, 0, 300, 400],
+            "rotation": 180,
+            "images": 0,
+            "annotations": 0
+          }
+        ],
+        "acroForm": false,
+        "fields": []
+      }
+    }
+  ]
+}

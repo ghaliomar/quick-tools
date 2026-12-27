@@ -1,0 +1,79 @@
+{
+  "case": {
+    "id": "ignore-blank-lines",
+    "a": { "text": "a\n\nb\nc\n" },
+    "b": { "text": "a\nb\n\n\nc\nd\n" },
+    "options": { "ignoreBlankLines": true }
+  },
+  "summary": "1 change: −0 +1 line",
+  "note": "2 changes in blank lines ignored.",
+  "patch": "changes.patch",
+  "sideBySide": [
+    { "fold": "⋯ Show 3 unchanged lines" },
+    {
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" },
+        { "cls": "num", "text": "4" },
+        { "cls": "txt", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "4" },
+        { "cls": "txt", "text": "c" },
+        { "cls": "num", "text": "5" },
+        { "cls": "txt", "text": "c" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" },
+        { "cls": "num add", "text": "6" },
+        { "cls": "txt add", "text": "d" }
+      ]
+    }
+  ],
+  "unified": [
+    { "fold": "⋯ Show 3 unchanged lines" },
+    {
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "" },
+        { "cls": "num", "text": "4" },
+        { "cls": "txt", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "4" },
+        { "cls": "num", "text": "5" },
+        { "cls": "txt", "text": "c" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "6" },
+        { "cls": "txt add", "text": "d" }
+      ]
+    }
+  ]
+}

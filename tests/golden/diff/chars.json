@@ -1,0 +1,132 @@
+{
+  "case": {
+    "id": "chars",
+    "a": {
+      "text": "The quick brown fox jumps over the lazy dog.\nSecond line stays.\nprice = 10\n"
+    },
+    "b": { "text": "The quick red fox leaped over the lazy dog!\nSecond line stays.\nprice = 12\n" },
+    "options": { "inline": "chars" }
+  },
+  "summary": "2 changes: −2 +2 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "1" },
+        {
+          "cls": "txt del",
+          "pieces": [
+            ["The quick ", false],
+            ["b", true],
+            ["r", false],
+            ["own", true],
+            [" fox ", false],
+            ["jum", true],
+            ["p", false],
+            ["s", true],
+            [" over the lazy dog", false],
+            [".", true]
+          ]
+        },
+        { "cls": "num add", "text": "1" },
+        {
+          "cls": "txt add",
+          "pieces": [
+            ["The quick r", false],
+            ["ed", true],
+            [" fox ", false],
+            ["lea", true],
+            ["p", false],
+            ["ed", true],
+            [" over the lazy dog", false],
+            ["!", true]
+          ]
+        }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "Second line stays." },
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "Second line stays." }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num del", "text": "3" },
+        { "cls": "txt del", "pieces": [["price = 1", false], ["0", true]] },
+        { "cls": "num add", "text": "3" },
+        { "cls": "txt add", "pieces": [["price = 1", false], ["2", true]] }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "1" },
+        { "cls": "num del", "text": "" },
+        {
+          "cls": "txt del",
+          "pieces": [
+            ["The quick ", false],
+            ["b", true],
+            ["r", false],
+            ["own", true],
+            [" fox ", false],
+            ["jum", true],
+            ["p", false],
+            ["s", true],
+            [" over the lazy dog", false],
+            [".", true]
+          ]
+        }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "1" },
+        {
+          "cls": "txt add",
+          "pieces": [
+            ["The quick r", false],
+            ["ed", true],
+            [" fox ", false],
+            ["lea", true],
+            ["p", false],
+            ["ed", true],
+            [" over the lazy dog", false],
+            ["!", true]
+          ]
+        }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "2" },
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "Second line stays." }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num del", "text": "3" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "pieces": [["price = 1", false], ["0", true]] }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "3" },
+        { "cls": "txt add", "pieces": [["price = 1", false], ["2", true]] }
+      ]
+    }
+  ]
+}

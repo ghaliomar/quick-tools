@@ -1,0 +1,26 @@
+[
+  {
+    "Model": "Baseline",
+    "Parameters (M)": "12",
+    "Accuracy (%)": "71.4",
+    "Notes": "no augmentation"
+  },
+  {
+    "Model": "Wide_v2",
+    "Parameters (M)": "48.5",
+    "Accuracy (%)": "78.92",
+    "Notes": "uses 50% more data & mixup"
+  },
+  {
+    "Model": "Small",
+    "Parameters (M)": "3.2",
+    "Accuracy (%)": "-0.5",
+    "Notes": "regression vs. #2"
+  },
+  {
+    "Model": "Ensemble",
+    "Parameters (M)": "",
+    "Accuracy (%)": "81.0",
+    "Notes": "\"best\", but slow"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "case": { "id": "gs1128-no-ai", "format": "gs1128", "data": "0950110153000", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "Start with an application identifier in brackets, such as (01) for a GTIN or (00) for an SSCC.",
+      "fix": null
+    }
+  ],
+  "encoding": {
+    "error": "Start with an application identifier in brackets, such as (01) for a GTIN or (00) for an SSCC.",
+    "fix": null
+  },
+  "download": null
+}

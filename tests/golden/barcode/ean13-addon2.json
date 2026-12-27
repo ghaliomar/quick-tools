@@ -1,0 +1,17 @@
+{
+  "case": { "id": "ean13-addon2", "format": "ean13", "data": "977123456700", "addon": "05" },
+  "info": "EAN-13 · 9771234567003 + 05 · 46.2 × 25.8 mm including margins",
+  "pxinfo": "→ 560 × 313 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [{ "cls": "ok", "text": "Check digit 3 added.", "fix": null }],
+  "encoding": {
+    "value": "9771234567003",
+    "bits": "10101110110010001011001100100110100001010001101010100111010100001000100111001011100101000010101",
+    "tall": "11100000000000000000000000000000000000000000011111000000000000000000000000000000000000000000111",
+    "addon": { "digits": "05", "bits": "10110001101010111001" },
+    "text": { "kind": "ean13", "s": "9771234567003" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-ean13-9771234567003-05.svg"
+}

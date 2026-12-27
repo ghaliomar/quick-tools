@@ -1,0 +1,59 @@
+{
+  "case": {
+    "id": "fill",
+    "file": "form.pdf",
+    "values": {
+      "name": { "text": "Ada Lovelace" },
+      "comments": { "text": "First line\nSecond line, with \"quotes\" & ümlauts" },
+      "agree": { "checked": true },
+      "color": { "choose": "green" },
+      "country": { "select": "France" },
+      "page2_note": { "text": "On page 2" }
+    }
+  },
+  "fieldList": [
+    ["Name", "Ada Lovelace", "text · p. 1"],
+    ["Comments", "First line\nSecond line, with \"quotes\" & ümlauts", "text · p. 1"],
+    ["Reference", "Q-123", "text · p. 1"],
+    ["Agree", "checked", "checkbox · p. 1"],
+    ["Color", "green", "choice · p. 1"],
+    ["Country", "France", "list · p. 1"],
+    ["Page2 note", "On page 2", "text · p. 2"]
+  ],
+  "download": "form-filled.pdf",
+  "pdf": {
+    "producer": null,
+    "pageCount": 2,
+    "pages": [
+      {
+        "text": ["F1"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": 0,
+        "annotations": 8
+      },
+      {
+        "text": ["F2"],
+        "mediaBox": [0, 0, 595.28, 841.89],
+        "rotation": 0,
+        "images": 0,
+        "annotations": 1
+      }
+    ],
+    "acroForm": true,
+    "fields": [
+      { "name": "name", "type": "text", "value": "Ada Lovelace", "widgets": 1 },
+      {
+        "name": "comments",
+        "type": "text",
+        "value": "First line\nSecond line, with \"quotes\" & ümlauts",
+        "widgets": 1
+      },
+      { "name": "reference", "type": "text", "value": "Q-123", "widgets": 1 },
+      { "name": "agree", "type": "checkbox", "value": true, "widgets": 1 },
+      { "name": "color", "type": "radio", "value": "green", "widgets": 3 },
+      { "name": "country", "type": "dropdown", "value": ["France"], "widgets": 1 },
+      { "name": "page2_note", "type": "text", "value": "On page 2", "widgets": 1 }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "case": {
+    "id": "crlf-vs-lf-files",
+    "a": { "text": "one\r\ntwo\r\nthree\r\n", "file": "windows.txt" },
+    "b": { "text": "one\n2\nthree\n", "file": "unix.txt" }
+  },
+  "summary": "1 change: −1 +1 lines",
+  "note": "They also differ in line endings (the original uses CRLF (Windows), the changed text LF (Mac, Linux)).",
+  "patch": "unix.patch",
+  "sideBySide": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "one" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "one" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "txt del", "text": "two" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "2" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "three" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "three" }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "one" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "two" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "2" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "three" }
+      ]
+    }
+  ]
+}

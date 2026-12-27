@@ -1,0 +1,20 @@
+{
+  "case": { "id": "upce-last5", "format": "upce", "data": "0123455" },
+  "info": "UPC-E · 01234558 · 22.1 × 25.8 mm including margins",
+  "pxinfo": "→ 268 × 313 px, 4 px per bar module (prints at 0.339 mm)",
+  "messages": [
+    { "cls": "ok", "text": "Check digit 8 added.", "fix": null },
+    { "cls": "ok", "text": "Stands for UPC-A 012345000058.", "fix": null }
+  ],
+  "encoding": {
+    "value": "01234558",
+    "bits": "101011001100100110100001010001101100010111001010101",
+    "tall": "111000000000000000000000000000000000000000000111111",
+    "addon": null,
+    "text": { "kind": "upce", "s": "01234558" },
+    "upca": "012345000058",
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-upce-01234558.svg"
+}

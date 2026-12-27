@@ -1,0 +1,110 @@
+{
+  "case": {
+    "id": "delete-only",
+    "a": { "text": "zero\none\ntwo\ntwo and a half\nthree\nfour\n" },
+    "b": { "text": "one\ntwo\nthree\n" }
+  },
+  "summary": "3 changes: −3 +0 lines",
+  "note": "",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "1" },
+        { "cls": "txt del", "text": "zero" },
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "one" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "one" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "two" },
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "two" }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num del", "text": "4" },
+        { "cls": "txt del", "text": "two and a half" },
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "5" },
+        { "cls": "txt", "text": "three" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "three" }
+      ]
+    },
+    {
+      "change": 2,
+      "cells": [
+        { "cls": "num del", "text": "6" },
+        { "cls": "txt del", "text": "four" },
+        { "cls": "num", "text": "" },
+        { "cls": "txt empty", "text": "" }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "1" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "zero" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "2" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "one" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "num", "text": "2" },
+        { "cls": "txt", "text": "two" }
+      ]
+    },
+    {
+      "change": 1,
+      "cells": [
+        { "cls": "num del", "text": "4" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "two and a half" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "5" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "three" }
+      ]
+    },
+    {
+      "change": 2,
+      "cells": [
+        { "cls": "num del", "text": "6" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "four" }
+      ]
+    }
+  ]
+}

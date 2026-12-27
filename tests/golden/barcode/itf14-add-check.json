@@ -1,0 +1,17 @@
+{
+  "case": { "id": "itf14-add-check", "format": "itf14", "data": "1540014128876" },
+  "info": "ITF-14 · 15400141288763 · 167.6 × 50.5 mm including margins",
+  "pxinfo": "→ 1980 × 597 px, 12 px per bar module",
+  "messages": [{ "cls": "ok", "text": "Check digit 3 added.", "fix": null }],
+  "encoding": {
+    "value": "15400141288763",
+    "bits": "101011100010100010111010101110001000111010001011101110100010001011101011100010001110101000111011101010111000100010001110001110101011101",
+    "tall": null,
+    "addon": null,
+    "text": { "kind": "center", "s": "1 54 00141 28876 3" },
+    "upca": null,
+    "symbols": null,
+    "dataChars": null
+  },
+  "download": "barcode-itf14-15400141288763.svg"
+}

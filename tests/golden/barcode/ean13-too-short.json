@@ -1,0 +1,17 @@
+{
+  "case": { "id": "ean13-too-short", "format": "ean13", "data": "12345", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "EAN-13 needs 12 digits, or 13 including the check digit. You have 5.",
+      "fix": null
+    }
+  ],
+  "encoding": {
+    "error": "EAN-13 needs 12 digits, or 13 including the check digit. You have 5.",
+    "fix": null
+  },
+  "download": null
+}

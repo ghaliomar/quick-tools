@@ -1,0 +1,53 @@
+{
+  "case": {
+    "id": "same-file-name",
+    "a": { "text": "[main]\nkey=1\n", "file": "config.ini" },
+    "b": { "text": "[main]\nkey=2\n", "file": "config.ini" }
+  },
+  "summary": "1 change: −1 +1 lines",
+  "note": "",
+  "patch": "config.patch",
+  "sideBySide": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "[main]" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "[main]" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "txt del", "pieces": [["key=", false], ["1", true]] },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "pieces": [["key=", false], ["2", true]] }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "[main]" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "pieces": [["key=", false], ["1", true]] }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "pieces": [["key=", false], ["2", true]] }
+      ]
+    }
+  ]
+}

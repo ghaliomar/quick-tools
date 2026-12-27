@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "Smith, J.",
+    "Comment": "He said \"hi\"\nthen left",
+    "Value": "3.5"
+  },
+  {
+    "Name": "Doe",
+    "Comment": "plain",
+    "Value": "-2"
+  },
+  {
+    "Name": "",
+    "Comment": "empty name",
+    "Value": "0"
+  }
+]

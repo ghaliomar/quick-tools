@@ -1,0 +1,17 @@
+{
+  "case": { "id": "ean13-bad-check", "format": "ean13", "data": "5901234123450", "rejected": true },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "The check digit (the last one) should be 7, not 0. A scanner would reject this code.",
+      "fix": "Use 5901234123457"
+    }
+  ],
+  "encoding": {
+    "error": "The check digit (the last one) should be 7, not 0. A scanner would reject this code.",
+    "fix": "5901234123457"
+  },
+  "download": null
+}

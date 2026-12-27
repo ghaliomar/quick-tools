@@ -1,0 +1,22 @@
+{
+  "case": {
+    "id": "gs1128-bad-check",
+    "format": "gs1128",
+    "data": "(01)09501101530004(10)A",
+    "rejected": true
+  },
+  "info": "",
+  "pxinfo": "",
+  "messages": [
+    {
+      "cls": "err",
+      "text": "The check digit of (01) GTIN should be 3, not 4.",
+      "fix": "Use (01)09501101530003(10)A"
+    }
+  ],
+  "encoding": {
+    "error": "The check digit of (01) GTIN should be 3, not 4.",
+    "fix": "(01)09501101530003(10)A"
+  },
+  "download": null
+}

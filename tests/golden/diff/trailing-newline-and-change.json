@@ -1,0 +1,68 @@
+{
+  "case": {
+    "id": "trailing-newline-and-change",
+    "a": { "text": "a\nb\nc" },
+    "b": { "text": "a\nB\nc\n" }
+  },
+  "summary": "1 change: −1 +1 lines",
+  "note": "They also differ in the line break at the end (only the changed text has one).",
+  "patch": "changes.patch",
+  "sideBySide": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "a" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "a" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "txt del", "text": "b" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "B" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "c" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "c" }
+      ]
+    }
+  ],
+  "unified": [
+    {
+      "cells": [
+        { "cls": "num", "text": "1" },
+        { "cls": "num", "text": "1" },
+        { "cls": "txt", "text": "a" }
+      ]
+    },
+    {
+      "change": 0,
+      "cells": [
+        { "cls": "num del", "text": "2" },
+        { "cls": "num del", "text": "" },
+        { "cls": "txt del", "text": "b" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num add", "text": "" },
+        { "cls": "num add", "text": "2" },
+        { "cls": "txt add", "text": "B" }
+      ]
+    },
+    {
+      "cells": [
+        { "cls": "num", "text": "3" },
+        { "cls": "num", "text": "3" },
+        { "cls": "txt", "text": "c" }
+      ]
+    }
+  ]
+}
