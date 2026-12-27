@@ -609,9 +609,10 @@ as untrusted:
 - Sources that would take the browser seconds or longer get a message
   instead of a drawing: WaveDrom numbers far beyond real diagrams (a period of
   1e308, a register of millions of bits), a WaveDrom lane longer than 20,000
-  bricks or more than 200,000 bricks in all, drawings whose `use` elements
+  bricks or more than 120,000 bricks in all, drawings whose `use` elements
   nest more than 32 levels deep, and drawings of more than 1,000,000 elements
-  with every `use` counted as a copy of its target.
+  with every `use` counted as a copy of its target. A very busy WaveDrom
+  diagram within the brick limits can still reach the element limit.
 
 Drawing uses [WaveDrom](https://wavedrom.com/) 3.11.1 with bit-field,
 logidrom, onml, tspan and json5 (all MIT);

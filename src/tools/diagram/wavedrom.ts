@@ -69,8 +69,11 @@ export const TOO_LARGE = 'The source asks for a drawing too large to show.';
  * would do that again on every visit, since the source is saved.
  */
 export const WAVE_LIMITS = {
-  /** Bricks drawn over all lanes: wave characters × period × hscale, plus phase. */
-  bricks: 200_000,
+  /**
+   * Bricks drawn over all lanes: wave characters × period × hscale, plus
+   * phase. A busy 64 × 1,500 diagram (96,000 bricks) draws in about 5 s.
+   */
+  bricks: 120_000,
   /**
    * Bricks in the longest lane. WaveDrom's time grows with the square of a
    * lane's length: 20,000 bricks take about half a second, 80,000 over seven.

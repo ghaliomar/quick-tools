@@ -198,8 +198,9 @@ describe('limits', () => {
 
   it('limits the total over all lanes', () => {
     const lane = `{ wave: '${'1'.repeat(WAVE_LIMITS.laneBricks)}' }`;
-    const ten = Array.from({ length: 10 }, () => lane).join(',');
-    expect(() => parseWaveJson(`{ signal: [${ten}] }`)).not.toThrow();
-    expect(() => parseWaveJson(`{ signal: [${ten}, { wave: '1' }] }`)).toThrow(TOO_LARGE);
+    const six = Array.from({ length: 6 }, () => lane).join(',');
+    expect(WAVE_LIMITS.bricks).toBe(120_000);
+    expect(() => parseWaveJson(`{ signal: [${six}] }`)).not.toThrow();
+    expect(() => parseWaveJson(`{ signal: [${six}, { wave: '1' }] }`)).toThrow(TOO_LARGE);
   });
 });
