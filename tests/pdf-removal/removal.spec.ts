@@ -81,27 +81,12 @@ const runs: { fixture: Fixture; cases: Case[] }[] = [
 type Check = 'markers' | 'objects' | 'kept';
 
 /**
- * Checks known to fail for an implementation, as "adapter | fixture file | case | check". Each
- * entry says what leaks. A listed check that starts to pass fails the run, so the entry has to
- * be removed then.
+ * Checks known to fail for an implementation, as "adapter | fixture file | case | check", each
+ * with what leaks. A listed check that starts to pass fails the run, so the entry has to be
+ * removed then. The page's adapter has none: the Type 3 font and named destination leaks of
+ * the legacy page are fixed (#31).
  */
 const knownFailures: Record<string, string> = {};
-function knownFailure(adapter: string, file: string, checks: Check[], reason: string) {
-  for (const c of twoPageCases)
-    for (const check of checks) knownFailures[`${adapter} | ${file} | ${c.id} | ${check}`] = reason;
-}
-knownFailure(
-  'legacy page',
-  'type3-resources.pdf',
-  ['markers', 'objects'],
-  "A Type 3 font keeps its /Resources, here the shared page dictionary with the removed page's font, image and form. Left for #31.",
-);
-knownFailure(
-  'legacy page',
-  'named-destinations.pdf',
-  ['markers'],
-  "A push button's /A and a page's /AA keep a GoTo to a named destination on the removed page, so the destination name stays in the file.",
-);
 
 const fixturePath = (f: Fixture) => join(fixtureDir, f.file);
 const fixtureBytes = (f: Fixture) => new Uint8Array(readFileSync(fixturePath(f)));
