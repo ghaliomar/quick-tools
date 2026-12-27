@@ -453,3 +453,31 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
   `sign/legacy/sign.js`, the legacy scripts with the changes listed at its
   top. `sign/legacy/` is not linted, formatted or type-checked. Change it only
   to fix a bug before the rewrite.
+
+## Image Toolkit
+
+The page is `pages/image/index.html` with its code in `src/tools/image/`.
+
+- `containers.ts` reads size, orientation, ICC profile, CICP values and
+  metadata from JPEG, PNG, WebP and HEIF (HEIC and AVIF) files without
+  decoding them. `icc.ts` parses profiles; `color.ts` converts matrix-and-curve
+  and gray profiles to sRGB (re-encoded files carry no profile). `strip.ts` is
+  "Remove metadata only", `pixels.ts` orientation and cropping, `resize.ts`
+  the output size, `names.ts` file names, `settings.ts` the saved settings
+  (`quick-tools:image`) and `summary.ts` the file list's facts (exifr's lite
+  build). All have unit tests.
+- `worker/process.ts` is what a worker does with one file. `worker/codecs.ts`
+  loads each codec on first use from the jSquash packages' single-thread
+  builds, importing the codec modules and their WASM files (`?url`) directly,
+  so the multi-threaded builds never enter the bundle. libheif's script and
+  WASM file are served unmodified (LGPL-3.0): the worker fetches the script
+  and runs it with `new Function`, since a module worker cannot use
+  `importScripts`. The worker is bundled as one file (Vite's default worker
+  format inlines dynamic imports), so the codecs' JavaScript loads with it and
+  only the WASM files load per codec.
+- `worker/pool.ts` runs at most two workers, an image above 40 million pixels
+  alone, and replaces a worker after a large image or a failed job.
+- Test images are in `tests/fixtures/image/`, written by
+  `npm run fixtures:image` (`make-fixtures.ts`). The HEIC, AVIF and Display P3
+  files come from macOS `sips` and are left as they are elsewhere.
+  `tests/image.spec.ts` is the page test.
