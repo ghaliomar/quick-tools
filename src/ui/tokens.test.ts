@@ -1,0 +1,68 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { contrastRatio, validHex } from '../shared/color';
+import { colorTokens, controlPairs, fontTokens, textPairs, type ColorToken } from './tokens';
+
+/** Custom properties declared in a block of CSS, as name to value. */
+function declarations(block: string): Map<string, string> {
+  const result = new Map<string, string>();
+  for (const match of block.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
+    result.set(match[1] ?? '', (match[2] ?? '').replace(/\s+/g, ' ').trim());
+  }
+  return result;
+}
+
+// Vitest replaces CSS imports with empty modules, so the file is read from disk.
+const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+const darkStart = css.indexOf('@media (prefers-color-scheme: dark)');
+const light = declarations(css.slice(0, darkStart));
+const dark = declarations(css.slice(darkStart));
+const tokens = Object.keys(colorTokens) as ColorToken[];
+
+describe('tokens.css', () => {
+  it.each(tokens)('defines --%s with the values in tokens.ts', (token) => {
+    expect(light.get(token)).toBe(colorTokens[token].light);
+    expect(dark.get(token)).toBe(colorTokens[token].dark);
+  });
+
+  it('defines the font stacks in tokens.ts', () => {
+    for (const [name, stack] of Object.entries(fontTokens)) {
+      expect(light.get(`font-${name}`)).toBe(stack);
+    }
+  });
+
+  it('only overrides color tokens in dark mode', () => {
+    expect([...dark.keys()].sort()).toEqual([...tokens].sort());
+  });
+});
+
+describe('contrast', () => {
+  it('has only valid #rrggbb colors', () => {
+    // The shared contrastRatio reads an invalid color as black instead of throwing.
+    for (const token of tokens) {
+      expect(validHex(colorTokens[token].light), token).not.toBeNull();
+      expect(validHex(colorTokens[token].dark), token).not.toBeNull();
+    }
+  });
+
+  describe.each(['light', 'dark'] as const)('%s', (scheme) => {
+    it.each(textPairs.map(([text, background]) => ({ text, background })))(
+      '$text on $background reaches 4.5:1',
+      ({ text, background }) => {
+        const ratio = contrastRatio(colorTokens[text][scheme], colorTokens[background][scheme]);
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+  });
+
+  describe.each(['light', 'dark'] as const)('%s controls', (scheme) => {
+    it.each(controlPairs.map(([border, background]) => ({ border, background })))(
+      '$border against $background reaches 3:1',
+      ({ border, background }) => {
+        const ratio = contrastRatio(colorTokens[border][scheme], colorTokens[background][scheme]);
+        expect(ratio).toBeGreaterThanOrEqual(3);
+      },
+    );
+  });
+});
