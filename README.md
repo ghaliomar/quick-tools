@@ -32,28 +32,44 @@ slides, documents or chat.
   renders at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
   <kbd>Tab</kbd> moves to the next control.
 - **Options.** Size (`normal` through `\Huge`) and an *inline* toggle, which
-  renders in text style instead of display style.
+  renders in text style instead of display style. Sizes use the LaTeX factors
+  (`\Large` is 1.44 times normal), and so do size commands typed in the
+  equation.
 - **Export.**
   - *Copy LaTeX*: the source.
   - *Share link*: a link to this page with the equation in the URL
     (`latex.html#tex=…`). Links typed by hand can contain a raw `&`, as in
     matrices.
   - *Download SVG* and *Download PNG*: a vector SVG, or a PNG at 300 dpi. Both
-    are black on a transparent background and sized for 10 pt text, the LaTeX
-    default, so `\Large` comes out at 14.4 pt.
+    are black on a transparent background. Normal size is 10 pt text, the
+    LaTeX default, so the default `\Large` comes out at 14.4 pt. An equation
+    with a tag (`\tag` or a numbered environment) is centered with the tag at
+    its right edge.
 - **Saved state.** The last equation, size and inline setting are kept in
   `localStorage` under `quick-tools:latex`. A `#tex=` link replaces the saved
   equation.
 - **Errors.** MathJax error messages show under the preview, and the last good
-  render stays on screen, dimmed.
-- **Dark mode.** The preview follows the system setting. Downloads always use
-  black ink.
+  render stays on screen, dimmed. Nothing can be downloaded until the error is
+  fixed. A color given as a URL, as in `\color{url(…)}`, is an error, since the
+  browser would fetch it.
+- **Dark mode.** The preview follows the system setting. Colors set in the
+  equation stay as they are, so `\color{black}` is hard to read on the dark
+  preview. Downloads always use black ink.
 
-Rendering uses [MathJax](https://www.mathjax.org/) 4 with the MathJax TeX font,
-both bundled into the page, so nothing is sent to or loaded from other sites.
-MathJax (about 710 KB compressed) loads after the page appears. The TeX
-packages that add links, CSS or raw HTML (`html`, `texhtml`) or load code at
-run time (`require`, `autoload`) are left out.
+Rendering uses [MathJax](https://www.mathjax.org/) 4 with the MathJax TeX font
+and its mhchem extension, all bundled into the page, so nothing is sent to or
+loaded from other sites. MathJax (about 720 KB compressed) loads after the page
+appears. Characters missing from the TeX font, such as accented letters in
+`\text{}` or Chinese and Japanese text, are drawn in the system serif font; in
+an SVG file they depend on the fonts of the computer that opens it.
+
+The TeX packages are base, ams, amscd, bbox, boldsymbol (with `\bm` as another
+name for `\boldsymbol`), braket, cancel, cases, centernot, color, colortbl,
+empheq, enclose, extpfeil, gensymb, mathtools, mhchem, newcommand, physics,
+textcomp, textmacros, unicode, units, upgreek and verb. MathJax has no siunitx,
+xfrac (`\sfrac`) or TikZ. The packages that add links, CSS or raw HTML
+(`html`, `texhtml`) or load code at run time (`require`, `autoload`) are left
+out.
 
 ### Table Converter — [`table.html`](https://ghaliomar.com/quick-tools/table.html)
 
@@ -533,6 +549,6 @@ keeps its own license:
 | [`public/diff/jsdiff.js`](public/diff/jsdiff.js) | jsdiff 9.0.0 | BSD-3-Clause | file header |
 | [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
-| `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
+| `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
