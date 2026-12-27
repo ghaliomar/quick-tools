@@ -1,3 +1,4 @@
+import { AnnotationMode } from 'pdfjs-dist';
 import { openPdf as open, type PdfDoc } from '../../../shared/pdfjs';
 
 // Previews for the PDF Toolkit. pdf.js itself is set up in src/shared/pdfjs.ts. pdf.js starts a
@@ -95,4 +96,39 @@ export async function renderThumbnail(
   await page.render({ canvas, viewport }).promise;
   page.cleanup();
   return canvas;
+}
+
+/** A page drawn for Fill & sign, which can be cancelled while it draws. */
+export interface PageDrawing {
+  canvas: HTMLCanvasElement;
+  done: Promise<void>;
+  cancel(): void;
+}
+
+/**
+ * Draws page `index` (from 0) at `scale` CSS pixels per point, at up to twice the screen's
+ * pixel density and at most `maxPixels` pixels. Form widgets are left out: Fill & sign shows
+ * live inputs in their place.
+ */
+export async function drawPage(
+  doc: PdfDoc,
+  index: number,
+  scale: number,
+  maxPixels: number,
+): Promise<PageDrawing> {
+  const page = await doc.getPage(index + 1);
+  const base = page.getViewport({ scale: 1 });
+  let px = scale * Math.min(window.devicePixelRatio || 1, 2);
+  const area = base.width * base.height * px * px;
+  if (area > maxPixels) px *= Math.sqrt(maxPixels / area);
+  const viewport = page.getViewport({ scale: px });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(viewport.width));
+  canvas.height = Math.max(1, Math.round(viewport.height));
+  const task = page.render({
+    canvas,
+    viewport,
+    annotationMode: AnnotationMode.ENABLE_FORMS,
+  });
+  return { canvas, done: task.promise, cancel: () => task.cancel() };
 }

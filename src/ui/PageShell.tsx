@@ -37,22 +37,37 @@ export function PageShell({
 }
 
 export interface ToolColumnsProps {
-  /** Settings form, on the left. */
+  /** Settings form, on the left (on the right with `outputFirst`). */
   settings: ComponentChildren;
-  /** Preview and actions, on the right. */
+  /** Preview and actions, on the right (on the left with `outputFirst`). */
   children?: ComponentChildren;
   /** Accessible name for the settings column. */
   settingsLabel?: string;
+  /**
+   * Puts the output before the settings, in the page and on screen: on the
+   * left on wide screens and above the settings on narrow ones. For pages
+   * whose output is the main thing to work on, such as a document.
+   */
+  outputFirst?: boolean;
 }
 
 /** Settings on the left and output on the right; the columns stack on narrow screens. */
-export function ToolColumns({ settings, children, settingsLabel = 'Settings' }: ToolColumnsProps) {
+export function ToolColumns({
+  settings,
+  children,
+  settingsLabel = 'Settings',
+  outputFirst = false,
+}: ToolColumnsProps) {
+  const settingsColumn = (
+    <section class="ui-columns-settings" aria-label={settingsLabel}>
+      {settings}
+    </section>
+  );
+  const output = <div class="ui-columns-output">{children}</div>;
   return (
-    <div class="ui-columns">
-      <section class="ui-columns-settings" aria-label={settingsLabel}>
-        {settings}
-      </section>
-      <div class="ui-columns-output">{children}</div>
+    <div class={outputFirst ? 'ui-columns ui-columns-output-first' : 'ui-columns'}>
+      {outputFirst ? output : settingsColumn}
+      {outputFirst ? settingsColumn : output}
     </div>
   );
 }

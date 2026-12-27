@@ -10,7 +10,6 @@ export default defineConfig(
     'dist/',
     'public/',
     'src/vendor/',
-    'src/tools/pdf/sign/legacy/',
     'playwright-report/',
     'test-results/',
   ]),

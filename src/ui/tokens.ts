@@ -13,6 +13,15 @@ export const colorTokens = {
   'on-accent': { light: '#ffffff', dark: '#111513' },
   'control-border': { light: '#86908b', dark: '#626c67' },
   danger: { light: '#b42318', dark: '#f28b82' },
+  // Paper: what sits on a white page in both schemes, such as a PDF page or a signature pad.
+  paper: { light: '#ffffff', dark: '#ffffff' },
+  'paper-fg': { light: '#1c2220', dark: '#1c2220' },
+  'paper-muted': { light: '#5b6561', dark: '#5b6561' },
+  'paper-accent': { light: '#0a7655', dark: '#0a7655' },
+  'paper-accent-soft': { light: '#e3f1ea', dark: '#e3f1ea' },
+  'paper-rule': { light: '#e2e5df', dark: '#e2e5df' },
+  'paper-border': { light: '#86908b', dark: '#86908b' },
+  'paper-danger': { light: '#b42318', dark: '#b42318' },
 } as const;
 
 export type ColorToken = keyof typeof colorTokens;
@@ -56,6 +65,13 @@ export const textPairs: readonly (readonly [text: ColorToken, background: ColorT
   ['danger', 'bg'],
   ['danger', 'panel'],
   ['danger', 'accent-soft'],
+  ['paper-fg', 'paper'],
+  ['paper-fg', 'paper-accent-soft'],
+  ['paper-fg', 'paper-rule'],
+  ['paper-muted', 'paper'],
+  ['paper-accent', 'paper'],
+  ['paper-accent', 'paper-accent-soft'],
+  ['paper-danger', 'paper'],
 ];
 
 /**
@@ -67,4 +83,9 @@ export const controlPairs: readonly (readonly [border: ColorToken, background: C
   ['control-border', 'bg'],
   ['danger', 'panel'],
   ['danger', 'bg'],
+  ['paper-border', 'paper'],
+  ['paper-accent', 'paper'],
+  ['paper-danger', 'paper'],
+  // The outline of a sheet of paper against the page around it.
+  ['paper-border', 'bg'],
 ];
