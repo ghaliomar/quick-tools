@@ -41,9 +41,12 @@ function prerenderIndex(): Plugin {
 // Each page gets a generated icon: a tool page its tool's icon from meta.ts,
 // found through the /src/tools/<id>/ path of its script, and the other pages
 // the icons in pageIcons (src/tools/favicon.ts). A page with neither fails.
-// The registry uses import.meta.glob, so it is loaded through Vite, once.
+// The registry uses import.meta.glob, so it is loaded through Vite. It is kept
+// until a meta.ts changes (dev server) or the next build starts (watch mode).
 function favicons(): Plugin {
   let registry: Promise<readonly Tool[]> | undefined;
+  const toolsDir = resolve(import.meta.dirname, 'src/tools');
+  const isMeta = (file: string) => file.startsWith(toolsDir + sep) && basename(file) === 'meta.ts';
   const loadTools = () =>
     (registry ??= runnerImport<{ tools: readonly Tool[] }>('/src/tools/registry.ts', {
       root: import.meta.dirname,
@@ -52,6 +55,15 @@ function favicons(): Plugin {
     }).then(({ module }) => module.tools));
   return {
     name: 'quick-tools:favicons',
+    buildStart() {
+      registry = undefined;
+    },
+    configureServer(server) {
+      server.watcher.add(toolsDir);
+      server.watcher.on('all', (_event, file) => {
+        if (isMeta(file)) registry = undefined;
+      });
+    },
     transformIndexHtml: {
       order: 'pre',
       async handler(html, ctx) {
