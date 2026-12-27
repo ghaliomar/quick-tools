@@ -13,18 +13,28 @@ export interface FieldFrameProps {
   hint?: ComponentChildren;
   error?: ComponentChildren;
   warning?: ComponentChildren;
+  /** Announce the error and warning when they change (`aria-live`). Default true. */
+  announce?: boolean;
   children: ComponentChildren;
 }
 
 /** Label above the control, then the hint, the warning and the error message below it. */
-export function FieldFrame({ id, label, hint, error, warning, children }: FieldFrameProps) {
+export function FieldFrame({
+  id,
+  label,
+  hint,
+  error,
+  warning,
+  announce = true,
+  children,
+}: FieldFrameProps) {
   return (
     <div class="ui-field">
       <label class="ui-label" for={id}>
         {label}
       </label>
       {children}
-      <FieldNotes id={id} hint={hint} error={error} warning={warning} />
+      <FieldNotes id={id} hint={hint} error={error} warning={warning} announce={announce} />
     </div>
   );
 }
@@ -34,12 +44,15 @@ function FieldNotes({
   hint,
   error,
   warning,
+  announce = true,
 }: {
   id: string;
   hint?: unknown;
   error?: unknown;
   warning?: unknown;
+  announce?: boolean;
 }) {
+  const live = announce ? ('polite' as const) : undefined;
   return (
     <>
       {hint !== undefined && (
@@ -48,7 +61,7 @@ function FieldNotes({
         </p>
       )}
       {/* Always mounted, so screen readers announce a warning when it appears. */}
-      <p class="ui-warning" id={`${id}-warning`} aria-live="polite">
+      <p class="ui-warning" id={`${id}-warning`} aria-live={live}>
         {warning !== undefined && (
           <>
             <svg class="ui-warning-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -59,7 +72,7 @@ function FieldNotes({
         )}
       </p>
       {/* Always mounted, so screen readers announce an error when it appears. */}
-      <p class="ui-error" id={`${id}-error`} aria-live="polite">
+      <p class="ui-error" id={`${id}-error`} aria-live={live}>
         {error as ComponentChildren}
       </p>
     </>
@@ -115,6 +128,7 @@ export interface TextEvents<E extends HTMLElement> {
 export interface TextAttributes {
   placeholder?: string;
   autoComplete?: string;
+  autoCapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
   inputMode?: 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   spellcheck?: boolean;
   required?: boolean;
@@ -175,6 +189,12 @@ export interface TextAreaFieldProps
   wrap?: 'soft' | 'hard' | 'off';
   /** Ref to the `<textarea>` element. */
   inputRef?: Ref<HTMLTextAreaElement>;
+  /**
+   * Announce the error and warning when they change. Default true. Turn it off
+   * when the page announces a short summary of its own, so that a long list of
+   * errors is not read out on every change.
+   */
+  announce?: boolean;
 }
 
 export function TextAreaField({
@@ -188,12 +208,20 @@ export function TextAreaField({
   rows = 6,
   mono = false,
   inputRef,
+  announce = true,
   ...rest
 }: TextAreaFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
-    <FieldFrame id={inputId} label={label} hint={hint} error={error} warning={warning}>
+    <FieldFrame
+      id={inputId}
+      label={label}
+      hint={hint}
+      error={error}
+      warning={warning}
+      announce={announce}
+    >
       <textarea
         {...rest}
         {...controlAria(inputId, hint, error, warning)}

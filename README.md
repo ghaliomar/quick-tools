@@ -296,96 +296,62 @@ headers give the exact commands for updating.
 [`pdf/pdf-lib.js`](public/pdf/pdf-lib.js) is the unmodified
 `dist/pdf-lib.min.js`.
 
-### Barcode Generator — [`barcode/`](https://ghaliomar.com/quick-tools/barcode/)
+### Barcode Generator ([`barcode/`](https://ghaliomar.com/quick-tools/barcode/))
 
-One-dimensional barcodes for labels, products and cartons, drawn to each
-format's specification so they print at the intended size. The encoders are
-written for this page; there's no library.
+One-dimensional barcodes and sheets of labels, drawn to each format's
+specification at print size. The encoders are written for this page and use
+no library.
 
-- **Formats** (tabs), each remembering its own value:
+| Format | Holds | Typical use |
+| --- | --- | --- |
+| Code 128 | Basic ASCII text | Shipping labels, inventory, asset tags |
+| GS1-128 | GS1 application identifiers, e.g. `(01)…(17)…(10)…` | Logistics labels: GTIN, dates, batch, SSCC |
+| EAN-13 | 12 digits + check digit (+ add-on) | Retail products; books (ISBN) |
+| EAN-8 | 7 digits + check digit | Small retail packages |
+| UPC-A | 11 digits + check digit (+ add-on) | Retail products in the US and Canada |
+| UPC-E | 6 digits + check digit (+ add-on) | Small packages in the US and Canada |
+| Code 39 | Capitals, digits, space, `- . $ / + %` | Older industrial, library and ID systems |
+| ITF-14 | 13 digits + check digit | Outer shipping cartons (GTIN-14) |
 
-  | Format | Holds | Typical use |
-  | --- | --- | --- |
-  | Code 128 | Basic ASCII text | Shipping labels, inventory, asset tags |
-  | GS1-128 | GS1 application identifiers, e.g. `(01)…(17)…(10)…` | Logistics labels: GTIN, dates, batch, SSCC |
-  | EAN-13 | 12 digits + check digit (+ add-on) | Retail products; books (ISBN) |
-  | EAN-8 | 7 digits + check digit | Small retail packages |
-  | UPC-A | 11 digits + check digit (+ add-on) | Retail products in the US and Canada |
-  | UPC-E | 6 digits + check digit (+ add-on) | Small packages in the US and Canada |
-  | Code 39 | Capitals, digits, space, `- . $ / + %` | Older industrial, library and ID systems |
-  | ITF-14 | 13 digits + check digit | Outer shipping cartons (GTIN-14) |
-
-- **Check digits** are added when left off, and checked when given; a wrong one
-  is reported with a button that puts in the right one. An ISBN-10 typed into
-  EAN-13 is converted to its 978 form, and 12 digits that could be a UPC-A
-  code get a hint with a button for their EAN-13 form (a leading 0). Code 128 picks the
-  shortest mix of its character sets automatically; Code 39 can add a mod 43
-  check character and converts a–z to capitals; ITF-14 can draw bearer bars
-  (the frame), which always enclose its margins.
-- **UPC-E** takes 6 digits, 7 starting with the number system, or all 8; a
-  12-digit UPC-A with its zeros in the right places is shortened
-  automatically. The check digit comes from the expanded UPC-A, which the page
-  shows. Each UPC-A has one standard UPC-E form, and other forms are refused
-  with a button for the standard one. Number system 1 ("UPC-E1") works but is
-  flagged: GS1 uses UPC-E only with 0, and many scanners can't read 1.
-- **Add-ons** (EAN-13, UPC-A, UPC-E): 2 digits (magazine or newspaper issue) or
-  5 (book price: first digit 5 = US dollars, 90000 = no suggested price; the
-  page spells out a US price). Drawn 9 modules after the main symbol, with its
-  digits above shorter bars, as the GS1 specification shows.
-- **GS1-128.** Type each application identifier in brackets followed by its
-  data; spaces are allowed around the brackets but not inside data. Each AI
-  must have the number of digits GS1 assigns to its first two (so `(310)` or
-  `(23)` is refused), and each element is checked against its AI: exact length
-  for fixed-length data (extra characters are refused, since scanners would read
-  them as another AI) or a maximum, digits or the GS1 character set, check
-  digits (SSCC, GTIN, GLN and others, with a button that puts in the right
-  one), and dates and times (YYMMDD with 00 for a whole month; HHMM and the
-  optional MM or MMSS of (8008)). About 400 AIs are known: the common ones, all
-  the 31xx–36xx measures (0 to 5 decimals; others are refused) and the 39xx
-  amounts. Other AIs in valid ranges are accepted with a note that the page
-  can't check their data and scanners may reject them. (02) without (37), or
-  (37) without (02) or (8026), gets a reminder. The symbol starts with FNC1, and
-  an FNC1 separator follows every variable-length element except the last, as
-  the specification requires. The page warns when the data passes GS1-128's
-  48-character or 165 mm limits, for the single barcode and on label sheets.
-- **Size.** Bar width (the X-dimension) and height in mm, with *Standard size*
-  for each format (EAN/UPC: 0.33 mm × 22.85 mm, shown as a percentage between
-  the allowed 80% and 200%; ITF-14: 1.016 mm × 32 mm). Blank margins (quiet
-  zones) follow each specification, and EAN/UPC digits are laid out the
-  standard way, with the guard bars extending into them.
-- **Warnings** for low contrast, light bars on dark, colors that red-light
-  scanners can't tell apart (red, orange or yellow bars, or a green, blue or
-  gray background), missing margins, EAN/UPC, ITF-14 and GS1-128 sizes outside
-  the specification, and PNGs too large for some browsers to draw (use SVG or
-  PDF then).
-- **Exports.** SVG, PDF and EPS are vector and come out at the exact print
-  size (SVG sets its width and height in mm). PNG is rendered at 96, 300, 600
-  or 1200 dpi with whole pixels per bar, and tagged with its resolution so it
-  prints at the right size; the page shows when rounding to whole pixels
-  changes the bar width slightly. *Copy image* puts the PNG on the clipboard
-  and *Copy value* copies the encoded digits, check digit included.
-- **Label sheets.** Paste one value per line (for EAN-13, UPC-A and UPC-E, a 2-
-  or 5-digit add-on can follow after a space) and download a PDF of labels for
-  the current format, with the size, colors and text settings above. The
-  background color is drawn behind each barcode; with a transparent background
-  the labels' own paper shows through, so the color warnings assume white paper.
-  Presets for Avery L7160, L7163 and L7651 (A4) and 5160 and 5163 (Letter), or a
-  custom layout: page, labels across and down, label size, margins and gaps.
-  Each barcode is centered on its label; one that's too wide is made smaller,
-  but never below the format's minimum bar width (EAN/UPC 0.264 mm, ITF-14
-  0.495 mm, GS1-128 0.25 mm, others 0.19 mm), and one that's too tall gets
-  shorter bars. The same color and size warnings as for a single barcode apply
-  (bars under 0.495 mm on GS1-128 shipping labels, EAN/UPC bars shorter than
-  standard). Copies of each value (up to 1,000) and "start at label N" (for a
-  partly used sheet) are supported, as are label outlines for a test print. A
-  file holds at most 10,000 labels and 1,000 pages; large sheets are built a
-  page at a time with a progress count. Lines with errors are listed by line
-  number (the first eight, then a count) and either skipped or block the
-  download.
-- **Remembers** formats, values (and add-ons), sizes, options and the label
-  sheet layout in `localStorage` under `quick-tools:barcode`, and the label list
-  separately under `quick-tools:barcode:batch`; a list too long for the browser
-  to keep is flagged instead of breaking the other settings.
+- **Check digits.** A missing check digit is added and a given one is checked.
+  A wrong one is reported with a button that puts in the right one. An ISBN-10
+  typed into EAN-13 becomes its 978 form, and 12 digits that could be a UPC-A
+  code get a note with a button for their EAN-13 form (a leading 0).
+- **Format details.** Code 128 picks the shortest mix of code sets A, B and C.
+  Code 39 can add a mod 43 check character and turns a to z into capitals.
+  ITF-14 can draw bearer bars, which enclose its margins.
+- **UPC-E** takes 6 digits, 7 starting with the number system, all 8, or a
+  12-digit UPC-A that can be shortened. The check digit comes from the
+  expanded UPC-A. Each UPC-A has one standard UPC-E form; other forms are
+  refused with a button for the standard one. Number system 1 works and gets
+  a warning.
+- **Add-ons** for EAN-13, UPC-A and UPC-E: 2 digits for an issue number, or 5
+  for a book price (first digit 5 for US dollars, 90000 for no suggested
+  price).
+- **GS1-128.** Each application identifier goes in brackets before its data.
+  Every element is checked against its AI for length, digits or the GS1
+  character set, check digits, and dates and times. About 400 AIs are known,
+  and other AIs in valid ranges are accepted with a warning. The symbol starts
+  with FNC1, and an FNC1 follows every variable-length element except the
+  last.
+- **Size.** Bar width (the X-dimension) and height in mm, with a standard size
+  for each format. Margins follow each specification. Warnings cover colors
+  that scanners read badly, missing margins, sizes outside the specification
+  and PNGs too large for a browser to draw.
+- **Exports.** SVG, PDF and EPS come out at the exact print size. PNG is
+  rendered at 96, 300, 600 or 1200 dpi with whole pixels per bar and records
+  its resolution. Copy image puts the PNG on the clipboard, and Copy value
+  copies the encoded digits.
+- **Label sheets.** One value per line, with an optional add-on after a space
+  for EAN-13, UPC-A and UPC-E. The PDF uses an Avery L7160, L7163, L7651, 5160
+  or 5163 layout or a custom one, and can repeat each value, start at any
+  label and draw label outlines. A barcode too wide for its label gets thinner
+  bars, down to the format's minimum, and one too tall gets shorter bars.
+  Lines with errors are listed and either skipped or block the download. One
+  file holds at most 10,000 labels and 1,000 pages.
+- **Saved state** goes in `localStorage` under `quick-tools:barcode`, and the
+  label list under `quick-tools:barcode:batch`. A list too long to save gets
+  a warning.
 
 ### QR Code Generator — [`qr/`](https://ghaliomar.com/quick-tools/qr/)
 
@@ -424,51 +390,46 @@ Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io
 file lists the three small changes. To update it, copy the new upstream file
 and make the same changes.
 
-### Diff Checker — [`diff/`](https://ghaliomar.com/quick-tools/diff/)
+### Diff Checker ([`diff/`](https://ghaliomar.com/quick-tools/diff/))
 
-Compares two versions of a text, such as code, a config file or a draft,
-without uploading either one.
+Compares two versions of a text, such as code, a config file or a draft.
 
-- **Input.** Paste into the *Original* and *Changed* panes, or open or drop a
-  file onto each. Dropping two files at once fills both. *Swap* exchanges them.
-  The comparison updates as you type.
-- **Views.** *Side by side* or *Unified*. Changed lines are paired up and the
-  changed words (or characters) within them are highlighted; lines with little
-  in common are marked as a whole. Unchanged stretches fold away, keeping 3, 10
-  or 25 lines of context (or everything); click a fold to open it.
-- **Navigation.** *Previous* / *Next*, or <kbd>p</kbd> / <kbd>n</kbd>. The
-  summary counts changes and lines removed and added.
-- **Differences you can't see.** Lines are compared regardless of line-ending
-  style, and the page then says when the texts also differ in line endings
-  (CRLF, LF, CR), a byte order mark, or the line break at the end, or only in
-  those. An opened file's name shows its style when it isn't plain LF.
-- **Ignore options.** Whitespace (lines that differ only in spaces, tabs or
-  indentation), case, and added or removed blank lines.
-- **Patch.** *Copy patch* / *Download patch* give a unified diff of the exact
-  texts: every difference, even ones the ignore options hide, with an opened
-  file's own line endings and byte order mark kept (edits made in the page are
-  carried over in the file's style; a file that mixes styles takes its most
-  common one when edited). It applies cleanly with
-  `patch notes.txt < changes.patch`, and with `git apply` when both sides were
-  opened from files with the same name (headers `a/notes.txt` /
-  `b/notes.txt`).
-- **Large files.** The comparison runs in a background worker, so the page
-  stays responsive, with a *Cancel* button if it takes a while. Files of tens
-  of thousands of lines with scattered edits compare in well under a second;
-  heavily reordered files (a list against its sorted version, say) can take
-  several seconds or more. Highlighting inside lines has a time budget and
-  skips very long lines, which are then marked as a whole. If the browser
-  won't start the worker, the page compares on its own and gives up after 8
-  seconds on texts that are very hard to compare.
-- **Remembers** the view and options in `localStorage` under
-  `quick-tools:diff`. The texts themselves are not saved, and there's no share
-  link, since they're often private.
+- **Input.** Paste into *Original* and *Changed*, or open or drop a file on
+  either side. Dropping two files at once fills both sides, and *Swap*
+  exchanges them. Files are read as UTF-8, or as UTF-16 when they start with a
+  byte order mark. A binary file is rejected with a message. The comparison
+  updates while typing.
+- **Views.** *Side by side* or *Unified*. Changed lines are paired, and the
+  changed words or characters in each pair are highlighted; lines with little
+  in common are marked as a whole. Unchanged stretches fold away with 3, 10 or
+  25 lines of context, or every line is shown. Clicking a fold opens it.
+- **Navigation.** *Previous* and *Next*, or <kbd>p</kbd> and <kbd>n</kbd>. The
+  summary counts the changes and the lines removed and added.
+- **Ignore options.** *Ignore whitespace* leaves spaces, tabs and indentation
+  out of the comparison. *Ignore case* compares letters without regard to
+  case. *Ignore blank lines* does not count added or removed empty lines as
+  changes.
+- **Line endings.** Lines are compared regardless of line endings. The page
+  says when the texts also differ in line endings (CRLF, LF, CR), a byte order
+  mark or the final line break, or differ only in those. After an opened
+  file's name, the page shows its line endings when they are not LF, and its
+  byte order mark.
+- **Patch.** *Copy patch* and *Download patch* give a unified diff of the exact
+  texts, including differences the ignore options hide. An opened file keeps
+  its line endings and byte order mark; edits made in the page take the file's
+  style, or its most common line ending when it mixes them. The patch applies
+  with `patch notes.txt < changes.patch`, and with `git apply` when both sides
+  are files with the same name (headers `a/notes.txt` and `b/notes.txt`).
+- **Large files.** The comparison runs in a web worker. When it takes more than
+  half a second, a *Cancel* button appears. Highlighting within lines has a
+  time budget and skips very long lines, which are then marked as a whole. If
+  the browser cannot start the worker, the page compares on its own and stops
+  after 8 seconds on texts that are very hard to compare.
+- **Saved settings.** The view and options are kept in `localStorage` under
+  `quick-tools:diff`. The texts are not saved, and there is no share link.
 
-Diffing uses [jsdiff](https://github.com/kpdecker/jsdiff) 9.0.0 (BSD-3-Clause),
-stored as [`diff/jsdiff.js`](public/diff/jsdiff.js): the library's
-`dist/diff.js`, wrapped in one function so its source can also be handed to the
-worker. The header comment explains this; to update it, replace the function
-body with the new `dist/diff.js`.
+Diffs are computed with [jsdiff](https://github.com/kpdecker/jsdiff)
+(BSD-3-Clause), the `diff` package on npm.
 
 ## Running locally
 
@@ -539,9 +500,10 @@ keeps its own license:
 | File | What it is | License | License text |
 | --- | --- | --- | --- |
 | [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
-| [`public/diff/jsdiff.js`](public/diff/jsdiff.js) | jsdiff 9.0.0 | BSD-3-Clause | file header |
 | [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
+| `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
+

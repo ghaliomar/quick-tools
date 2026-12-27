@@ -149,6 +149,31 @@ describe('TextAreaField', () => {
     expect(ref.current).toBe(area);
     expect(area.getAttribute('wrap')).toBe('off');
   });
+
+  it('announces its error and warning unless announce is false', () => {
+    const { rerender } = render(
+      <TextAreaField id="list" label="List" value="" onInput={() => undefined} error="Line 2" />,
+    );
+    expect(document.getElementById('list-error')?.getAttribute('aria-live')).toBe('polite');
+    expect(document.getElementById('list-warning')?.getAttribute('aria-live')).toBe('polite');
+    rerender(
+      <TextAreaField
+        id="list"
+        label="List"
+        value=""
+        onInput={() => undefined}
+        error="Line 2"
+        announce={false}
+      />,
+    );
+    const error = document.getElementById('list-error');
+    expect(error?.hasAttribute('aria-live')).toBe(false);
+    expect(error?.textContent).toBe('Line 2');
+    expect(document.getElementById('list-warning')?.hasAttribute('aria-live')).toBe(false);
+    const area = screen.getByLabelText('List');
+    expect(area.getAttribute('aria-invalid')).toBe('true');
+    expect(area.getAttribute('aria-describedby')).toBe('list-error');
+  });
 });
 
 describe('SelectField', () => {
