@@ -21,6 +21,7 @@ unchanged.
 | [Graph Paper](https://ghaliomar.com/quick-tools/graphpaper.html) | Printable grid, dot, hex, isometric, polar, log and music paper as PDF, SVG or PNG. | Works fully offline |
 | [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
+| [Image Toolkit](https://ghaliomar.com/quick-tools/image/) | Compress, resize and convert images, remove metadata and open HEIC photos. | Works fully offline |
 | [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
 | [Diagram Scratchpad](https://ghaliomar.com/quick-tools/diagram/) | Type WaveDrom, Graphviz or Mermaid source, see the diagram, save it as SVG, PNG or PDF. | Works fully offline |
 
@@ -439,6 +440,65 @@ Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io
 file lists the three small changes. To update it, copy the new upstream file
 and make the same changes.
 
+### Image Toolkit ([`image/`](https://ghaliomar.com/quick-tools/image/))
+
+Compresses, resizes and converts images, and removes their metadata. Files are
+processed in the page and are not uploaded.
+
+- **Input.** JPEG, PNG, WebP, AVIF and HEIC/HEIF, opened or dropped: up to 200
+  files per batch, 50 MB per file and 100 million pixels per image. Before
+  processing, each row lists the size, the camera and date taken, a color
+  profile other than sRGB, the metadata the file carries, and a warning when it
+  has a GPS location.
+- **Output.** The input's format (HEIC becomes JPEG), or JPEG, PNG, WebP or
+  AVIF. JPEG and WebP take a quality from 0 to 100 and WebP can be lossless;
+  AVIF takes a quality and a speed; PNG takes an OxiPNG level from 0 to 6.
+  Transparent areas become white in JPEG.
+- **Resize.** Keep the size, fit within a width and height, scale by a
+  percentage, or make an exact size, cropping the edges to keep proportions.
+  Resampling is Lanczos3. Images are only enlarged when *Allow enlarging* is on.
+- **Orientation and color.** EXIF orientation is applied to the pixels, so the
+  output is upright. Re-encoded files carry no metadata and no color profile,
+  so images with another profile, such as Display P3 phone photos or Adobe RGB,
+  are converted to sRGB first. Matrix-and-curve profiles are converted and
+  colors outside sRGB are clipped; lookup-table profiles are left as they are,
+  with a note. CMYK JPEG files are refused.
+- **Remove metadata only.** Drops EXIF (with GPS), XMP, IPTC, comments and text
+  chunks from JPEG, PNG and WebP files without re-encoding, so the image data
+  stays byte for byte the same. The ICC profile stays, and an orientation other
+  than 1 is written back as a minimal EXIF block. In JPEG files, data after the
+  end of the image (some phones append extra images there) goes too. AVIF and
+  HEIC files are skipped in this mode.
+- **Results.** Each row shows the new size and the change in percent. The
+  selected file shows before, after, or a split view with a slider, fitted or
+  at actual size, with notes on what changed. Download one file, or all of them
+  as `images.zip`.
+- **Work** runs in up to two Web Workers, and an image above 40 million pixels
+  runs alone, so the page stays responsive. *Cancel* stops it. Decoding uses
+  WebAssembly instead of a canvas, so the canvas size limit of iOS Safari does
+  not apply.
+- **Saved settings.** The settings are kept in `localStorage` under
+  `quick-tools:image`. Files are not saved, and there is no share link.
+
+How it's built: the codecs come from [jSquash](https://github.com/jamsinclair/jSquash)
+(MozJPEG, libwebp, libavif with libaom, OxiPNG, and the Rust png and resize
+crates; Apache-2.0, notices in
+[`src/tools/image/LICENSE-jsquash.txt`](src/tools/image/LICENSE-jsquash.txt)),
+in their single-thread builds: the multi-threaded ones need cross-origin
+isolation, which GitHub Pages cannot turn on. HEIC files are decoded by
+[libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 1.0.15,
+from the [libheif-js](https://github.com/catdad-experiments/libheif-js)
+package (LGPL-3.0,
+[`src/tools/image/LICENSE-libheif.txt`](src/tools/image/LICENSE-libheif.txt)).
+Its script and WASM file are served unmodified as separate files, so they can
+be replaced. [exifr](https://github.com/MikeKovarik/exifr) (MIT) reads EXIF for
+the file list. Each codec's WASM file is served from the site and loads the
+first time a file needs it. Sizes, gzipped: the worker's code 34 KB, JPEG
+decoder 65 KB and encoder 60 KB, PNG decoder 86 KB, OxiPNG 77 KB, WebP decoder
+50 KB and encoder 129 KB, AVIF decoder 345 KB and encoder 1.14 MB, resize 17
+KB, libheif 528 KB, exifr 15 KB. The code is in
+[`src/tools/image/`](src/tools/image/).
+
 ### Diff Checker ([`diff/`](https://ghaliomar.com/quick-tools/diff/))
 
 Compares two versions of a text, such as code, a config file or a draft.
@@ -637,6 +697,9 @@ keeps its own license:
 | `assets/mermaid-render-*.js`, `assets/mermaid-parser.core-*.js` and the diagram chunks they load, in the build, from npm | [Mermaid](https://github.com/mermaid-js/mermaid) 12.4.1 and its dependencies, among them elkjs (`assets/elk-*.js`), used by the Diagram Scratchpad | MIT; dependencies under MIT, ISC, BSD-3-Clause, Apache-2.0 and EPL-2.0 (elkjs) | [`src/tools/diagram/LICENSE-mermaid.txt`](src/tools/diagram/LICENSE-mermaid.txt) |
 | `assets/jspdf.es.min-*.js` and `assets/svg2pdf.es.min-*.js` in the build, from npm | [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 with their dependencies, used by the Diagram Scratchpad | MIT | [`src/tools/diagram/LICENSE-jspdf.txt`](src/tools/diagram/LICENSE-jspdf.txt) |
 | `assets/purify.es-*.js` in the build, from npm, loaded by the Diagram Scratchpad and shared with Mermaid and jsPDF | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 | MPL-2.0 or Apache-2.0 | [`src/tools/diagram/LICENSE-dompurify.txt`](src/tools/diagram/LICENSE-dompurify.txt) |
+| The Image Toolkit's worker and `assets/*.wasm` codec files in the build, from npm | [jSquash](https://github.com/jamsinclair/jSquash) (`@jsquash/jpeg` 1.6.0, `@jsquash/png` 3.1.1, `@jsquash/oxipng` 2.3.0, `@jsquash/webp` 1.5.0, `@jsquash/avif` 2.1.1, `@jsquash/resize` 2.1.1) with MozJPEG, libwebp, libavif, libaom, OxiPNG and the Rust png and resize crates | Apache-2.0; the codecs BSD, IJG, zlib and MIT | [`src/tools/image/LICENSE-jsquash.txt`](src/tools/image/LICENSE-jsquash.txt) |
+| `assets/libheif-*.js` and `assets/libheif-*.wasm` in the build, unmodified from npm | [libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 1.0.15, as built by [libheif-js](https://github.com/catdad-experiments/libheif-js) 1.23.7, used by the Image Toolkit | LGPL-3.0 | [`src/tools/image/LICENSE-libheif.txt`](src/tools/image/LICENSE-libheif.txt) |
+| `assets/lite.esm-*.js` in the build, from npm | [exifr](https://github.com/MikeKovarik/exifr) 7.1.3 (lite build), used by the Image Toolkit | MIT | [`src/tools/image/LICENSE-exifr.txt`](src/tools/image/LICENSE-exifr.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
 

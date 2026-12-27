@@ -35,6 +35,8 @@ for (const c of fillCases) {
   test(`PDF golden: ${c.id}`, async ({ page }) => {
     await captureOutputs(page);
     await page.goto('pdf/sign/');
+    // The load event comes before the legacy code has run; a file chosen sooner is ignored.
+    await page.locator('#app[data-ready]').waitFor();
     await page.setInputFiles('#fFile', fixture(c.file));
     await expect(page.locator('#fCount')).not.toBeEmpty();
     for (const [name, value] of Object.entries(c.values)) {

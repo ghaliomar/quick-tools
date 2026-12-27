@@ -515,6 +515,7 @@ test('pdf/#sign opens Fill & sign, which works on its own page', async ({ page }
   await page.goto('pdf/#sign');
   await expect(page).toHaveURL(/\/pdf\/sign\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF Toolkit: Fill & sign');
+  await page.locator('#app[data-ready]').waitFor();
   await page.setInputFiles('#fFile', fixture('form.pdf'));
   await expect(page.locator('#fCount')).toHaveText('2 pages');
   await expect(page.locator('[data-field="name"]')).toBeVisible();
