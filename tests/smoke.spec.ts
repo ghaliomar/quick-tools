@@ -97,14 +97,15 @@ for (const tool of tools) {
   });
 }
 
-// An empty LaTeX Scratchpad sends nothing, so the check above never sees its
-// renderer. With an equation in the link it renders on load, and the request
-// goes to the host its meta.ts lists (blocked before it leaves the machine).
-test('LaTeX Scratchpad contacts only its listed host', async ({ page }) => {
+// The LaTeX Scratchpad renders the equation in a link as soon as MathJax has
+// loaded. MathJax and its font are part of the build, so nothing goes to
+// another host.
+test('LaTeX Scratchpad renders without contacting other hosts', async ({ page }) => {
   const latex = tools.find((tool) => tool.id === 'latex');
-  expect(latex?.network.length).toBeGreaterThan(0);
+  expect(latex?.network).toEqual([]);
   const { problems, hosts } = await watch(page);
   await open(page, `${latex?.path}#tex=x`);
+  await expect(page.locator('.latex-math svg path').first()).toBeAttached();
   expect(problems).toEqual([]);
-  expect([...hosts].sort()).toEqual([...(latex?.network ?? [])].sort());
+  expect([...hosts]).toEqual([]);
 });

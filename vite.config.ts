@@ -80,9 +80,15 @@ export default defineConfig({
   publicDir,
   base,
   appType: 'mpa',
-  // Page shells load their code as /src/..., which points at src/ in the repository.
   resolve: {
-    alias: [{ find: /^\/src\//, replacement: `${resolve(import.meta.dirname, 'src')}/` }],
+    alias: [
+      // Page shells load their code as /src/..., which points at src/ in the repository.
+      { find: /^\/src\//, replacement: `${resolve(import.meta.dirname, 'src')}/` },
+      // MathJax's SVG output imports its default font through this name. The
+      // LaTeX page uses the MathJax TeX font; without the alias the build would
+      // also bundle the larger New Computer Modern font, which is never used.
+      { find: /^#default-font\//, replacement: '@mathjax/mathjax-tex-font/mjs/' },
+    ],
   },
   plugins: [preact(), folderIndexes(), ...(pages.length > 0 ? [] : [placeholderEntry()])],
   build: {
