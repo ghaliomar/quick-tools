@@ -86,7 +86,12 @@ test('options change the comparison', async ({ page }) => {
   await expect(table(page).locator('mark').first()).toBeVisible();
 
   await page.getByLabel('Highlight').selectOption({ label: 'Changed characters' });
-  await expect(table(page).locator('.diff-add mark').first()).toHaveText('red');
+  await expect(table(page).locator('tbody tr').first().locator('.diff-add mark')).toHaveText([
+    'ed',
+    'lea',
+    'ed',
+    '!',
+  ]);
   await page.getByLabel('Highlight').selectOption({ label: 'Whole lines only' });
   await expect(table(page).locator('mark')).toHaveCount(0);
   await expect(table(page).locator('.diff-txt.diff-del')).toHaveCount(2);
