@@ -251,9 +251,33 @@ describe('readPaste', () => {
         html: '<table><tr><td rowspan="2"><table><tr><td>n</td></tr></table></td></tr></table>',
       }).note,
     ).toBe('The clipboard held a table inside a table, so the merged cells were not used.');
+    // Excel's spill and hidden cells or rows are not merged cells.
+    const spill =
+      '<table><tr><td colspan="3" style="mso-ignore:colspan">Long note</td></tr><tr><td>a</td><td>b</td><td>c</td></tr></table>';
+    expect(readPaste({ ...base, plain: 'x', html: '<p>note</p>' + spill }).note).toBe('');
+    const hidden =
+      '<table><tr><td colspan="2" style="display:none">h</td><td>a</td></tr>' +
+      '<tr style="display:none"><td rowspan="2">r</td></tr><tr><td>b</td></tr></table>' +
+      '<table><tbody style="display:none"><tr><td colspan="2">s</td></tr></tbody><tbody><tr><td>c</td></tr></tbody></table>';
+    expect(readPaste({ ...base, plain: 'x', html: hidden }).note).toBe('');
     // Without merged cells there is nothing to explain.
     const plainTable = '<table><tr><td>a</td></tr></table>';
     expect(readPaste({ ...base, plain: 'a', html: plainTable + plainTable }).note).toBe('');
+  });
+
+  it('cancels a paste of refused HTML with no plain text, and says so', () => {
+    const table = '<table><tr><td>a</td></tr></table>';
+    expect(readPaste({ ...base, plain: '', html: table + table })).toEqual({
+      note: 'The clipboard held more than one table and no plain text, so nothing was pasted.',
+      rich: null,
+      insert: null,
+      cancel: true,
+    });
+    expect(readPaste({ ...base, plain: '', html: '<p>x</p>' + table }).note).toBe(
+      'The clipboard held a table with other content and no plain text, so nothing was pasted.',
+    );
+    // With plain text the browser pastes it as usual.
+    expect(readPaste({ ...base, plain: 'a', html: table + table }).cancel).toBeUndefined();
   });
 
   it('says nothing for a table without merged cells', () => {

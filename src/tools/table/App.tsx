@@ -118,6 +118,8 @@ export function App() {
   const [view, setView] = useState(initial.view);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pending = useRef<Pending | null>(null);
+  /** Escape was pressed in the input: the next Tab moves focus on. */
+  const tabLeaves = useRef(false);
   const opened = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const outputRef = useRef<HTMLTextAreaElement>(null);
@@ -176,6 +178,7 @@ export function App() {
   }, [toast.show]);
 
   const onInput = (text: string) => {
+    tabLeaves.current = false;
     const paste = pending.current;
     pending.current = null;
     const next = inputChanged(sessionRef.current, text, paste);
@@ -210,6 +213,13 @@ export function App() {
     setTimeout(() => {
       if (pending.current === decision) pending.current = null;
     }, 0);
+    if (decision.cancel) {
+      // Nothing the page can paste: keep the input and say why.
+      event.preventDefault();
+      pending.current = null;
+      refresh({ ...sessionRef.current, pasteNote: decision.note });
+      return;
+    }
     if (decision.insert !== null) {
       // HTML only: the page pastes the table's text itself.
       event.preventDefault();
@@ -218,10 +228,19 @@ export function App() {
     }
   };
 
-  // Tab types a tab character, so tab-separated tables can be typed by hand.
+  // Tab types a tab character, so tab-separated tables can be typed by hand. Escape lets the
+  // next Tab move focus on instead; typing or coming back to the box turns that off again.
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Escape') {
+      tabLeaves.current = true;
+      return;
+    }
     if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey)
       return;
+    if (tabLeaves.current) {
+      tabLeaves.current = false;
+      return;
+    }
     event.preventDefault();
     const el = event.currentTarget;
     // execCommand is deprecated but is the only way to keep the undo history.
@@ -324,11 +343,12 @@ export function App() {
             >
               <TextAreaField
                 label="Table"
-                hint="Cells from a spreadsheet, or a CSV, Markdown or LaTeX table. The Tab key types a tab."
+                hint="Cells from a spreadsheet, or a CSV, Markdown or LaTeX table. The Tab key types a tab. Press Esc, then Tab, to move on."
                 value={session.text}
                 onInput={onInput}
                 onPaste={onPaste}
                 onKeyDown={onKeyDown}
+                onFocus={() => (tabLeaves.current = false)}
                 inputRef={inputRef}
                 rows={10}
                 wrap="off"

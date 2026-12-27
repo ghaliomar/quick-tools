@@ -181,12 +181,7 @@ export function readHtmlTable(
   );
   const table = tables[0];
   if (!table) return null;
-  const refuse = (refused: HtmlRefusal) => ({
-    refused,
-    merged: [...doc.querySelectorAll('td, th')].some(
-      (td) => colSpanOf(td) > 1 || rowSpanOf(td) !== 1,
-    ),
-  });
+  const refuse = (refused: HtmlRefusal) => ({ refused, merged: anyMerged(doc) });
   // Several tables, or a nested one: not one grid.
   if (tables.length !== 1) return refuse('tables');
   if (table.querySelector('table')) return refuse('nested');
@@ -235,10 +230,38 @@ export function readHtmlTable(
   return { cells: { rows, header, caption, opts: { groups, hidden, headCount } } };
 }
 
+/**
+ * True when a visible cell in any table spans rows or columns, counted as the layout counts
+ * them: hidden cells and cells in hidden rows or sections are left out, and Excel's
+ * `mso-ignore:colspan` spill is not a span.
+ */
+function anyMerged(doc: Document): boolean {
+  for (const table of doc.querySelectorAll('table')) {
+    for (const tr of tableRows(table)) {
+      const sec = tr.parentNode;
+      if (isHidden(tr) || (sec && sec !== table && isHidden(sec as Element))) continue;
+      for (const td of childrenNamed(tr, 'TD', 'TH')) {
+        if (isHidden(td)) continue;
+        const cs = colSpanOf(td);
+        const spill = cs > 1 && /mso-ignore\s*:\s*colspan/i.test(td.getAttribute('style') ?? '');
+        if ((cs > 1 && !spill) || rowSpanOf(td) !== 1) return true;
+      }
+    }
+  }
+  return false;
+}
+
 const REFUSAL_NOTES: Record<HtmlRefusal, string> = {
   tables: 'The clipboard held more than one table, so the merged cells were not used.',
   nested: 'The clipboard held a table inside a table, so the merged cells were not used.',
   text: 'The clipboard held other text along with the table, so the merged cells were not used.',
+};
+
+/** For refused HTML with no plain text beside it, when the page pastes nothing. */
+const NOT_PASTED_NOTES: Record<HtmlRefusal, string> = {
+  tables: 'The clipboard held more than one table and no plain text, so nothing was pasted.',
+  nested: 'The clipboard held a table inside a table and no plain text, so nothing was pasted.',
+  text: 'The clipboard held a table with other content and no plain text, so nothing was pasted.',
 };
 
 /** Lays out the cells read by `htmlTableCells`. Throws `TableTooBig` past the limits. */
@@ -380,6 +403,11 @@ export interface PasteDecision {
    * text): the table, tab-separated. Null to let the browser paste.
    */
   insert: string | null;
+  /**
+   * The page cancels the paste and keeps the input as it is: the clipboard has a table it
+   * cannot read and no plain text, so the browser would only clear the selection.
+   */
+  cancel?: true;
 }
 
 /** What a paste means for the page: merged cells to keep, a note, or text to insert. */
@@ -387,8 +415,13 @@ export function readPaste({ plain, html, whole, mode }: PasteInput): PasteDecisi
   const decision: PasteDecision = { note: '', rich: null, insert: null };
   const read = readHtmlTable(html);
   if (read && 'refused' in read) {
-    // Only worth a note when the refused HTML had merged cells.
-    if (read.merged) decision.note = REFUSAL_NOTES[read.refused];
+    if (!plain) {
+      decision.note = NOT_PASTED_NOTES[read.refused];
+      decision.cancel = true;
+    } else if (read.merged) {
+      // Only worth a note when the refused HTML had merged cells.
+      decision.note = REFUSAL_NOTES[read.refused];
+    }
     return decision;
   }
   const parsed = read?.cells ?? null;

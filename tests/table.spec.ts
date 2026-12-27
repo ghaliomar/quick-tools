@@ -370,6 +370,47 @@ test('the Tab key types a tab in the input', async ({ page }) => {
   await expect(info(page)).toContainText('Tab-separated · 1 row × 2 columns');
 });
 
+test('Escape then Tab leaves the input; Tab alone types a tab', async ({ page }) => {
+  await page.goto('table.html');
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await page.keyboard.type('a');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Input format')).toBeFocused();
+  await expect(input(page)).toHaveValue('a');
+  // Back in the box, Tab types a tab again.
+  await input(page).focus();
+  await page.keyboard.press('Tab');
+  await expect(input(page)).toBeFocused();
+  // Typing after Escape turns it back on too.
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('b');
+  await page.keyboard.press('Tab');
+  await expect(input(page)).toBeFocused();
+  await expect(input(page)).toHaveValue('a\tb\t');
+});
+
+test('a paste of HTML with two tables and no text keeps the input', async ({ page }) => {
+  await page.goto('table.html');
+  const before = await input(page).inputValue();
+  await input(page).focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.evaluate(() => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData(
+      'text/html',
+      '<table><tr><td>a</td></tr></table><table><tr><td>b</td></tr></table>',
+    );
+    document.activeElement?.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(info(page)).toContainText(
+    'The clipboard held more than one table and no plain text, so nothing was pasted.',
+  );
+  await expect(input(page)).toHaveValue(before);
+});
+
 test('fits a 390 px wide screen', async ({ page }) => {
   const problems = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
