@@ -1,0 +1,61 @@
+// The recognized text as the page shows it, copies it and saves it, and the names of the
+// saved files.
+
+export interface PageText {
+  /** "Page 3" for a PDF page, the file name for an image. */
+  label: string;
+  text: string;
+}
+
+/**
+ * Tesseract's text for one page, tidied: no spaces at line ends, at most one blank line in a
+ * row, nothing before the first line or after the last. The order of the characters is left
+ * as Tesseract gives it (logical order, also for Arabic), with no direction marks added.
+ */
+export function tidyText(raw: string): string {
+  return raw
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+|\n+$/g, '');
+}
+
+/** The marker line before a page's text when there are several pages. */
+export function pageMarker(label: string): string {
+  return `--- ${label} ---`;
+}
+
+/**
+ * The text of every page, as Copy and Download give it. With `markers` (the default for
+ * several pages), each page's text follows a marker line such as "--- Page 2 ---"; without,
+ * the pages' text alone. Ends with a line break unless empty.
+ */
+export function assembleText(pages: readonly PageText[], markers = pages.length > 1): string {
+  if (!pages.length) return '';
+  const body = !markers
+    ? pages
+        .map((p) => p.text)
+        .filter(Boolean)
+        .join('\n\n')
+    : pages
+        .map((p) => (p.text ? `${pageMarker(p.label)}\n\n${p.text}` : pageMarker(p.label)))
+        .join('\n\n');
+  return body ? `${body}\n` : '';
+}
+
+/** A file name without its extension: "scan.v2.pdf" gives "scan.v2". */
+export function baseName(name: string): string {
+  const dot = name.lastIndexOf('.');
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  return base.trim() || 'ocr';
+}
+
+/**
+ * Names of the saved files: `<name>.txt` and `<name>-ocr.pdf` for one file, `ocr.txt` and
+ * `ocr.pdf` for several images.
+ */
+export function outputNames(files: readonly string[]): { txt: string; pdf: string } {
+  if (files.length !== 1) return { txt: 'ocr.txt', pdf: 'ocr.pdf' };
+  const base = baseName(files[0] ?? '');
+  return { txt: `${base}.txt`, pdf: `${base}-ocr.pdf` };
+}

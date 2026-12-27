@@ -1,0 +1,160 @@
+/* OCR. Colors come from the tokens in src/ui/tokens.css. */
+
+.ocr-source {
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.ocr-source:empty,
+.ocr-message:empty,
+.ocr-status:empty {
+  display: none;
+}
+
+.ocr-message {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ocr-langs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ocr-langs legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.ocr-busy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 44px;
+}
+
+.ocr-status {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.ocr-progress {
+  flex: 1 1 120px;
+  max-width: 240px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.ocr-text {
+  max-height: 32rem;
+  min-height: 12rem;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Each line is its own paragraph with dir="auto": Arabic lines read right to left, others left
+   to right. text-align: start follows each one's direction. */
+.ocr-text p {
+  margin: 0;
+  text-align: start;
+}
+
+.ocr-text .ocr-blank {
+  height: 0.8em;
+}
+
+.ocr-text-page + .ocr-text-page {
+  margin-top: 1.2em;
+}
+
+.ocr-marker {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.ocr-marker-note {
+  user-select: none;
+}
+
+.ocr-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.ocr-notes {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.875rem;
+}
+
+.ocr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+/* The page image with its word boxes on top, scaled to the panel's width. */
+.ocr-page {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+}
+
+.ocr-page img,
+.ocr-page svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ocr-box {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.ocr-box-low {
+  fill: color-mix(in srgb, var(--danger) 18%, transparent);
+  stroke: var(--danger);
+  stroke-dasharray: 4 3;
+}
+
+.ocr-page-note {
+  margin: 0;
+  max-width: 32rem;
+}
+
+.ocr-legend {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
+.ocr-foot {
+  margin-top: 40px;
+}
+
+.ocr-page-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}

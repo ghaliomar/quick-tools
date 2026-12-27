@@ -1,8 +1,10 @@
-import { existsSync, globSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, globSync, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve, sep } from 'node:path';
 import preact from '@preact/preset-vite';
 import { defineConfig, runnerImport, type Connect, type Plugin } from 'vite';
 import { fillApp } from './src/index/shell';
+import { langPath, langSource, languages } from './src/tools/ocr/langs';
 
 const base = '/quick-tools/';
 const pagesDir = resolve(import.meta.dirname, 'pages');
@@ -98,6 +100,30 @@ function folderIndexes(): Plugin {
   };
 }
 
+// Files from npm packages served at fixed paths on the site, such as the OCR language data
+// (ocr/lang/eng.traineddata.gz), which Tesseract fetches by name. The build copies them into
+// dist/ and the dev server serves them from node_modules/.
+function npmFiles(files: { from: string; to: string }[]): Plugin {
+  const require = createRequire(import.meta.url);
+  const found = files.map((f) => ({ path: require.resolve(f.from), to: f.to }));
+  return {
+    name: 'quick-tools:npm-files',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+        const file = found.find((f) => path === base + f.to);
+        if (!file) return next();
+        res.setHeader('Content-Type', 'application/octet-stream');
+        createReadStream(file.path).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const f of found)
+        this.emitFile({ type: 'asset', fileName: f.to, source: readFileSync(f.path) });
+    },
+  };
+}
+
 export default defineConfig({
   root: pagesDir,
   publicDir,
@@ -117,6 +143,7 @@ export default defineConfig({
     preact(),
     prerenderIndex(),
     folderIndexes(),
+    npmFiles(languages.map((l) => ({ from: langSource(l.code), to: langPath(l.code) }))),
     ...(pages.length > 0 ? [] : [placeholderEntry()]),
   ],
   build: {
