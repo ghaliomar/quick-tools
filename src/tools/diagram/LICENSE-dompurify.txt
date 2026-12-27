@@ -1,6 +1,7 @@
-DOMPurify, bundled into the Diagram Scratchpad's page script by Vite. It is
-available under either the Apache License 2.0 or the Mozilla Public License
-2.0; this site uses it under the Apache License 2.0. Both texts follow.
+DOMPurify, bundled by Vite into assets/purify.es-*.js, which the Diagram
+Scratchpad loads and Mermaid and jsPDF share. It is available under either
+the Apache License 2.0 or the Mozilla Public License 2.0; this site uses it
+under the Apache License 2.0. Both texts follow.
 The source code is at https://github.com/cure53/DOMPurify.
 
 ------------------------------------------------------------------------

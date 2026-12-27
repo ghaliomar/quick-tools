@@ -103,23 +103,83 @@ export function withGenericFont(list: string): string {
 }
 
 /**
- * A copy of the drawing for svg2pdf. Font lists get a generic family at the
- * end: svg2pdf falls back to Times for names it does not know, such as
- * Helvetica written with a capital or WaveDrom's B612.
+ * `normal` or `bold` for a CSS font weight. The standard PDF fonts come in
+ * these two weights, and svg2pdf falls back to Times for any other value
+ * (WaveDrom's logic diagrams use 500, Mermaid uses bolder).
+ */
+export function pdfFontWeight(weight: string): 'normal' | 'bold' {
+  const value = weight.trim().toLowerCase();
+  if (value === 'bold' || value === 'bolder') return 'bold';
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 600 ? 'bold' : 'normal';
+}
+
+/** A font size in pt written in px, which svg2pdf reads (it draws pt sizes at size 0). */
+function sizeInPx(size: string): string {
+  const match = /^\s*([\d.]+)pt\s*$/i.exec(size);
+  return match ? `${Number((Number(match[1]) * (4 / 3)).toFixed(3))}px` : size;
+}
+
+/** Ids svg2pdf can look up: it fails on ids that do not start with a letter or _. */
+const PLAIN_ID = /^[A-Za-z_][\w-]*$/;
+
+/**
+ * A copy of the drawing for svg2pdf:
+ * - font lists end in a generic family, since svg2pdf falls back to Times
+ *   for names it does not know, such as Helvetica with a capital or B612;
+ * - font weights are normal or bold;
+ * - font sizes in pt become px (WaveDrom sizes its text in pt);
+ * - ids that do not start with a letter, such as WaveDrom's #000 and #0m1
+ *   bricks, are renamed along with every reference to them.
  */
 export function pdfReady(svg: Element): Element {
   const copy = svg.cloneNode(true) as Element;
-  const fix = (css: string) =>
-    css.replace(/font-family\s*:\s*([^;}]+)/gi, (_all, list: string) => {
-      return `font-family:${withGenericFont(list)}`;
+  const elements = [copy, ...copy.querySelectorAll('*')];
+  const renamed = new Map<string, string>();
+  for (const element of elements) {
+    const id = element.getAttribute('id');
+    if (id === null || PLAIN_ID.test(id)) continue;
+    const name = `pdf-id-${renamed.size + 1}`;
+    renamed.set(id, name);
+    element.setAttribute('id', name);
+  }
+  const reference = (value: string) =>
+    value.replace(/url\(\s*(['"]?)#([^'")]+)\1\s*\)/g, (all, quote: string, id: string) => {
+      const name = renamed.get(id);
+      return name ? `url(${quote}#${name}${quote})` : all;
     });
-  for (const element of [copy, ...copy.querySelectorAll('*')]) {
-    const family = element.getAttribute('font-family');
-    if (family) element.setAttribute('font-family', withGenericFont(family));
-    const style = element.getAttribute('style');
-    if (style?.includes('font-family')) element.setAttribute('style', fix(style));
+  const fixCss = (css: string) =>
+    reference(
+      css
+        .replace(/font-family\s*:\s*([^;}]+)/gi, (_all, list: string) => {
+          return `font-family:${withGenericFont(list)}`;
+        })
+        .replace(/font-weight\s*:\s*([^;}!]+)/gi, (_all, weight: string) => {
+          return `font-weight:${pdfFontWeight(weight)}`;
+        })
+        .replace(/font-size\s*:\s*([\d.]+pt)/gi, (_all, size: string) => {
+          return `font-size:${sizeInPx(size)}`;
+        }),
+    );
+  for (const element of elements) {
+    for (const { name, value } of [...element.attributes]) {
+      if (name === 'font-family') element.setAttribute(name, withGenericFont(value));
+      else if (name === 'font-weight') element.setAttribute(name, pdfFontWeight(value));
+      else if (name === 'font-size') element.setAttribute(name, sizeInPx(value));
+      else if (name === 'style') element.setAttribute(name, fixCss(value));
+      else if (name === 'href' || name.endsWith(':href')) {
+        const target = renamed.get(value.trim().slice(1));
+        if (value.trim().startsWith('#') && target) {
+          element.setAttributeNS(
+            element.getAttributeNode(name)?.namespaceURI ?? null,
+            name,
+            `#${target}`,
+          );
+        }
+      } else if (value.includes('url(')) element.setAttribute(name, reference(value));
+    }
     if (element.localName === 'style' && element.textContent) {
-      element.textContent = fix(element.textContent);
+      element.textContent = fixCss(element.textContent);
     }
   }
   return copy;

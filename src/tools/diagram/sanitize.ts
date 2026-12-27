@@ -68,9 +68,9 @@ function isLocalLink(value: string): boolean {
 function attributeProblem(name: string, value: string): boolean {
   const lower = name.toLowerCase();
   if (lower === 'href' || lower.endsWith(':href')) return !isLocalLink(value);
-  if (lower === 'style') return cssProblem(value) !== null;
-  if (value.includes('\\')) return true;
-  return /url\s*\(|image-set\s*\(|@import/i.test(value) && cssProblem(value) !== null;
+  // Style and presentation attributes are read as CSS, so every value gets
+  // the same check as a style sheet.
+  return cssProblem(value) !== null;
 }
 
 const CONFIG: Config = {

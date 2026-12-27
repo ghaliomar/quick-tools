@@ -65,7 +65,7 @@ async function draw(source: string, theme: string): Promise<string> {
     const { svg } = await mermaid.render(ID, source);
     return svg;
   } catch (error) {
-    throw mermaidError(error);
+    throw mermaidError(error, source);
   } finally {
     // Mermaid removes its scratch elements, except after some errors.
     document.getElementById(ID)?.remove();

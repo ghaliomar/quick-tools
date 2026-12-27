@@ -2,8 +2,8 @@
 export class DiagramError extends Error {
   readonly line: number | undefined;
 
-  constructor(message: string, line?: number) {
-    super(message);
+  constructor(message: string, line?: number, options?: ErrorOptions) {
+    super(message, options);
     this.name = 'DiagramError';
     this.line = line;
   }

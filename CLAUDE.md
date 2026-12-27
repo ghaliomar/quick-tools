@@ -78,7 +78,10 @@ Playwright needs Chromium: `npx playwright install chromium`.
   entry satisfies Rolldown and its output is dropped. `/src/` in a page shell
   is an alias for the repository's `src/`. `#default-font/` points MathJax's
   default font at the MathJax TeX font, so the build does not bundle the New
-  Computer Modern font as well. A small plugin makes the dev and
+  Computer Modern font as well. `html2canvas` and `canvg`, which jsPDF loads
+  only for methods no page uses, resolve to a stub
+  (`src/tools/diagram/jspdf-unused.ts`), so the build does not ship them. A
+  small plugin makes the dev and
   preview servers serve `folder/index.html` at `folder/` and redirect `folder`
   to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
   Another, used only in the build, renders the index into its shell.

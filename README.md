@@ -517,6 +517,10 @@ up in a document or on a slide.
   its language only.
 - **Saved state.** The language, each language's source and the settings are
   kept in `localStorage` under `quick-tools:diagram`.
+- **Large Mermaid sources.** Mermaid runs on the page with no time limit, so a
+  source near 200 KB can stall the page for a few seconds. A saved Mermaid
+  source over 20 KB is therefore not drawn when the page opens; Ctrl+Enter or
+  an edit draws it.
 - **Dark mode.** The preview uses WaveDrom's dark skin (the narrow and low key
   skins are shown with inverted colors), light lines and text for Graphviz
   unless the source sets colors, and Mermaid's dark theme. Downloads always
@@ -550,7 +554,7 @@ dependencies under their own licenses, among them elkjs under EPL-2.0).
 [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 with
 [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 writes the PDF.
 Everything is bundled; nothing loads from a CDN. The page and WaveDrom load
-about 79 KB compressed. Graphviz adds 473 KB on the first graph, Mermaid 176 KB
+about 84 KB compressed. Graphviz adds 473 KB on the first graph, Mermaid 183 KB
 on the first diagram plus 13 to 50 KB for each further diagram type, and the
 PDF writer 148 KB on the first PDF.
 
@@ -631,8 +635,8 @@ keeps its own license:
 | `assets/index-*.js` of the Diagram Scratchpad in the build, from npm | [WaveDrom](https://github.com/wavedrom/wavedrom) 3.11.1 with bit-field, logidrom, onml, tspan and json5 | MIT | [`src/tools/diagram/LICENSE-wavedrom.txt`](src/tools/diagram/LICENSE-wavedrom.txt) |
 | `assets/graphviz-worker-*.js` in the build, from npm | [viz.js](https://github.com/mdaines/viz-js) 3.32.0 (`@viz-js/viz`) with Graphviz 16.1.3 and Expat 2.11.0, used by the Diagram Scratchpad | MIT; Graphviz EPL-2.0 | [`src/tools/diagram/LICENSE-graphviz.txt`](src/tools/diagram/LICENSE-graphviz.txt) |
 | `assets/mermaid-render-*.js`, `assets/mermaid-parser.core-*.js` and the diagram chunks they load, in the build, from npm | [Mermaid](https://github.com/mermaid-js/mermaid) 12.4.1 and its dependencies, among them elkjs (`assets/elk-*.js`), used by the Diagram Scratchpad | MIT; dependencies under MIT, ISC, BSD-3-Clause, Apache-2.0 and EPL-2.0 (elkjs) | [`src/tools/diagram/LICENSE-mermaid.txt`](src/tools/diagram/LICENSE-mermaid.txt) |
-| `assets/jspdf.es.min-*.js`, `assets/svg2pdf.es.min-*.js` and the optional jsPDF chunks (`assets/html2canvas-*.js`, `assets/index.es-*.js`) in the build, from npm | [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 with their dependencies, used by the Diagram Scratchpad | MIT | [`src/tools/diagram/LICENSE-jspdf.txt`](src/tools/diagram/LICENSE-jspdf.txt) |
-| DOMPurify in the Diagram Scratchpad's page script, from npm | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 | MPL-2.0 or Apache-2.0 | [`src/tools/diagram/LICENSE-dompurify.txt`](src/tools/diagram/LICENSE-dompurify.txt) |
+| `assets/jspdf.es.min-*.js` and `assets/svg2pdf.es.min-*.js` in the build, from npm | [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 with their dependencies, used by the Diagram Scratchpad | MIT | [`src/tools/diagram/LICENSE-jspdf.txt`](src/tools/diagram/LICENSE-jspdf.txt) |
+| `assets/purify.es-*.js` in the build, from npm, loaded by the Diagram Scratchpad and shared with Mermaid and jsPDF | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 | MPL-2.0 or Apache-2.0 | [`src/tools/diagram/LICENSE-dompurify.txt`](src/tools/diagram/LICENSE-dompurify.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
 

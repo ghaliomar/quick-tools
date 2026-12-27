@@ -5,6 +5,7 @@ import {
   fileUnit,
   fitsPdf,
   lengthPx,
+  pdfFontWeight,
   pdfReady,
   pdfSize,
   pngDpi,
@@ -98,12 +99,59 @@ describe('PDF fonts', () => {
     );
     const copy = pdfReady(element);
     expect(copy.querySelector('style')?.textContent).toBe(
-      'text{font-family:Helvetica, sans-serif;font-size:11pt}',
+      'text{font-family:Helvetica, sans-serif;font-size:14.667px}',
     );
     expect(copy.querySelector('text')?.getAttribute('font-family')).toBe('B612, sans-serif');
     expect(copy.querySelectorAll('text')[1]?.getAttribute('style')).toBe(
       'font-family:Courier, sans-serif; fill: red',
     );
     expect(element.querySelector('text')?.getAttribute('font-family')).toBe('B612');
+  });
+});
+
+describe('PDF text and references', () => {
+  it('maps font weights to normal or bold', () => {
+    expect(pdfFontWeight('500')).toBe('normal');
+    expect(pdfFontWeight('600')).toBe('bold');
+    expect(pdfFontWeight('bolder')).toBe('bold');
+    expect(pdfFontWeight('lighter')).toBe('normal');
+    expect(pdfFontWeight(' BOLD ')).toBe('bold');
+    expect(pdfFontWeight('normal')).toBe('normal');
+  });
+
+  it('writes pt font sizes and odd weights so svg2pdf can use them', () => {
+    const copy = pdfReady(
+      svg(
+        'width="10" height="10"',
+        '<style>.h1{font-size:33pt;font-weight:bold}.p{font-weight:500 !important}</style>' +
+          '<text font-size="8pt" font-weight="bolder" style="font-size: 12pt; font-weight: 300">a</text>',
+      ),
+    );
+    expect(copy.querySelector('style')?.textContent).toBe(
+      '.h1{font-size:44px;font-weight:bold}.p{font-weight:normal!important}',
+    );
+    const text = copy.querySelector('text');
+    expect(text?.getAttribute('font-size')).toBe('10.667px');
+    expect(text?.getAttribute('font-weight')).toBe('bold');
+    expect(text?.getAttribute('style')).toBe('font-size:16px; font-weight:normal');
+  });
+
+  it('renames ids that start with a digit, with every reference', () => {
+    const copy = pdfReady(
+      svg(
+        'xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10"',
+        '<defs><g id="000"><path d="M0 0"/></g><g id="0m1"/><marker id="arrow"/><linearGradient id="1g"/></defs>' +
+          '<use xlink:href="#000"/><use href="#0m1"/><path marker-end="url(#arrow)" fill="url(#1g)" style="stroke:url(\'#1g\')"/>',
+      ),
+    );
+    const ids = [...copy.querySelectorAll('[id]')].map((node) => node.getAttribute('id'));
+    expect(ids).toEqual(['pdf-id-1', 'pdf-id-2', 'arrow', 'pdf-id-3']);
+    const uses = copy.querySelectorAll('use');
+    expect(uses[0]?.getAttributeNS('http://www.w3.org/1999/xlink', 'href')).toBe('#pdf-id-1');
+    expect(uses[1]?.getAttribute('href')).toBe('#pdf-id-2');
+    const path = copy.querySelector('path[marker-end]');
+    expect(path?.getAttribute('marker-end')).toBe('url(#arrow)');
+    expect(path?.getAttribute('fill')).toBe('url(#pdf-id-3)');
+    expect(path?.getAttribute('style')).toBe("stroke:url('#pdf-id-3')");
   });
 });

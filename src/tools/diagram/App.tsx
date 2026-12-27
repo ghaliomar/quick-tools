@@ -103,6 +103,13 @@ function insertSpaces(box: HTMLTextAreaElement) {
   box.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+/** Saved Mermaid sources larger than this are not drawn when the page opens. */
+const LARGE_MERMAID_BYTES = 20 * 1024;
+
+function heldBack(state: DiagramState): boolean {
+  return state.language === 'mermaid' && byteLength(state.sources.mermaid) > LARGE_MERMAID_BYTES;
+}
+
 function useDarkMode(): boolean {
   const query = useMemo(() => window.matchMedia('(prefers-color-scheme: dark)'), []);
   const [dark, setDark] = useState(query.matches);
@@ -122,8 +129,11 @@ export function App() {
   const [state, setState] = useState<DiagramState>(() => loadState(KEY, DEFAULT_STATE, parseSaved));
   const stateRef = useRef(state);
   // With a share link in the address, nothing is drawn until the link is read.
+  // A large saved Mermaid source waits for Ctrl+Enter or an edit: Mermaid runs
+  // on the page with no time limit, and a source that stalls the page would
+  // otherwise stall it again on every visit.
   const [requested, setRequested] = useState<RenderInput | null>(() =>
-    isShareHash(location.hash) ? null : renderInput(state, dark),
+    isShareHash(location.hash) || heldBack(state) ? null : renderInput(state, dark),
   );
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -473,7 +483,10 @@ export function App() {
 
   let placeholder: string | null = null;
   if (!rendered && !error && !busy) {
-    placeholder = source.trim() ? 'Drawing…' : 'The diagram will show up here.';
+    if (!requested && heldBack(state)) {
+      placeholder =
+        'Large Mermaid sources are not drawn when the page opens. Press Ctrl+Enter (⌘+Enter on a Mac) in the editor to draw this one.';
+    } else placeholder = source.trim() ? 'Drawing…' : 'The diagram will show up here.';
   }
 
   const setting =
@@ -497,7 +510,7 @@ export function App() {
         label="Theme"
         value={state.theme}
         options={THEMES}
-        hint="For downloads. The preview uses the dark theme in dark mode."
+        hint="Used for downloads, and for the preview in light mode."
         onChange={(theme) => update({ ...state, theme }, true)}
       />
     );

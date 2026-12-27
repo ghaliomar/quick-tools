@@ -96,3 +96,23 @@ describe('renderWave', () => {
     expect(JSON.stringify(source.value)).toBe(before);
   });
 });
+
+describe('limits', () => {
+  it('ignores skin names that are not WaveDrom skins', () => {
+    const source = parseWaveJson("{ signal: [{ wave: '01' }], config: { skin: 'toString' } }");
+    expect(resolveSkin(source, { skin: 'narrow', dark: false })).toBe('narrow');
+    expect(renderWave(source, { skin: 'default', dark: false }).svg.startsWith('<svg')).toBe(true);
+  });
+
+  it('gives a plain message for sources nested very deeply', () => {
+    const depth = 20_000;
+    const text = `{ signal: [{ name: ${'['.repeat(depth)}'x'${']'.repeat(depth)}, wave: '01' }] }`;
+    let message = '';
+    try {
+      renderWave(parseWaveJson(text), { skin: 'default', dark: false });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toBe('The source is nested too deeply to draw.');
+  });
+});

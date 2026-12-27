@@ -71,6 +71,15 @@ describe('sanitizeSvg', () => {
     expect(out).toContain('fill="url(#ok)"');
   });
 
+  it('checks every attribute as CSS', () => {
+    const out = clean(
+      '<rect mask="image(\'https://evil.example/m.png\')"/><rect clip-path="element(#x)"/>' +
+        '<rect cursor="src(https://evil.example/c)"/><rect filter="cross-fade(a, b)"/><rect mask="url(#ok)"/>',
+    );
+    expect(out).not.toMatch(/evil|element\(|cross-fade/);
+    expect(out).toContain('mask="url(#ok)"');
+  });
+
   it('cleans style sheets rule by rule', () => {
     const out = clean(
       '<style>@import url(https://evil.example/s.css); .a{fill:red} .b{background:url(https://evil.example/b.png)} @font-face{font-family:x;src:url(https://evil.example/f.woff)} .c{stroke:url(#m)}</style>',

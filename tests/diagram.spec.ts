@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { readPngInfo } from '../src/shared/export/png';
-import { inflatedStreams } from './pdf-removal/inspect';
+import { fileURLToPath } from 'node:url';
 
 // Diagram Scratchpad (diagram/): WaveDrom on the page, Graphviz in a worker,
 // Mermaid loaded on first use.
@@ -222,6 +222,55 @@ test('shows errors with the line and keeps the last drawing, dimmed', async ({ p
   expect(problems).toEqual([]);
 });
 
+test('counts Mermaid error lines in the editor, after front matter, directives and comments', async ({
+  page,
+}) => {
+  const { problems } = await watch(page);
+  await page.goto('diagram/');
+  await page.getByRole('tab', { name: 'Mermaid' }).click();
+  await drawn(page);
+  const cases = [
+    ['---\ntitle: Demo\nconfig:\n  theme: forest\n---\nflowchart TD\n  A --> B\n  B --> C(\n', 8],
+    ['%%{init: {"theme": "forest"}}%%\nflowchart TD\n  A --> B\n  B --> C(\n', 4],
+    ['\n%% notes\n\nflowchart TD\n  %% inside\n  A --> B\n  B --> C(\n', 7],
+  ] as const;
+  for (const [source, line] of cases) {
+    await editor(page).fill(source);
+    await expect(errorLine(page)).toHaveText(new RegExp(`^Line ${line}: `));
+    await editor(page).fill('flowchart TD\n  A --> B\n');
+    await drawn(page);
+  }
+  expect(problems).toEqual([]);
+});
+
+test('does not draw a large saved Mermaid source until asked', async ({ page }) => {
+  const { problems, scripts } = await watch(page);
+  // Over 20 KB, mostly comments, so it draws quickly once asked.
+  const notes = Array.from({ length: 300 }, (_, index) => `%% note ${index} ${'x'.repeat(70)}`);
+  const source = `flowchart TD\n${notes.join('\n')}\n  big --> source\n`;
+  await page.addInitScript((saved) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem(
+      'quick-tools:diagram',
+      JSON.stringify({ language: 'mermaid', sources: { mermaid: saved } }),
+    );
+  }, source);
+  await page.goto('diagram/');
+  await expect(
+    page.getByText('Large Mermaid sources are not drawn when the page opens.'),
+  ).toBeVisible();
+  await expect(preview(page)).toHaveCount(0);
+  expect(scripts.filter((name) => MERMAID_FILES.test(name))).toEqual([]);
+  await editor(page).press('Control+Enter');
+  await expect(preview(page)).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(
+    page.getByText('Large Mermaid sources are not drawn when the page opens.'),
+  ).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('waits for a pause in typing; Ctrl+Enter draws at once; Tab inserts spaces', async ({
   page,
 }) => {
@@ -318,11 +367,186 @@ test('downloads SVG, PNG and PDF of each language', async ({ page }) => {
     const page1 = doc.getPage(0);
     expect(Math.abs(page1.getWidth() - size.width * 0.75)).toBeLessThan(1);
     expect(Math.abs(page1.getHeight() - size.height * 0.75)).toBeLessThan(1);
-    const streams = inflatedStreams(pdf.bytes).map((bytes) =>
-      Buffer.from(bytes).toString('latin1'),
-    );
-    const word = example.text.split(' ')[0] ?? '';
-    expect(streams.some((stream) => stream.includes(`(${word}`))).toBe(true);
+  }
+  expect(problems).toEqual([]);
+});
+
+// pdf.js from npm, served to a page of the site under a test-only path. The
+// index page is used because the Diagram Scratchpad's CSP would refuse it.
+const pdfjsBuild = fileURLToPath(new URL('../node_modules/pdfjs-dist/build/', import.meta.url));
+const pdfjsFiles = ['pdf.min.mjs', 'pdf.worker.min.mjs', 'pdf.renderer.min.mjs'];
+
+interface PdfCheck {
+  text: string;
+  sizes: number[];
+  inkPdf: number;
+  inkPng: number;
+  /** Share of 4 by 4 pixel blocks whose ink differs by more than half. */
+  differing: number;
+  width: number;
+  height: number;
+  pngWidth: number;
+  pngHeight: number;
+}
+
+/** Reads a PDF with pdf.js and compares its rendering with a PNG of the same drawing. */
+async function checkPdf(page: Page, pdf: Buffer, png: Buffer): Promise<PdfCheck> {
+  await page.route('**/__pdfjs/*', async (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+    if (!pdfjsFiles.includes(name)) return route.abort();
+    await route.fulfill({
+      contentType: 'text/javascript',
+      body: await readFile(pdfjsBuild + name, 'utf8'),
+    });
+  });
+  await page.goto('');
+  return page.evaluate(
+    async ([pdfData, pngData]) => {
+      const base = new URL('__pdfjs/', location.href).href;
+      const pdfjs = (await import(base + 'pdf.min.mjs')) as typeof import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+      pdfjs.GlobalWorkerOptions.rendererSrc = base + 'pdf.renderer.min.mjs';
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(pdfData) }).promise;
+      const pdfPage = await doc.getPage(1);
+      const content = await pdfPage.getTextContent();
+      const items = content.items.flatMap((item) =>
+        'str' in item && item.str.trim()
+          ? [{ str: item.str, transform: item.transform as number[] }]
+          : [],
+      );
+      const text = items.map((item) => item.str).join(' ');
+      const sizes = items.map((item) => Math.hypot(item.transform[0] ?? 0, item.transform[1] ?? 0));
+
+      const bitmap = await createImageBitmap(
+        new Blob([new Uint8Array(pngData)], { type: 'image/png' }),
+      );
+      // 1 px of the drawing is 0.75 pt, so pdf.js renders at 4/3 to match a 1x PNG.
+      const viewport = pdfPage.getViewport({ scale: 4 / 3 });
+      const width = bitmap.width;
+      const height = bitmap.height;
+      const rendered = document.createElement('canvas');
+      rendered.width = Math.round(viewport.width);
+      rendered.height = Math.round(viewport.height);
+      await pdfPage.render({ canvas: rendered, viewport, background: '#ffffff' }).promise;
+      const pixels = (source: CanvasImageSource) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('no context');
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, width, height);
+        context.drawImage(source, 0, 0, width, height);
+        const data = context.getImageData(0, 0, width, height).data;
+        const ink = new Float32Array(width * height);
+        for (let i = 0; i < ink.length; i++) {
+          const lum =
+            0.299 * (data[i * 4] ?? 0) +
+            0.587 * (data[i * 4 + 1] ?? 0) +
+            0.114 * (data[i * 4 + 2] ?? 0);
+          ink[i] = lum < 200 ? 1 : 0;
+        }
+        return ink;
+      };
+      const a = pixels(rendered);
+      const b = pixels(bitmap);
+      const sum = (values: Float32Array) => values.reduce((total, value) => total + value, 0);
+      let blocks = 0;
+      let differing = 0;
+      for (let y = 0; y + 4 <= height; y += 4) {
+        for (let x = 0; x + 4 <= width; x += 4) {
+          let inkA = 0;
+          let inkB = 0;
+          for (let dy = 0; dy < 4; dy++) {
+            for (let dx = 0; dx < 4; dx++) {
+              inkA += a[(y + dy) * width + x + dx] ?? 0;
+              inkB += b[(y + dy) * width + x + dx] ?? 0;
+            }
+          }
+          blocks++;
+          if (Math.abs(inkA - inkB) > 8) differing++;
+        }
+      }
+      return {
+        text,
+        sizes,
+        inkPdf: sum(a),
+        inkPng: sum(b),
+        differing: differing / blocks,
+        width: rendered.width,
+        height: rendered.height,
+        pngWidth: width,
+        pngHeight: height,
+      };
+    },
+    [[...pdf], [...png]] as const,
+  );
+}
+
+const PDF_LABELS: Record<string, string[]> = {
+  'WaveDrom: clock, data and bus': [
+    'Bus transfer',
+    'clk',
+    'data',
+    'req',
+    'ack',
+    'head',
+    'body',
+    'tail',
+    '0',
+    '10',
+  ],
+  'WaveDrom: 32-bit control register': [
+    'EN',
+    'IE',
+    'MODE',
+    'PRESCALE',
+    'COUNT',
+    'LOCK',
+    'RW',
+    'RO',
+    '31',
+    '16',
+  ],
+  'WaveDrom: logic': ['sum', 'cout', 'cin'],
+  'Graphviz: state machine': ['IDLE', 'START', 'DATA', 'STOP', 'ERROR', 'mid-bit', 'glitch'],
+  'Mermaid: sequence diagram': ['Browser', 'Server', 'GET', 'Not', 'Modified', 'Runs', 'cached'],
+  'Mermaid: flowchart': ['Change', 'Tests', 'Review', 'Fix', 'Approved?', 'Merge', 'yes', 'no'],
+};
+
+test('PDF files hold every label as text and draw what the PNG shows', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(90_000);
+  const { problems } = await watch(page);
+  await page.goto('diagram/');
+  await drawn(page);
+  await page.getByLabel('PNG scale').selectOption('1');
+  await page.getByLabel('Background').selectOption('white');
+  const reader = await context.newPage();
+  for (const example of EXAMPLES) {
+    await chooseExample(page, example.label);
+    await expect.poll(() => previewMarkup(page)).toContain(example.text);
+    await drawn(page);
+    const png = await download(page, 'Download PNG');
+    const pdf = await download(page, 'Download PDF');
+    const result = await checkPdf(reader, pdf.bytes, png.bytes);
+    const name = example.label;
+    if (process.env.DEBUG_PDF) {
+      await writeFile(`test-results/${name.replace(/\W+/g, '-')}.pdf`, pdf.bytes);
+      console.log(name, JSON.stringify({ ...result, text: result.text.slice(0, 200) }));
+    }
+    for (const label of PDF_LABELS[name] ?? []) expect(result.text, name).toContain(label);
+    expect(Math.min(...result.sizes), name).toBeGreaterThan(4);
+    expect(Math.abs(result.width - result.pngWidth), name).toBeLessThanOrEqual(1);
+    expect(Math.abs(result.height - result.pngHeight), name).toBeLessThanOrEqual(1);
+    // Same lines, shapes and labels: about as much ink, in the same places.
+    // Label fonts differ (standard PDF fonts against the browser's), so a few
+    // blocks around the text do not match.
+    expect(result.inkPdf / result.inkPng, name).toBeGreaterThan(0.8);
+    expect(result.inkPdf / result.inkPng, name).toBeLessThan(1.25);
+    expect(result.differing, name).toBeLessThan(0.05);
   }
   expect(problems).toEqual([]);
 });

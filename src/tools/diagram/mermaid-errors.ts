@@ -1,6 +1,7 @@
 // Error messages from Mermaid, with the line number when Mermaid gives one.
 
 import { DiagramError } from './errors';
+import { mermaidLineMap } from './mermaid-lines';
 
 interface ParserHash {
   loc?: { first_line?: unknown };
@@ -11,8 +12,11 @@ function positive(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
-/** A DiagramError for something Mermaid threw while parsing or drawing. */
-export function mermaidError(error: unknown): DiagramError {
+/**
+ * A DiagramError for something Mermaid threw while parsing or drawing, with
+ * the line counted in `source` when it is given.
+ */
+export function mermaidError(error: unknown, source?: string): DiagramError {
   const raw = error instanceof Error ? error.message : String(error);
   const hash = (error as { hash?: ParserHash } | null)?.hash;
   let line = positive(hash?.loc?.first_line);
@@ -34,5 +38,6 @@ export function mermaidError(error: unknown): DiagramError {
   message = message.replace(/\s+/g, ' ').trim();
   if (message.length > 300) message = `${message.slice(0, 297)}...`;
   if (!message) message = 'Mermaid could not draw this diagram.';
+  if (line !== undefined && source !== undefined) line = mermaidLineMap(source)(line);
   return new DiagramError(message, line);
 }
