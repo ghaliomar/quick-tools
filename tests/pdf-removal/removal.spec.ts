@@ -90,14 +90,6 @@ function knownFailure(adapter: string, file: string, checks: Check[], reason: st
   for (const c of twoPageCases)
     for (const check of checks) knownFailures[`${adapter} | ${file} | ${c.id} | ${check}`] = reason;
 }
-// stripPageReferences keeps a whole resource dictionary when the content using it draws a form
-// that has no /Resources. With a shared dictionary, the kept page carries every image (all its
-// pixels), font and form XObject (all its content, including text drawn in forms) of the pages
-// that share it.
-const sharedFormResources =
-  "A form without its own resources makes the kept page keep the whole shared resource dictionary: the removed page's fonts, images and forms, with their full content.";
-knownFailure('legacy page', 'inherited-forms.pdf', ['markers', 'objects'], sharedFormResources);
-knownFailure('legacy page', 'nested-forms.pdf', ['markers', 'objects'], sharedFormResources);
 knownFailure(
   'legacy page',
   'type3-resources.pdf',
