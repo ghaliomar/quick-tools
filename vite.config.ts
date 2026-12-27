@@ -1,8 +1,10 @@
-import { existsSync, globSync, statSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
+import { createReadStream, existsSync, globSync, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, resolve, sep } from 'node:path';
 import preact from '@preact/preset-vite';
 import { defineConfig, runnerImport, type Connect, type Plugin } from 'vite';
 import { fillApp } from './src/index/shell';
+import { langPath, langSource, languages } from './src/tools/ocr/langs';
 
 const base = '/quick-tools/';
 const pagesDir = resolve(import.meta.dirname, 'pages');
@@ -98,6 +100,73 @@ function folderIndexes(): Plugin {
   };
 }
 
+// Files from npm packages served at fixed paths on the site, such as the OCR language data
+// (ocr/lang/eng.traineddata.gz), which Tesseract fetches by name. The build copies them into
+// dist/. The dev and preview servers serve them from node_modules/ as GitHub Pages serves a
+// .gz file: as is, as application/gzip, with no Content-Encoding (vite preview would
+// otherwise send it with Content-Encoding: gzip, and the browser would unpack it).
+function npmFiles(files: { from: string; to: string }[]): Plugin {
+  const require = createRequire(import.meta.url);
+  const found = files.map((f) => ({ path: require.resolve(f.from), to: f.to }));
+  const serve: Connect.NextHandleFunction = (req, res, next) => {
+    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const file = found.find((f) => path === base + f.to);
+    if (!file) return next();
+    res.setHeader(
+      'Content-Type',
+      file.to.endsWith('.gz') ? 'application/gzip' : 'application/octet-stream',
+    );
+    res.setHeader('Content-Length', String(statSync(file.path).size));
+    createReadStream(file.path).pipe(res);
+  };
+  return {
+    name: 'quick-tools:npm-files',
+    configureServer(server) {
+      server.middlewares.use(serve);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serve);
+    },
+    generateBundle() {
+      for (const f of found)
+        this.emitFile({ type: 'asset', fileName: f.to, source: readFileSync(f.path) });
+    },
+  };
+}
+
+// Some libraries fall back to a CDN when a path is not set, as tesseract.js does for its
+// worker, core and language data. The site sets every path, so the build replaces those CDN
+// addresses with a scheme no browser loads: a path left unset then fails at once instead of
+// reaching another host. tests/ocr.spec.ts checks that dist/ names no CDN.
+const cdnPattern = /https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\//g;
+const noCdn = (code: string) => code.replace(cdnPattern, 'blocked-cdn:/');
+const hasCdn = (code: string) => /https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\//.test(code);
+
+function blockCdns(): Plugin {
+  return {
+    name: 'quick-tools:block-cdns',
+    apply: 'build',
+    enforce: 'pre',
+    // Script files imported with ?url (such as tesseract.js's worker) are emitted here, after
+    // the rewrite, so their hashed names match what they hold.
+    load(id) {
+      const [file, query] = id.split('?');
+      if (query !== 'url' || !file || !/\.m?js$/.test(file)) return null;
+      const code = readFileSync(file, 'utf8');
+      if (!hasCdn(code)) return null;
+      const ref = this.emitFile({
+        type: 'asset',
+        name: basename(file),
+        source: noCdn(code),
+      });
+      return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
+    },
+    renderChunk(code) {
+      return hasCdn(code) ? noCdn(code) : null;
+    },
+  };
+}
+
 export default defineConfig({
   root: pagesDir,
   publicDir,
@@ -123,6 +192,8 @@ export default defineConfig({
     preact(),
     prerenderIndex(),
     folderIndexes(),
+    npmFiles(languages.map((l) => ({ from: langSource(l.code), to: langPath(l.code) }))),
+    blockCdns(),
     ...(pages.length > 0 ? [] : [placeholderEntry()]),
   ],
   build: {

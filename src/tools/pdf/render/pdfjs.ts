@@ -1,39 +1,12 @@
-import * as pdfjs from 'pdfjs-dist';
-import rendererSrc from 'pdfjs-dist/build/pdf.renderer.min.mjs?url';
-import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { AnnotationMode } from 'pdfjs-dist';
+import { openPdf as open, type PdfDoc } from '../../../shared/pdfjs';
 
-// pdf.js from npm. It reads files in its module worker, and draws pages in a renderer worker
-// (on an OffscreenCanvas), so neither parsing nor drawing runs on the page's thread. Where
-// OffscreenCanvas is missing, pdf.js draws on the page's thread instead.
-//
-// Every document shares one pdf.js worker. pdf.js starts a renderer worker for each open
-// document, so only a few documents stay open for drawing (DisplayDocs below); the others are
-// opened again from their bytes when their pages need previews.
-pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
-pdfjs.GlobalWorkerOptions.rendererSrc = rendererSrc;
+// Previews for the PDF Toolkit. pdf.js itself is set up in src/shared/pdfjs.ts. pdf.js starts a
+// renderer worker for each open document, so only a few documents stay open for drawing
+// (DisplayDocs below); the others are opened again from their bytes when their pages need
+// previews.
 
-export type PdfDoc = pdfjs.PDFDocumentProxy;
-
-let shared: pdfjs.PDFWorker | null = null;
-const worker = () => (shared ??= new pdfjs.PDFWorker());
-
-/** Opens a PDF for display. pdf.js takes over the buffer it is given, so it gets a copy. */
-function open(bytes: Uint8Array): pdfjs.PDFDocumentLoadingTask {
-  return pdfjs.getDocument({ data: bytes.slice(), worker: worker() });
-}
-
-/** True when the file needs a password to open. */
-export async function needsPassword(bytes: Uint8Array): Promise<boolean> {
-  const task = open(bytes);
-  try {
-    await task.promise;
-    return false;
-  } catch (e) {
-    return e instanceof Error && e.name === 'PasswordException';
-  } finally {
-    void task.destroy();
-  }
-}
+export { needsPassword, type PdfDoc } from '../../../shared/pdfjs';
 
 /** Documents open for drawing previews: at most this many, unless more are drawing. */
 export const OPEN_LIMIT = 3;
@@ -155,7 +128,7 @@ export async function drawPage(
   const task = page.render({
     canvas,
     viewport,
-    annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS,
+    annotationMode: AnnotationMode.ENABLE_FORMS,
   });
   return { canvas, done: task.promise, cancel: () => task.cancel() };
 }
