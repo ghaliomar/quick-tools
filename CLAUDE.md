@@ -93,9 +93,10 @@ Playwright needs Chromium: `npx playwright install chromium`.
   `src/tools/ocr/langs.ts`), which Tesseract fetches by name. `blockCdns`
   replaces jsDelivr and unpkg addresses in the built JavaScript with a scheme
   no browser loads (tesseract.js falls back to jsDelivr for unset paths);
-  `tests/ocr.spec.ts` fails if `dist/` names either. Script files imported
-  with `?url` are emitted by this plugin after the rewrite, so their hashed
-  names match their contents.
+  `tests/ocr.spec.ts` fails if `dist/` names either. A script file imported
+  with `?url` that names a CDN is emitted by this plugin after the rewrite,
+  so its hashed name matches its contents; other `?url` files take Vite's
+  usual path.
 - `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
   pull requests and on `main`; upload and deploy to Pages on `main` only.
 

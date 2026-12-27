@@ -23,7 +23,7 @@ import meta from './meta';
 import { MAX_FILE_BYTES, MIN_EXISTING_TEXT, pickPages } from './pages';
 import type { PageResult, Runner, Source } from './run';
 import { layouts, STORAGE_KEY, type Layout, type OcrSettings } from './settings';
-import { assembleText, outputNames, pageMarker } from './text';
+import { assembleText, lineLanguage, outputNames, pageMarker } from './text';
 import pdfLibLicense from '../pdf/LICENSE-pdf-lib.txt?url';
 import pdfjsLicense from '../pdf/LICENSE-pdfjs.txt?url';
 import tessdataLicense from './LICENSE-tessdata.txt?url';
@@ -80,16 +80,7 @@ function TextView({ pages, markers }: { pages: readonly PageResult[]; markers: b
           )}
           {page.text.split('\n').map((line, i) =>
             line ? (
-              <div
-                class="ocr-line"
-                dir="auto"
-                lang={
-                  /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/.test(line)
-                    ? 'ar'
-                    : undefined
-                }
-                key={i}
-              >
+              <div class="ocr-line" dir="auto" lang={lineLanguage(line)} key={i}>
                 {line}
               </div>
             ) : (

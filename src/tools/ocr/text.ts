@@ -27,6 +27,16 @@ export function tidyText(raw: string): string {
     .replace(/^\n+|\n+$/g, '');
 }
 
+/**
+ * The language to tag a line with: "ar" when its first letter is Arabic. dir="auto" takes a
+ * line's direction from its first strong character, which for text is its first letter, so
+ * the tag and the direction agree.
+ */
+export function lineLanguage(line: string): 'ar' | undefined {
+  const first = /\p{L}/u.exec(line)?.[0];
+  return first && /\p{Script=Arabic}/u.test(first) ? 'ar' : undefined;
+}
+
 /** The marker line before a page's text when there are several pages. */
 export function pageMarker(label: string): string {
   return `--- ${label} ---`;

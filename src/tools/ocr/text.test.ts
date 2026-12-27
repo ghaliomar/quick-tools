@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assembleText, baseName, outputNames, tidyText } from './text';
+import { assembleText, baseName, lineLanguage, outputNames, tidyText } from './text';
 
 describe('tidyText', () => {
   it('trims line ends and blank runs and keeps the order of characters', () => {
@@ -39,5 +39,15 @@ describe('outputNames', () => {
     expect(outputNames(['a.png', 'b.png'])).toEqual({ txt: 'ocr.txt', pdf: 'ocr.pdf' });
     expect(baseName('.png')).toBe('.png');
     expect(baseName('')).toBe('ocr');
+  });
+});
+
+describe('lineLanguage', () => {
+  it('follows the first letter, as dir="auto" does', () => {
+    expect(lineLanguage('تمت مناقشة خطة العمل')).toBe('ar');
+    expect(lineLanguage('12. تمت مناقشة PDF')).toBe('ar');
+    expect(lineLanguage('Budget for مكتبة next year')).toBeUndefined();
+    expect(lineLanguage('Notes, 12 October')).toBeUndefined();
+    expect(lineLanguage('١٢ ٣٤')).toBeUndefined();
   });
 });

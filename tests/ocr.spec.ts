@@ -423,14 +423,19 @@ test('reads a page of English and Arabic lines, each in its direction', async ({
   const rate = errorRate(text, mixedLines.join('\n'));
   console.log(`Mixed English and Arabic: error rate ${(rate * 100).toFixed(2)}%`);
   expect(rate).toBeLessThanOrEqual(0.05);
-  const lines = await page
-    .locator('.ocr-text .ocr-line')
-    .evaluateAll((list) =>
-      list.map((l) => ({ text: l.textContent ?? '', dir: getComputedStyle(l).direction })),
-    );
+  const lines = await page.locator('.ocr-text .ocr-line').evaluateAll((list) =>
+    list.map((l) => ({
+      text: l.textContent ?? '',
+      dir: getComputedStyle(l).direction,
+      lang: l.getAttribute('lang'),
+    })),
+  );
   expect(lines).toHaveLength(mixedLines.length);
-  for (const line of lines)
+  for (const line of lines) {
     expect(line.dir).toBe(/[\u0600-\u06ff]/.test(line.text) ? 'rtl' : 'ltr');
+    // Arabic lines are tagged as Arabic, and only those.
+    expect(line.lang).toBe(line.dir === 'rtl' ? 'ar' : null);
+  }
   // Neither the text box nor the saved file has direction marks.
   expect(text).not.toMatch(bidiMarks);
   const saved = await download(page, () => page.locator('#ocr-download').click());
