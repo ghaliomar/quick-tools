@@ -273,6 +273,59 @@ describe('other paper types', () => {
     expect(sheet.summary).toBe('38 by 55 cells of 5 mm, origin 19 across and 27 up');
   });
 
+  it('puts the axes on heavier lines and the numbers on heavier lines', () => {
+    const cases: Partial<Settings>[] = [
+      {},
+      { originCentered: false, originX: 3, originY: 7 },
+      { wholeCells: false },
+      { axesMajor: 4, numberEvery: 8 },
+    ];
+    for (const [s, patch] of [
+      ...cases.map((c) => [a4({ type: 'axes', ...c }), c] as const),
+      ...cases.map((c) => [letter({ type: 'axes', ...c }), c] as const),
+    ]) {
+      const sheet = buildSheet(s);
+      const [xAxis, yAxis] = sheet.axis;
+      const verticals = new Set(
+        [
+          ...sheet.major,
+          ...sheet.frames.flatMap((b) => [
+            [b.x0, 0, b.x0, 1] as const,
+            [b.x1, 0, b.x1, 1] as const,
+          ]),
+        ]
+          .filter((l) => l[0] === l[2])
+          .map((l) => l[0].toFixed(6)),
+      );
+      const horizontals = new Set(
+        [
+          ...sheet.major,
+          ...sheet.frames.flatMap((b) => [
+            [0, b.y0, 1, b.y0] as const,
+            [0, b.y1, 1, b.y1] as const,
+          ]),
+        ]
+          .filter((l) => l[1] === l[3])
+          .map((l) => l[1].toFixed(6)),
+      );
+      expect(verticals.has((yAxis?.[0] ?? NaN).toFixed(6)), JSON.stringify(patch)).toBe(true);
+      expect(horizontals.has((xAxis?.[1] ?? NaN).toFixed(6)), JSON.stringify(patch)).toBe(true);
+      // numberEvery is a multiple of axesMajor here, so every number sits on a heavier line.
+      expect(s.numberEvery % s.axesMajor).toBe(0);
+      expect(sheet.texts.length).toBeGreaterThan(4);
+      for (const t of sheet.texts) {
+        if (t.s === '0') continue;
+        if (t.anchor === 'middle') expect(verticals.has(t.x.toFixed(6)), t.s).toBe(true);
+        else {
+          const lineY = [...horizontals]
+            .map(Number)
+            .some((y) => Math.abs(t.y - t.size * 0.35 - y) < 1e-6);
+          expect(lineY, t.s).toBe(true);
+        }
+      }
+    }
+  });
+
   it('places the origin where asked', () => {
     const sheet = buildSheet(
       a4({ type: 'axes', originCentered: false, originX: 2, originY: 3, numbers: false }),

@@ -94,16 +94,27 @@ function emptySheet(s: Settings): Sheet {
 const len = (mm: number, s: Settings) => formatLength(mm, s.units);
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
-/** Grid lines for cells of `size` in `box`, with every `major`-th line heavier. */
-function squareGrid(sheet: Sheet, box: Box, size: number, major: number, whole: boolean): void {
+/**
+ * Grid lines for cells of `size` in `box`, with every `major`-th line heavier.
+ * Heavier lines are counted from the line at `from` (columns from the left,
+ * rows from the top), so that they can line up with an origin.
+ */
+function squareGrid(
+  sheet: Sheet,
+  box: Box,
+  size: number,
+  major: number,
+  whole: boolean,
+  from: readonly [col: number, row: number] = [0, 0],
+): void {
   const xs = steps(box.x0, box.x1, size);
   const ys = steps(box.y0, box.y1, size);
-  const add = (i: number, line: Seg, last: boolean) => {
+  const add = (i: number, start: number, line: Seg, last: boolean) => {
     if (whole && (i === 0 || last)) return; // drawn as the frame
-    (major > 0 && i % major === 0 ? sheet.major : sheet.minor).push(line);
+    (major > 0 && (i - start) % major === 0 ? sheet.major : sheet.minor).push(line);
   };
-  xs.forEach((x, i) => add(i, [x, box.y0, x, box.y1], i === xs.length - 1));
-  ys.forEach((y, i) => add(i, [box.x0, y, box.x1, y], i === ys.length - 1));
+  xs.forEach((x, i) => add(i, from[0], [x, box.y0, x, box.y1], i === xs.length - 1));
+  ys.forEach((y, i) => add(i, from[1], [box.x0, y, box.x1, y], i === ys.length - 1));
   if (whole) sheet.frames.push(box);
 }
 
@@ -265,11 +276,12 @@ function axes(sheet: Sheet, s: Settings): void {
   const size = s.axesSpacing;
   const box = fitBox(sheet.area, size, size, s.wholeCells);
   sheet.grid = box;
-  squareGrid(sheet, box, size, s.axesMajor, s.wholeCells);
   const cols = cellsIn(box.x1 - box.x0, size);
   const rows = cellsIn(box.y1 - box.y0, size);
   const ox = s.originCentered ? Math.floor(cols / 2) : Math.min(s.originX, cols);
   const oy = s.originCentered ? Math.floor(rows / 2) : Math.min(s.originY, rows);
+  // Heavier lines are counted from the axes, so the axes fall on them.
+  squareGrid(sheet, box, size, s.axesMajor, s.wholeCells, [ox, rows - oy]);
   // Rows count up from the last whole row line, so the axes are on grid lines.
   const ax = box.x0 + ox * size;
   const ay = box.y0 + (rows - oy) * size;

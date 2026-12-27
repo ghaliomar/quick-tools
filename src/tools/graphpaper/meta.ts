@@ -37,7 +37,7 @@ export default {
   fileTypes: [],
   network: [],
   group: 'documents',
-  order: 4,
+  order: 5,
   icon: 'M4 4h16v16H4z M4 9.33h16 M4 14.67h16 M9.33 4v16 M14.67 4v16',
   formats: ['pdf', 'svg', 'png'],
 } satisfies ToolMeta;

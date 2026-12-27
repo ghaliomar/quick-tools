@@ -90,26 +90,21 @@ export function parseLength(text: string, unit: Unit): number | null {
   return Number.isFinite(mm) ? mm : null;
 }
 
-/** Page size in millimetres and PDF points, with the orientation applied. */
+/**
+ * Page size in millimetres and PDF points. The orientation turns preset pages;
+ * a custom page keeps the width and height as given.
+ */
 export function pageSize(
   page: PageId,
   orientation: 'portrait' | 'landscape',
   custom: readonly [number, number],
 ): { mm: [number, number]; pt: [number, number] } {
-  let mm: [number, number];
-  let pt: [number, number];
   if (page === 'custom') {
-    mm = [custom[0], custom[1]];
-    pt = [custom[0] * PT_PER_MM, custom[1] * PT_PER_MM];
-  } else {
-    const p = PAGE_PRESETS[page];
-    mm = [p.mm[0], p.mm[1]];
-    pt = [p.pt[0], p.pt[1]];
+    return { mm: [custom[0], custom[1]], pt: [custom[0] * PT_PER_MM, custom[1] * PT_PER_MM] };
   }
-  const landscape = orientation === 'landscape';
-  if (landscape !== mm[0] > mm[1]) {
-    mm = [mm[1], mm[0]];
-    pt = [pt[1], pt[0]];
-  }
+  const p = PAGE_PRESETS[page];
+  const turn = (orientation === 'landscape') !== p.mm[0] > p.mm[1];
+  const mm: [number, number] = turn ? [p.mm[1], p.mm[0]] : [p.mm[0], p.mm[1]];
+  const pt: [number, number] = turn ? [p.pt[1], p.pt[0]] : [p.pt[0], p.pt[1]];
   return { mm, pt };
 }

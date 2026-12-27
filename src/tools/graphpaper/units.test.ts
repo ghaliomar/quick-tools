@@ -45,8 +45,14 @@ describe('units', () => {
   it('gives page sizes in mm and points, turned for landscape', () => {
     expect(pageSize('a4', 'portrait', [0, 0])).toEqual({ mm: [210, 297], pt: [595.28, 841.89] });
     expect(pageSize('letter', 'landscape', [0, 0])).toEqual({ mm: [279.4, 215.9], pt: [792, 612] });
-    const custom = pageSize('custom', 'portrait', [300, 200]);
-    expect(custom.mm).toEqual([200, 300]);
-    expect(custom.pt[0]).toBeCloseTo(566.929, 3);
+  });
+
+  it('keeps a custom size as given, whatever the orientation', () => {
+    for (const orientation of ['portrait', 'landscape'] as const) {
+      const wide = pageSize('custom', orientation, [300, 200]);
+      expect(wide.mm).toEqual([300, 200]);
+      expect(wide.pt[0]).toBeCloseTo(850.394, 3);
+      expect(pageSize('custom', orientation, [150, 220]).mm).toEqual([150, 220]);
+    }
   });
 });

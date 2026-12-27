@@ -39,6 +39,14 @@ describe('file names', () => {
     expect(fileName(settings({ page: 'custom', width: 150, height: 220 }), 'svg')).toBe(
       'graph-paper-150x220mm-grid-5mm.svg',
     );
+    // A custom page keeps its size; the orientation does not turn it or appear in the name.
+    const wide = settings({ page: 'custom', width: 300, height: 200, orientation: 'landscape' });
+    expect(fileName(wide, 'pdf')).toBe('graph-paper-300x200mm-grid-5mm.pdf');
+    expect(fileName({ ...wide, orientation: 'portrait' }, 'pdf')).toBe(
+      'graph-paper-300x200mm-grid-5mm.pdf',
+    );
+    const sheet = buildSheet({ ...wide, orientation: 'portrait' });
+    expect([sheet.width, sheet.height]).toEqual([300, 200]);
   });
 });
 
@@ -84,6 +92,13 @@ describe('PDF', () => {
     expect(pdf).toContain('0.7843 0.7843 0.7843 RG 0.1411 w');
     expect(pdf).toContain('0.5882 0.5882 0.5882 RG 0.2822 w');
     expect(pdf).not.toMatch(/ 0 w /);
+  });
+
+  it('draws dots in the major color', () => {
+    const { drawing } = files(settings({ type: 'dots' }));
+    expect(drawing.groups).toEqual([
+      expect.objectContaining({ type: 'circles', color: '#969696' }),
+    ]);
   });
 
   it('includes Helvetica only when there are numbers', () => {

@@ -125,6 +125,18 @@ test('saves an SVG at the page size', async ({ page }) => {
   expect(text.match(/<circle /g)).toHaveLength(31 * 41);
 });
 
+test('keeps a custom page at the typed size, with no orientation', async ({ page }) => {
+  await open(page, '#t=grid&p=custom&w=300mm&h=200mm&o=portrait');
+  await expect(page.getByLabel('Orientation')).toHaveCount(0);
+  const file = await download(page, 'Download PDF');
+  expect(file.name).toBe('graph-paper-300x200mm-grid-5mm.pdf');
+  const box = (await PDFDocument.load(file.bytes)).getPage(0).getMediaBox();
+  expect(box.width).toBeCloseTo(850.39, 2);
+  expect(box.height).toBeCloseTo(566.93, 2);
+  await page.getByLabel('Page size').selectOption('a4');
+  await expect(page.getByLabel('Orientation')).toBeVisible();
+});
+
 test('disables the PNG download when the image is too large', async ({ page }) => {
   await open(page, '#t=grid&p=custom&w=1200mm&h=1200mm&s=20mm&dpi=600');
   await expect(page.getByRole('button', { name: 'Download PNG' })).toBeDisabled();

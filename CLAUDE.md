@@ -523,7 +523,7 @@ typed. Line weights and dot sizes are in points.
   intersection for polar rings). Nothing relies on clipping paths. A page
   with more than `MAX_ITEMS` dots or lines is refused with a message.
 - `output.ts` makes the shared `Drawing` (minor group, major group with the
-  frames, axis group at twice the major weight, dots in the minor color),
+  frames, axis group at twice the major weight, dots in the major color),
   the PDF through `pdfDocument` with `shareContents: true`, the SVG with its
   size in mm or inches, and the file names. `preview.ts` adds the page
   outline and the margins, which are not exported.

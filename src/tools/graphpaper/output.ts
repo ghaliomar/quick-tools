@@ -10,8 +10,8 @@ import { pdfDocument, pdfPlaced, type PdfPage } from '../../shared/export/pdf.ts
 import { svgMarkup } from '../../shared/export/svg.ts';
 import type { Box, Seg } from './clip.ts';
 import { ptToMm, type Arc, type Sheet } from './geometry.ts';
-import { PAPER_TYPES, lineSpacingOf, type Settings } from './settings.ts';
-import { lengthToken, MM_PER_IN, PAGE_PRESETS, PT_PER_MM, round, toUnit } from './units.ts';
+import { lineSpacingOf, type Settings } from './settings.ts';
+import { lengthToken, MM_PER_IN, PT_PER_MM, round, toUnit } from './units.ts';
 
 export const PRODUCER = 'quick-tools Graph Paper';
 
@@ -51,7 +51,7 @@ export function paperDrawing(sheet: Sheet, s: Settings): Drawing {
       const r = ptToMm(s.dotSize) / 2;
       groups.push({
         type: 'circles',
-        color: s.minorColor,
+        color: s.majorColor,
         circles: sheet.dots.map(([x, y]) => [x, y, r] as const),
       });
     }
@@ -153,7 +153,7 @@ export function fileName(s: Settings, ext: 'pdf' | 'svg' | 'png'): string {
       ? `${toUnit(s.width, s.units)}x${toUnit(s.height, s.units)}${s.units}`
       : s.page;
   const parts = ['graph-paper', page];
-  if (s.orientation === 'landscape') parts.push('landscape');
+  if (s.orientation === 'landscape' && s.page !== 'custom') parts.push('landscape');
   let type = TYPE_SLUGS[s.type];
   if (s.type === 'log' && (s.logX === 0 || s.logY === 0)) type = 'semilog';
   parts.push(type);
@@ -161,17 +161,4 @@ export function fileName(s: Settings, ext: 'pdf' | 'svg' | 'png'): string {
   if (spacing) parts.push(spacing);
   if (ext === 'png') parts.push(`${s.dpi}dpi`);
   return parts.join('-').replace(/[^a-z0-9.-]+/gi, '-') + '.' + ext;
-}
-
-/** The label of a paper type. */
-export function typeLabel(type: Settings['type']): string {
-  return PAPER_TYPES.find((t) => t.id === type)?.label ?? type;
-}
-
-/** The page's name for messages: "A4 portrait" or "200 by 300 mm". */
-export function pageLabel(s: Settings): string {
-  if (s.page === 'custom') {
-    return `${toUnit(s.width, s.units)} by ${toUnit(s.height, s.units)} ${s.units}`;
-  }
-  return `${PAGE_PRESETS[s.page].label} ${s.orientation}`;
 }

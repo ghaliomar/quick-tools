@@ -412,15 +412,17 @@ export function App() {
           options={PAGE_OPTIONS}
           onChange={(page) => set({ page })}
         />
-        <SelectField
-          label="Orientation"
-          value={s.orientation}
-          options={[
-            { value: 'portrait', label: 'Portrait' },
-            { value: 'landscape', label: 'Landscape' },
-          ]}
-          onChange={(orientation) => set({ orientation })}
-        />
+        {!custom && (
+          <SelectField
+            label="Orientation"
+            value={s.orientation}
+            options={[
+              { value: 'portrait', label: 'Portrait' },
+              { value: 'landscape', label: 'Landscape' },
+            ]}
+            onChange={(orientation) => set({ orientation })}
+          />
+        )}
         <SelectField
           label="Units"
           value={s.units}
@@ -489,8 +491,8 @@ export function App() {
         {labels.dots && (
           <ColorField
             label="Dot color"
-            value={s.minorColor}
-            onChange={(minorColor) => set({ minorColor })}
+            value={s.majorColor}
+            onChange={(majorColor) => set({ majorColor })}
           />
         )}
         {labels.major && (
