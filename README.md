@@ -1,8 +1,13 @@
 # quick-tools
 
-A small collection of browser tools I use often. Each one is a self-contained
-HTML page: no build step, no framework and no server, so it works straight from
-GitHub Pages or from a file saved to disk.
+A small collection of browser tools I use often. Everything runs in the
+browser, and a tool that sends data anywhere says so on the page.
+
+The site is built with Vite and deployed to GitHub Pages by GitHub Actions. The
+tools are being moved to TypeScript and Preact one at a time (tracked in
+[#20](https://github.com/ghaliomar/quick-tools/issues/20)). Until a tool is
+moved, its page is a static file in [`public/`](public/) that the build copies
+unchanged.
 
 **Live site:** <https://ghaliomar.com/quick-tools/>
 
@@ -10,15 +15,14 @@ GitHub Pages or from a file saved to disk.
 
 | Tool | What it does | Network |
 | --- | --- | --- |
-| [LaTeX Scratchpad](./latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
-| [Table Converter](./table.html) | Paste cells from a spreadsheet (merged cells included), CSV, Markdown or LaTeX and get a LaTeX, Markdown, HTML, CSV, TSV or JSON table. | Works fully offline |
-| [PDF Toolkit](./pdf/) | Merge, split, reorder, rotate and delete PDF pages, or turn images into a PDF, without uploading anything. | Works fully offline |
-| [Graph Paper](./graphpaper.html) | 78 printable graph-paper generators (grids, dots, hex, isometric, music staves, Cornell notes, polar, log, and more) exported as PDF, SVG or PNG. | Works fully offline |
-| [Barcode Generator](./barcode/) | Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E (with EAN-2/EAN-5 add-ons), Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS, or as sheets of labels. | Works fully offline |
-| [QR Code Generator](./qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
-| [Diff Checker](./diff/) | Compare two texts or files side by side or unified, with changed words highlighted; export a `.patch`. | Works fully offline |
+| [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type LaTeX and see it rendered live; copy or download the result as SVG or PNG. | Needs internet (renders through CodeCogs) |
+| [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Paste cells from a spreadsheet (merged cells included), CSV, Markdown or LaTeX and get a LaTeX, Markdown, HTML, CSV, TSV or JSON table. | Works fully offline |
+| [PDF Toolkit](https://ghaliomar.com/quick-tools/pdf/) | Merge, split, reorder, rotate and delete PDF pages, or turn images into a PDF, without uploading anything. | Works fully offline |
+| [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E (with EAN-2/EAN-5 add-ons), Code 39 and ITF-14 barcodes at print-accurate sizes, exported as SVG, PNG, PDF or EPS, or as sheets of labels. | Works fully offline |
+| [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | QR codes for links, text, Wi-Fi, contacts, email, phone and SMS, exported as SVG, PNG, PDF, EPS or text. | Works fully offline |
+| [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files side by side or unified, with changed words highlighted; export a `.patch`. | Works fully offline |
 
-### LaTeX Scratchpad — [`latex.html`](./latex.html)
+### LaTeX Scratchpad — [`latex.html`](https://ghaliomar.com/quick-tools/latex.html)
 
 A scratchpad for checking how an equation looks, or for getting an image of it
 to paste into slides, docs or chat.
@@ -48,7 +52,7 @@ Rendering is done by the
 [CodeCogs FxTex API](https://fxeditor.codecogs.com/docs/1-fxtexserver_api.php),
 so the equation text is sent to CodeCogs and the page doesn't work offline.
 
-### Table Converter — [`table.html`](./table.html)
+### Table Converter — [`table.html`](https://ghaliomar.com/quick-tools/table.html)
 
 For getting a table out of a spreadsheet and into a paper, a README or a web
 page without retyping it.
@@ -154,7 +158,7 @@ Spreadsheet files (`.xlsx`, `.ods`) can't be opened directly: copy the cells
 and paste them. pdfLaTeX handles accented letters, but symbols outside Latin
 scripts (CJK, emoji, most Greek) need XeLaTeX or LuaLaTeX.
 
-### PDF Toolkit — [`pdf/`](./pdf/)
+### PDF Toolkit — [`pdf/`](https://ghaliomar.com/quick-tools/pdf/)
 
 Page-level PDF editing that usually means uploading your files somewhere. Here
 they stay in the browser.
@@ -263,42 +267,19 @@ file. Bookmarks and links between pages are dropped, and form fields keep their
 look and values but can't be filled in the saved file.
 
 How it's built: [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438 (Apache
-2.0, full text in [`pdf/LICENSE-pdfjs.txt`](./pdf/LICENSE-pdfjs.txt)) draws the
-previews and [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT) builds
-the new files. pdf.js only ships as ES modules, which browsers block on pages
-opened from disk, so [`pdf/pdfjs.js`](./pdf/pdfjs.js) and
-[`pdf/pdfjs-worker.js`](./pdf/pdfjs-worker.js) are its release files converted
-once to plain scripts with esbuild (the worker also wrapped in one function, so
-the page can start it as a Web Worker from its own source). Their headers give
-the exact commands for updating. [`pdf/pdf-lib.js`](./pdf/pdf-lib.js) is the
-unmodified `dist/pdf-lib.min.js`.
+2.0, full text in
+[`pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt)) draws the previews
+and [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT) builds the new
+files. pdf.js only ships as ES modules, which browsers block on pages opened
+from disk, so [`pdf/pdfjs.js`](public/pdf/pdfjs.js) and
+[`pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) are its release files
+converted once to plain scripts with esbuild (the worker also wrapped in one
+function, so the page can start it as a Web Worker from its own source). Their
+headers give the exact commands for updating.
+[`pdf/pdf-lib.js`](public/pdf/pdf-lib.js) is the unmodified
+`dist/pdf-lib.min.js`.
 
-### Graph Paper — [`graphpaper.html`](./graphpaper.html)
-
-A copy of Kevin MacLeod's
-[Incompetech Graph Paper Generators](https://incompetech.com/graphpaper/)
-(version 2.3), kept here so it's always one click away and available offline.
-
-- **Pick a paper type** from the index, or narrow the list with the filter box.
-  Each generator has its own settings (spacing, line weights, colors and so on)
-  plus a live page preview and a zoomed detail view.
-- **Page setup.** Letter, Tabloid, A4 and A3 presets, a *Rotate* button, custom
-  width/height in inches or cm, and margins.
-- **Export.** *Download PDF*, *Open PDF* (opens it in a tab to print from
-  there), *SVG* (for cutting machines and design apps) and *PNG* (300 dpi, for
-  tablets and virtual tabletops).
-- **Links.** Each generator has its own URL hash (e.g. `graphpaper.html#…`), and
-  *Copy Link* captures the exact settings.
-- **Remembers your page.** Page size, units, margins and colors are saved in
-  `localStorage` under `gpAppPrefs`.
-- **Download the entire app** saves a standalone copy of the HTML file that
-  works offline.
-
-The file and the PDFs it produces are released under
-[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain).
-For newer versions, see the [upstream page](https://incompetech.com/graphpaper/).
-
-### Barcode Generator — [`barcode/`](./barcode/)
+### Barcode Generator — [`barcode/`](https://ghaliomar.com/quick-tools/barcode/)
 
 One-dimensional barcodes for labels, products and cartons, drawn to each
 format's specification so they print at the intended size. The encoders are
@@ -389,7 +370,7 @@ written for this page; there's no library.
   separately under `quick-tools:barcode:batch`; a list too long for the browser
   to keep is flagged instead of breaking the other settings.
 
-### QR Code Generator — [`qr/`](./qr/)
+### QR Code Generator — [`qr/`](https://ghaliomar.com/quick-tools/qr/)
 
 A QR code generator without ads, sign-ups, tracking or expiring links. The code
 is generated in the browser, so nothing you type leaves the page.
@@ -428,12 +409,12 @@ is generated in the browser, so nothing you type leaves the page.
   up in browser history or chat logs.
 
 Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library)
-(MIT), stored as [`qr/qrcodegen.js`](./qr/qrcodegen.js). Upstream only ships it
-as TypeScript, so this copy is v1.8.0 with the type annotations removed; the
-header comment explains the conversion. To update it, convert the new
-`qrcodegen.ts` the same way.
+(MIT), stored as [`qr/qrcodegen.js`](public/qr/qrcodegen.js). Upstream only
+ships it as TypeScript, so this copy is v1.8.0 with the type annotations
+removed; the header comment explains the conversion. To update it, convert the
+new `qrcodegen.ts` the same way.
 
-### Diff Checker — [`diff/`](./diff/)
+### Diff Checker — [`diff/`](https://ghaliomar.com/quick-tools/diff/)
 
 Compares two versions of a text, such as code, a config file or a draft,
 without uploading either one.
@@ -474,70 +455,80 @@ without uploading either one.
   link, since they're often private.
 
 Diffing uses [jsdiff](https://github.com/kpdecker/jsdiff) 9.0.0 (BSD-3-Clause),
-stored as [`diff/jsdiff.js`](./diff/jsdiff.js): the library's `dist/diff.js`,
-wrapped in one function so its source can also be handed to the worker. The
-header comment explains this; to update it, replace the function body with the
-new `dist/diff.js`.
+stored as [`diff/jsdiff.js`](public/diff/jsdiff.js): the library's
+`dist/diff.js`, wrapped in one function so its source can also be handed to the
+worker. The header comment explains this; to update it, replace the function
+body with the new `dist/diff.js`.
 
 ## Running locally
 
-Open any `.html` file directly in a browser. Some browser features (clipboard,
-`fetch`) behave better over `http://` than `file://`, so a tiny local server is
-handy:
+Needs Node 26 (see [`.nvmrc`](.nvmrc)).
 
 ```bash
-python3 -m http.server 8000
+npm ci
+npm run dev
 ```
 
-Then open <http://localhost:8000/> for the tool index.
+The dev server runs at <http://localhost:5173/quick-tools/>. Other commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Type-checks and builds the site into `dist/` |
+| `npm run preview` | Serves `dist/` at <http://localhost:4173/quick-tools/> |
+| `npm test` | Unit tests (Vitest), then a build and the page tests (Playwright) |
+| `npm run lint` | ESLint and a Prettier check |
+| `npm run format` | Formats the code with Prettier |
+
+The page tests need Playwright's Chromium, installed once with
+`npx playwright install chromium`.
 
 ## Adding a tool
 
-1. **Create the page.** Either a single `name.html` at the repo root, or, for
-   something that outgrows one file, a directory `name/` with an `index.html`
-   (it will be served at `…/quick-tools/name/`).
-2. **Keep it self-contained.** CSS and JavaScript go inline. If a library is
-   unavoidable, load a pinned version from a CDN. Prefer tools that run fully in
-   the browser; if one calls an external API, say so in the page and in the
-   table above.
-3. **Follow the shared conventions** (see [`latex.html`](./latex.html) for a
-   compact example):
-   - `<meta name="viewport" …>` so it works on a phone.
-   - A short `<title>` and an inline SVG data-URI favicon.
-   - In a tool directory, load a library with a plain `<script src="…">`, not
-     `type="module"`: browsers block modules on pages opened from disk.
-   - Colors as CSS variables on `:root`, with a
-     `@media (prefers-color-scheme: dark)` override.
-   - Persist state in `localStorage` under a `quick-tools:<tool>` key, wrapped
-     in `try/catch` so the page still works when storage is blocked.
-   - Put shareable state in the URL hash (`#key=value`) so a link reproduces
-     what's on screen.
-4. **List it** in two places:
-   - [`index.html`](./index.html): copy one of the `<li class="tool">` cards,
-     then update its link, icon, text, tags and `data-keywords` (extra words
-     the filter box matches on).
-   - The table above, with a short section if it has non-obvious features.
+1. Create `src/tools/<id>/meta.ts`. Its default export gives the tool's name,
+   path, description, filter keywords, the file types it opens and the hosts it
+   sends data to (the `ToolMeta` type in
+   [`src/tools/types.ts`](src/tools/types.ts)). The registry in
+   [`src/tools/registry.ts`](src/tools/registry.ts) finds every `meta.ts`, so
+   there is no list to edit.
+2. Put the logic in plain TypeScript modules with unit tests next to them
+   (`*.test.ts`), and the UI in Preact components.
+3. Add an HTML shell for the page under `pages/`, which mirrors the site:
+   `pages/table.html` is served at `table.html` and `pages/qr/index.html` at
+   `qr/`. The shell loads the tool's code with
+   `<script type="module" src="/src/tools/<id>/main.tsx">`. The build picks up
+   every `.html` file under `pages/`, at any depth, and fails if the same page
+   is also in `public/`, so a ported tool's old files leave `public/` in the
+   same change.
+4. Until the index page is generated from the registry, add a card for the
+   tool to [`public/index.html`](public/index.html) as well. The page tests
+   check that the index links to every registered tool.
+
+URLs, `#hash` share links and `localStorage` keys (`quick-tools:<id>`) stay
+the same when a tool is rewritten. A tool that sends data to another site says
+so on the page and lists the hosts under `network` in its `meta.ts`. The page
+tests fail when a page contacts a host that isn't listed.
 
 ## Deployment
 
-GitHub Pages serves the `main` branch from the repository root at
-<https://ghaliomar.com/quick-tools/>. Pushing to `main` publishes changes,
-usually within a minute. [`index.html`](./index.html) is the landing page: a
-card for each tool, with a filter box (<kbd>/</kbd> focuses it, <kbd>Enter</kbd>
-opens the first match).
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) lints, builds
+and tests every pull request and every push to `main`. For `main` it then
+deploys `dist/` to GitHub Pages at <https://ghaliomar.com/quick-tools/>, which
+is why the Vite `base` is `/quick-tools/`.
+[`public/index.html`](public/index.html) is the landing page: a card for each
+tool, with a filter box (<kbd>/</kbd> focuses it, <kbd>Enter</kbd> opens the
+first match).
 
 ## License
 
-Third-party code in this repository keeps its own license:
+This repository is licensed under the GNU Affero General Public License
+version 3 ([`LICENSE`](LICENSE)), except for the third-party code below, which
+keeps its own license:
 
 | File | What it is | License | License text |
 | --- | --- | --- | --- |
-| [`graphpaper.html`](./graphpaper.html) | Incompetech Graph Paper Generators 2.3 | CC0 1.0 | [creativecommons.org](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [`qr/qrcodegen.js`](./qr/qrcodegen.js) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
-| [`diff/jsdiff.js`](./diff/jsdiff.js) | jsdiff 9.0.0 | BSD-3-Clause | file header |
-| [`pdf/pdfjs.js`](./pdf/pdfjs.js), [`pdf/pdfjs-worker.js`](./pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`pdf/LICENSE-pdfjs.txt`](./pdf/LICENSE-pdfjs.txt) |
-| [`pdf/pdf-lib.js`](./pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
+| [`public/qr/qrcodegen.js`](public/qr/qrcodegen.js) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
+| [`public/diff/jsdiff.js`](public/diff/jsdiff.js) | jsdiff 9.0.0 | BSD-3-Clause | file header |
+| [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
+| [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
 
-The sections above describe how each was converted or wrapped, where it was.
-The other tools are my own work; add a `LICENSE` file if you want to set terms
-for them.
+The tool sections above describe how each one was converted or wrapped.
