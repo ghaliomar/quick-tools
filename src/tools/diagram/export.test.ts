@@ -177,7 +177,7 @@ describe('PDF text and references', () => {
         '<use href="#sym"/><use href="#missing"/>',
     );
     inlineUses(root);
-    expect(root.querySelectorAll('use')).toHaveLength(0);
+    expect([...root.querySelectorAll('use')].filter((use) => !use.closest('defs'))).toHaveLength(0);
     const groups = [...root.children].filter((node) => node.localName === 'g');
     expect(groups.map((group) => group.getAttribute('transform'))).toEqual([
       'translate(5,6)',
@@ -205,7 +205,7 @@ describe('PDF text and references', () => {
     const started = performance.now();
     inlineUses(root);
     expect(performance.now() - started).toBeLessThan(2000);
-    expect(root.querySelectorAll('use')).toHaveLength(0);
+    expect([...root.querySelectorAll('use')].filter((use) => !use.closest('defs'))).toHaveLength(0);
     // The top-level copy of #a holds k copies of #b, whose uses of #a are dropped.
     const top = [...root.children].find((node) => node.localName === 'g');
     expect(top?.querySelectorAll('path')).toHaveLength(1 + k);
@@ -223,5 +223,33 @@ describe('PDF text and references', () => {
     );
     expect(() => inlineUses(root)).toThrow(TOO_MANY_PARTS);
     expect(MAX_INLINED).toBe(50_000);
+  });
+
+  it('copies parts as they were, in time that grows with the chain', () => {
+    // A plain chain of 400 single uses, each part using the next.
+    const parts = Array.from(
+      { length: 400 },
+      (_, index) => `<g id="p${index}"><path d="M${index} 0"/><use href="#p${index + 1}"/></g>`,
+    ).join('');
+    const root = svg(
+      'width="10" height="10"',
+      `<defs>${parts}<g id="p400"/></defs><use href="#p0"/>`,
+    );
+    const started = performance.now();
+    inlineUses(root);
+    expect(performance.now() - started).toBeLessThan(2000);
+    const top = [...root.children].find((node) => node.localName === 'g');
+    expect(top?.querySelectorAll('path')).toHaveLength(400);
+    // The originals in defs keep their uses, untouched.
+    expect(root.querySelector('#p0 > use')?.getAttribute('href')).toBe('#p1');
+  });
+
+  it('replaces uses inside markers where they are', () => {
+    const root = svg(
+      'width="10" height="10"',
+      '<defs><path id="tip" d="M0 0L5 5"/><marker id="m"><use href="#tip"/></marker></defs><path marker-end="url(#m)" d="M0 0"/>',
+    );
+    inlineUses(root);
+    expect(root.querySelector('marker > g > path')?.getAttribute('d')).toBe('M0 0L5 5');
   });
 });
