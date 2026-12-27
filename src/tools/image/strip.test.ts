@@ -3,7 +3,38 @@ import { crc32 } from '../../shared/export/crc32';
 import { fixture, includes } from '../../../tests/fixtures/image/files.ts';
 import { inspect, jpegSegments, pngChunks, webpChunks } from './containers';
 import { stripMetadata } from './strip';
-import { orientationTiff, readOrientation } from './tiff';
+import { readOrientation } from './tiff';
+
+/** The only EXIF a stripped file may keep: big-endian TIFF, one IFD, one entry (0x0112). */
+const orientationOnly = (o: number) =>
+  new Uint8Array([
+    0x4d,
+    0x4d,
+    0,
+    42,
+    0,
+    0,
+    0,
+    8,
+    0,
+    1,
+    0x01,
+    0x12,
+    0,
+    3,
+    0,
+    0,
+    0,
+    1,
+    0,
+    o,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ]);
 
 /** The entropy-coded data and tables from the first scan to the end-of-image marker. */
 function scanData(bytes: Uint8Array): Uint8Array {
@@ -55,7 +86,7 @@ describe('stripMetadata: JPEG', () => {
   it('keeps the orientation as a minimal EXIF block', () => {
     const info = inspect(out);
     expect(info.orientation).toBe(6);
-    expect(info.exif).toEqual(orientationTiff(6));
+    expect(info.exif).toEqual(orientationOnly(6));
     expect(info).toMatchObject({ hasXmp: false, hasIptc: false, hasText: false });
   });
 
@@ -64,6 +95,27 @@ describe('stripMetadata: JPEG', () => {
     const stripped = stripMetadata('jpeg', p3, 1);
     expect(inspect(stripped).icc).toEqual(inspect(p3).icc);
     expect(scanData(stripped)).toEqual(scanData(p3));
+  });
+
+  it('drops the JFIF thumbnail and keeps the JFIF header', () => {
+    const thumb = fixture('thumb.jpg');
+    expect(includes(thumb, 'THUMB-MARK')).toBe(true);
+    const out1 = stripMetadata('jpeg', thumb, 1);
+    expect(includes(out1, 'THUMB-MARK')).toBe(false);
+    const app0 = jpegSegments(out1)[0];
+    expect(app0?.marker).toBe(0xe0);
+    expect([...out1.subarray(app0?.data, app0?.end)]).toEqual([
+      0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0,
+    ]);
+    expect(scanData(out1)).toEqual(scanData(thumb));
+  });
+
+  it('removes segments between the scans of a progressive file', () => {
+    const scans = fixture('scans.jpg');
+    const out1 = stripMetadata('jpeg', scans, 1);
+    expect(includes(out1, 'SCAN-COMMENT-MARK')).toBe(false);
+    expect(includes(out1, 'XMP-CREATOR-MARK')).toBe(false);
+    expect(inspect(out1)).toMatchObject({ hasText: false, hasXmp: false, truncated: false });
   });
 
   it('writes no EXIF when the orientation is 1', () => {
@@ -105,6 +157,7 @@ describe('stripMetadata: PNG', () => {
     expect(types).toContain('iCCP');
     expect(types.indexOf('eXIf')).toBeLessThan(types.indexOf('IDAT'));
     expect(inspect(stripped).orientation).toBe(8);
+    expect(inspect(stripped).exif).toEqual(orientationOnly(8));
     expect(idat(stripped)).toEqual(idat(p3));
   });
 });
@@ -126,7 +179,7 @@ describe('stripMetadata: WebP', () => {
     expect(webpChunks(out).map((c) => c.type)).toEqual(['VP8X', 'ICCP', 'VP8 ', 'EXIF']);
     const exif = chunk(out, 'EXIF');
     expect(exif && readOrientation(exif)).toBe(3);
-    expect(exif).toEqual(orientationTiff(3));
+    expect(exif).toEqual(orientationOnly(3));
     expect(includes(out, 'TestCam')).toBe(false);
     expect(includes(out, 'XMP-CREATOR-MARK')).toBe(false);
   });

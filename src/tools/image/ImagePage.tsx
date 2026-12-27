@@ -32,6 +32,7 @@ interface Output {
   width: number;
   height: number;
   notes: string[];
+  warnings: string[];
 }
 
 interface Entry {
@@ -58,6 +59,9 @@ const statusText: Record<Status, string> = {
 };
 
 let nextId = 1;
+
+/** Above this total, "Download all" may run out of memory. */
+const ZIP_WARN_BYTES = 2_000_000_000;
 
 function revoke(entry: Entry): void {
   if (entry.result) {
@@ -223,6 +227,7 @@ export function ImagePage({ initial }: { initial: Settings }) {
               width: result.width,
               height: result.height,
               notes: result.notes,
+              warnings: result.warnings,
             },
           });
           setProgress((p) => p && { ...p, finished: p.finished + 1 });
@@ -288,14 +293,20 @@ export function ImagePage({ initial }: { initial: Settings }) {
   };
 
   const downloadAll = async () => {
-    const files = await Promise.all(
-      done.map(async (e) => ({
-        name: names.get(e.id) ?? e.file.name,
-        bytes: new Uint8Array(await (e.result as Output).blob.arrayBuffer()),
-      })),
-    );
-    downloadBytes(zip(files), 'images.zip', 'application/zip');
-    toast.show(`Saved ${plural(files.length, 'file')} in images.zip`);
+    try {
+      const files = await Promise.all(
+        done.map(async (e) => ({
+          name: names.get(e.id) ?? e.file.name,
+          bytes: new Uint8Array(await (e.result as Output).blob.arrayBuffer()),
+        })),
+      );
+      downloadBytes(zip(files), 'images.zip', 'application/zip');
+      toast.show(`Saved ${plural(files.length, 'file')} in images.zip`);
+    } catch (e) {
+      const reason =
+        e instanceof RangeError ? e.message : 'The browser could not hold all the files at once.';
+      setNotice(`images.zip could not be made. ${reason} Download the files one at a time.`);
+    }
   };
 
   const targets = useMemo(() => {
@@ -401,6 +412,12 @@ export function ImagePage({ initial }: { initial: Settings }) {
           </div>
         </div>
         {notice && <p class="image-notice">{notice}</p>}
+        {totals.after > ZIP_WARN_BYTES && !running && (
+          <p class="image-notice">
+            The new files add up to {formatBytes(totals.after)}. A ZIP this large may fail in some
+            browsers; if it does, download the files one at a time.
+          </p>
+        )}
         {stale && !running && (
           <p class="image-notice">
             The settings changed since the last run. Process again to apply them.
@@ -433,9 +450,9 @@ export function ImagePage({ initial }: { initial: Settings }) {
               after={current.result?.url ?? null}
               caption={caption}
             />
-            {current.result && current.result.notes.length > 0 && (
+            {current.result && current.result.notes.length + current.result.warnings.length > 0 && (
               <ul class="image-notes" aria-label="Notes">
-                {current.result.notes.map((note) => (
+                {[...current.result.warnings, ...current.result.notes].map((note) => (
                   <li key={note}>{note}</li>
                 ))}
               </ul>
@@ -518,6 +535,14 @@ function FileRow({
             {result ? (entry.status === 'done' ? '; removed from the new file.' : '.') : '.'}
           </p>
         )}
+        {info?.truncated && (
+          <p class="ui-warning">
+            <svg class="ui-warning-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M8 1.5 15 14H1z M8 6v4 M8 11.75v.5" />
+            </svg>
+            The file is cut off; the end of the image is missing.
+          </p>
+        )}
         {entry.message && <p class="image-file-line image-error">{entry.message}</p>}
       </div>
       <div class="image-file-side">
@@ -531,7 +556,11 @@ function FileRow({
             </>
           )}
         </p>
-        <p class="image-file-status">{statusText[entry.status]}</p>
+        <p class="image-file-status">
+          {entry.status === 'done' && result?.warnings.length
+            ? 'Done, with a warning'
+            : statusText[entry.status]}
+        </p>
         <Button
           variant="text"
           onClick={onRemove}

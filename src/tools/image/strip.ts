@@ -26,7 +26,7 @@ function concat(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-/** True for JPEG APPn segments and comments that are kept: JFIF, ICC profile and Adobe. */
+/** True for JPEG APPn segments and comments that are kept: JFIF (its thumbnail is dropped), ICC profile and Adobe. */
 function keepJpegSegment(bytes: Uint8Array, marker: number, data: number): boolean {
   if (marker === 0xfe) return false;
   if (marker < 0xe0 || marker > 0xef) return true;
@@ -47,6 +47,20 @@ function segment(marker: number, payload: Uint8Array): Uint8Array<ArrayBuffer> {
 }
 
 /**
+ * A JFIF APP0 segment with its version, units and density, and no thumbnail: a JFIF header
+ * can carry a small preview of the original image, which "Remove metadata only" must not keep.
+ */
+function jfifWithoutThumbnail(
+  bytes: Uint8Array,
+  data: number,
+  end: number,
+): Uint8Array<ArrayBuffer> {
+  const payload = new Uint8Array(14);
+  payload.set(bytes.subarray(data, Math.min(data + 12, end)));
+  return segment(0xe0, payload);
+}
+
+/**
  * A JPEG without metadata. Data after the end-of-image marker (such as the extra images some
  * phones append) is dropped too.
  */
@@ -64,7 +78,9 @@ export function stripJpeg(bytes: Uint8Array, orientation: number): Uint8Array<Ar
   for (const s of segments) {
     if (s.marker === 0xda) break;
     if (s.marker !== 0xe0) writeOrientation();
-    if (keepJpegSegment(bytes, s.marker, s.data)) parts.push(bytes.subarray(s.start, s.end));
+    if (!keepJpegSegment(bytes, s.marker, s.data)) continue;
+    if (s.marker === 0xe0) parts.push(jfifWithoutThumbnail(bytes, s.data, s.end));
+    else parts.push(bytes.subarray(s.start, s.end));
   }
   writeOrientation();
 

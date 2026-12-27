@@ -1,6 +1,14 @@
+import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { fixture } from '../../../tests/fixtures/image/files.ts';
-import { heifOrientation, iccProfile, inspect, orientedSize } from './containers';
+import {
+  heifOrientation,
+  iccProfile,
+  inflate,
+  inspect,
+  MAX_ICC_BYTES,
+  orientedSize,
+} from './containers';
 import { sniffFormat } from './formats';
 import { parseIcc } from './icc';
 import { readOrientation } from './tiff';
@@ -115,10 +123,98 @@ describe('heifOrientation', () => {
     expect(heifOrientation([{ rotate: 3 }])).toBe(6);
   });
 
-  it('maps mirrors, alone and after a rotation', () => {
-    expect(heifOrientation([{ mirror: 0 }])).toBe(2);
-    expect(heifOrientation([{ mirror: 1 }])).toBe(4);
-    expect(heifOrientation([{ rotate: 1 }, { mirror: 0 }])).toBe(7);
-    expect(heifOrientation([{ rotate: 3 }, { mirror: 0 }])).toBe(5);
+  it('maps mirrors (mode 0 top and bottom, mode 1 left and right), alone and after a rotation', () => {
+    expect(heifOrientation([{ mirror: 0 }])).toBe(4);
+    expect(heifOrientation([{ mirror: 1 }])).toBe(2);
+    expect(heifOrientation([{ rotate: 1 }, { mirror: 0 }])).toBe(5);
+    expect(heifOrientation([{ rotate: 3 }, { mirror: 0 }])).toBe(7);
+    expect(heifOrientation([{ rotate: 3 }, { mirror: 1 }])).toBe(5);
+  });
+
+  it.each([2, 5, 7])(
+    'reads the orientation heif-enc wrote for EXIF orientation %i',
+    (orientation) => {
+      const info = inspect(fixture(`orient-${orientation}.avif`));
+      expect(info).toMatchObject({ format: 'avif', width: 60, height: 40, orientation });
+      expect(info.displayOrientation).toBe(orientation);
+    },
+  );
+});
+
+describe('HEIC orientation', () => {
+  it('keeps the shown orientation apart from the one still to apply', () => {
+    const info = inspect(fixture('orient-5.heic'));
+    expect(info).toMatchObject({ format: 'heic', width: 60, height: 40 });
+    expect(info.orientation).toBe(1);
+    expect(info.displayOrientation).toBe(5);
+    expect(orientedSize(info)).toEqual({ width: 40, height: 60 });
+  });
+});
+
+describe('HEIF Exif items', () => {
+  it('reads the Exif item through iloc', () => {
+    const info = inspect(fixture('orient-5.avif'));
+    expect(info.hasExif).toBe(true);
+    expect(info.exif && readOrientation(info.exif)).toBe(5);
+    expect(info.exif && String.fromCharCode(...info.exif.subarray(0, 2))).toBe('MM');
+  });
+});
+
+describe('JPEG structure', () => {
+  it('finds segments between the scans of a progressive file', () => {
+    expect(inspect(fixture('scans.jpg'))).toMatchObject({
+      hasText: true,
+      hasXmp: true,
+      truncated: false,
+    });
+  });
+
+  it('marks a file without an end-of-image marker as cut off', () => {
+    expect(inspect(fixture('cut.jpg'))).toMatchObject({ truncated: true, width: 96, height: 64 });
+    expect(inspect(fixture('gps.jpg')).truncated).toBe(false);
+  });
+});
+
+describe('iCCP inflation', () => {
+  function pngWithIccp(compressed: Uint8Array): Uint8Array {
+    const chunk = (type: string, data: Uint8Array) => {
+      const out = new Uint8Array(12 + data.length);
+      const v = new DataView(out.buffer);
+      v.setUint32(0, data.length);
+      for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+      out.set(data, 8);
+      return out;
+    };
+    const ihdr = new Uint8Array(13);
+    new DataView(ihdr.buffer).setUint32(0, 1);
+    new DataView(ihdr.buffer).setUint32(4, 1);
+    ihdr.set([8, 2, 0, 0, 0], 8);
+    // Profile name "b", NUL, compression method 0, then the zlib data.
+    const iccp = new Uint8Array(3 + compressed.length);
+    iccp.set([0x62, 0, 0]);
+    iccp.set(compressed, 3);
+    const parts = [
+      new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk('IHDR', ihdr),
+      chunk('iCCP', iccp),
+      chunk('IEND', new Uint8Array(0)),
+    ];
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let pos = 0;
+    for (const p of parts) {
+      out.set(p, pos);
+      pos += p.length;
+    }
+    return out;
+  }
+
+  it('stops inflating past the limit, so a small chunk cannot expand to gigabytes', async () => {
+    const bomb = deflateSync(new Uint8Array(64 * 1024 * 1024));
+    expect(bomb.length).toBeLessThan(100_000);
+    const info = inspect(pngWithIccp(bomb));
+    expect(info.iccDeflated).toBe(true);
+    await expect(iccProfile(info)).rejects.toThrow(/too large/);
+    await expect(inflate(deflateSync(new Uint8Array(MAX_ICC_BYTES + 1)))).rejects.toThrow();
+    await expect(inflate(deflateSync(new Uint8Array(1000)))).resolves.toHaveLength(1000);
   });
 });

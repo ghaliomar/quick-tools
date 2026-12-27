@@ -24,6 +24,8 @@ interface EmscriptenOptions {
   noInitialRun?: boolean;
   locateFile?: (path: string) => string;
   wasmBinary?: ArrayBuffer;
+  print?: (text: string) => void;
+  printErr?: (text: string) => void;
 }
 
 type Factory<T> = (options: EmscriptenOptions) => Promise<T>;
@@ -62,7 +64,14 @@ function once<T>(load: () => Promise<T>): () => Promise<T> {
 }
 
 function emscripten<T>(module: { default: unknown }, wasm: string): Promise<T> {
-  return (module.default as Factory<T>)({ noInitialRun: true, locateFile: () => wasm });
+  // The codecs print libjpeg's and libwebp's warnings (such as "Premature end of JPEG file")
+  // to the console; the page reports what matters in its own words.
+  return (module.default as Factory<T>)({
+    noInitialRun: true,
+    locateFile: () => wasm,
+    print: () => undefined,
+    printErr: () => undefined,
+  });
 }
 
 export const jpegDecoder = once(async () =>

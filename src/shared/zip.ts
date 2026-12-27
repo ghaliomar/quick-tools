@@ -17,7 +17,28 @@ function dosStamp(when: Date): { time: number; date: number } {
   };
 }
 
+/** The most a ZIP without Zip64 extensions can hold: 65,535 entries, 4 GB of offsets and sizes. */
+export const ZIP_LIMITS = { entries: 0xffff, bytes: 0xffffffff };
+
+/**
+ * Throws a RangeError when the files do not fit a ZIP without Zip64 extensions, whose entry
+ * count is 16 bits and whose sizes and offsets are 32 bits.
+ */
+export function checkZipLimits(files: readonly ZipEntry[]): void {
+  if (files.length > ZIP_LIMITS.entries) {
+    throw new RangeError(`A ZIP file holds at most ${ZIP_LIMITS.entries} files.`);
+  }
+  const enc = new TextEncoder();
+  let total = 22;
+  for (const file of files) {
+    const name = enc.encode(file.name).length;
+    total += 30 + 46 + 2 * name + file.bytes.length;
+  }
+  if (total > ZIP_LIMITS.bytes) throw new RangeError('A ZIP file can be at most 4 GB.');
+}
+
 export function zip(files: readonly ZipEntry[], when = new Date()): Uint8Array<ArrayBuffer> {
+  checkZipLimits(files);
   const enc = new TextEncoder();
   const { time, date } = dosStamp(when);
   const chunks: Uint8Array[] = [];

@@ -42,7 +42,15 @@ export function Preview({ name, before, after, caption }: PreviewProps) {
       </div>
       <TabPanel id={PANEL} value={shown}>
         <PreviewPanel caption={caption}>
-          <div class={actual ? 'image-stage image-stage-actual' : 'image-stage'}>
+          <div
+            class={actual ? 'image-stage image-stage-actual' : 'image-stage'}
+            {...(actual && {
+              // At actual size the stage scrolls, so keyboard users need to reach it.
+              tabIndex: 0,
+              role: 'region',
+              'aria-label': `${name} at actual size`,
+            })}
+          >
             {missing ? (
               <p class="image-missing">{missing}</p>
             ) : shown === 'split' && before && after ? (

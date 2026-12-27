@@ -419,8 +419,8 @@ processed in the page and are not uploaded.
   output is upright. Re-encoded files carry no metadata and no color profile,
   so images with another profile, such as Display P3 phone photos or Adobe RGB,
   are converted to sRGB first. Matrix-and-curve profiles are converted and
-  colors outside sRGB are clipped; CMYK and lookup-table profiles are left as
-  they are, with a note.
+  colors outside sRGB are clipped; lookup-table profiles are left as they are,
+  with a note. CMYK JPEG files are refused.
 - **Remove metadata only.** Drops EXIF (with GPS), XMP, IPTC, comments and text
   chunks from JPEG, PNG and WebP files without re-encoding, so the image data
   stays byte for byte the same. The ICC profile stays, and an orientation other
@@ -433,8 +433,8 @@ processed in the page and are not uploaded.
   as `images.zip`.
 - **Work** runs in up to two Web Workers, and an image above 40 million pixels
   runs alone, so the page stays responsive. *Cancel* stops it. Decoding uses
-  WebAssembly instead of a canvas, so 48-megapixel photos work in every
-  browser, Safari on iOS included.
+  WebAssembly instead of a canvas, so the canvas size limit of iOS Safari does
+  not apply.
 - **Saved settings.** The settings are kept in `localStorage` under
   `quick-tools:image`. Files are not saved, and there is no share link.
 
@@ -444,8 +444,8 @@ crates; Apache-2.0, notices in
 [`src/tools/image/LICENSE-jsquash.txt`](src/tools/image/LICENSE-jsquash.txt)),
 in their single-thread builds: the multi-threaded ones need cross-origin
 isolation, which GitHub Pages cannot turn on. HEIC files are decoded by
-[libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 and
-dav1d, from the [libheif-js](https://github.com/catdad-experiments/libheif-js)
+[libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 1.0.15,
+from the [libheif-js](https://github.com/catdad-experiments/libheif-js)
 package (LGPL-3.0,
 [`src/tools/image/LICENSE-libheif.txt`](src/tools/image/LICENSE-libheif.txt)).
 Its script and WASM file are served unmodified as separate files, so they can
@@ -573,7 +573,7 @@ keeps its own license:
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
 | The Image Toolkit's worker and `assets/*.wasm` codec files in the build, from npm | [jSquash](https://github.com/jamsinclair/jSquash) (`@jsquash/jpeg` 1.6.0, `@jsquash/png` 3.1.1, `@jsquash/oxipng` 2.3.0, `@jsquash/webp` 1.5.0, `@jsquash/avif` 2.1.1, `@jsquash/resize` 2.1.1) with MozJPEG, libwebp, libavif, libaom, OxiPNG and the Rust png and resize crates | Apache-2.0; the codecs BSD, IJG, zlib and MIT | [`src/tools/image/LICENSE-jsquash.txt`](src/tools/image/LICENSE-jsquash.txt) |
-| `assets/libheif-*.js` and `assets/libheif-*.wasm` in the build, unmodified from npm | [libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 and dav1d, as built by [libheif-js](https://github.com/catdad-experiments/libheif-js) 1.23.7, used by the Image Toolkit | LGPL-3.0; dav1d BSD-2-Clause | [`src/tools/image/LICENSE-libheif.txt`](src/tools/image/LICENSE-libheif.txt) |
+| `assets/libheif-*.js` and `assets/libheif-*.wasm` in the build, unmodified from npm | [libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 1.0.15, as built by [libheif-js](https://github.com/catdad-experiments/libheif-js) 1.23.7, used by the Image Toolkit | LGPL-3.0 | [`src/tools/image/LICENSE-libheif.txt`](src/tools/image/LICENSE-libheif.txt) |
 | `assets/lite.esm-*.js` in the build, from npm | [exifr](https://github.com/MikeKovarik/exifr) 7.1.3 (lite build), used by the Image Toolkit | MIT | [`src/tools/image/LICENSE-exifr.txt`](src/tools/image/LICENSE-exifr.txt) |
 
 The tool sections above describe how each one was converted or wrapped.

@@ -19,7 +19,9 @@ import { resizePlan } from '../resize';
 import { canStrip, outputFormatFor, type Settings } from '../settings';
 import { stripMetadata } from '../strip';
 import { firstWebpFrame } from '../webp';
+import { tagAvifSrgb } from '../avif';
 import * as codecs from './codecs';
+import { PlainError, plainMessage, type Stage } from './errors';
 
 export interface Job {
   bytes: Uint8Array<ArrayBuffer>;
@@ -35,6 +37,8 @@ export interface JobResult {
   width: number;
   height: number;
   notes: string[];
+  /** Notes about problems with the input that the file list shows on the file's row. */
+  warnings: string[];
   before: Uint8Array<ArrayBuffer> | null;
 }
 
@@ -57,7 +61,7 @@ async function decode(
   let image: Pixels | null;
   switch (info.format) {
     case 'jpeg':
-      if (info.cmyk) throw new Error('CMYK JPEG files are not supported.');
+      if (info.cmyk) throw new PlainError('CMYK JPEG files are not supported.');
       image = (await codecs.jpegDecoder()).decode(bytes, false);
       break;
     case 'png':
@@ -76,7 +80,11 @@ async function decode(
       image = await decodeHeic(bytes, notes);
       break;
   }
-  if (!image) throw new Error(`The ${formatNames[info.format]} data could not be decoded.`);
+  if (!image) {
+    throw new PlainError(
+      `The ${formatNames[info.format]} data could not be decoded; the file may be damaged.`,
+    );
+  }
   return image;
 }
 
@@ -85,13 +93,13 @@ async function decodeHeic(bytes: Uint8Array, notes: string[]): Promise<Pixels> {
   const images = new lib.HeifDecoder().decode(bytes);
   try {
     const image = images.find((i) => i.is_primary()) ?? images[0];
-    if (!image) throw new Error('The HEIC file holds no image that could be read.');
+    if (!image) throw new PlainError('The HEIC file holds no image that could be read.');
     if (images.length > 1)
       notes.push(`The file holds ${images.length} images; only the main one was used.`);
     const width = image.get_width();
     const height = image.get_height();
     if (width * height > limits.pixels)
-      throw new Error('The image is larger than 100 million pixels.');
+      throw new PlainError('The image is larger than 100 million pixels.');
     const target = makePixels(new Uint8ClampedArray(width * height * 4), width, height);
     return await new Promise<Pixels>((resolve, reject) => {
       image.display(target, (result) =>
@@ -145,7 +153,7 @@ async function encode(image: Pixels, o: EncodeOptions): Promise<Uint8Array> {
         image.height,
         o.options,
       );
-      if (!out) throw new Error('WebP encoding failed.');
+      if (!out) throw new PlainError('WebP encoding failed.');
       return out;
     }
     case 'avif': {
@@ -155,7 +163,7 @@ async function encode(image: Pixels, o: EncodeOptions): Promise<Uint8Array> {
         image.height,
         o.options,
       );
-      if (!out) throw new Error('AVIF encoding failed.');
+      if (!out) throw new PlainError('AVIF encoding failed.');
       return out;
     }
   }
@@ -172,7 +180,7 @@ function removedList(info: ImageInfo): string[] {
 
 function stripOnly(info: ImageInfo, bytes: Uint8Array<ArrayBuffer>): JobResult {
   if (!canStrip(info.format)) {
-    throw new Error(
+    throw new PlainError(
       'Metadata can only be removed without re-encoding from JPEG, PNG and WebP files.',
     );
   }
@@ -182,18 +190,50 @@ function stripOnly(info: ImageInfo, bytes: Uint8Array<ArrayBuffer>): JobResult {
   if (info.orientation !== 1) notes.push('The orientation was kept.');
   const format = info.format as OutputFormat;
   const { width, height } = orientedSize(info);
-  return { bytes: out, mime: mimeTypes[format], format, width, height, notes, before: null };
+  return {
+    bytes: out,
+    mime: mimeTypes[format],
+    format,
+    width,
+    height,
+    notes,
+    warnings: [],
+    before: null,
+  };
 }
 
 export async function processJob(job: Job): Promise<JobResult> {
+  const state: { stage: Stage; info: ImageInfo | null; output: OutputFormat | null } = {
+    stage: 'read',
+    info: null,
+    output: null,
+  };
+  try {
+    return await run(job, state);
+  } catch (e) {
+    throw new Error(plainMessage(e, state.stage, state.info?.format ?? null, state.output), {
+      cause: e,
+    });
+  }
+}
+
+async function run(
+  job: Job,
+  state: { stage: Stage; info: ImageInfo | null; output: OutputFormat | null },
+): Promise<JobResult> {
   const { bytes, settings } = job;
   const info = inspect(bytes);
+  state.info = info;
   if (info.width * info.height > limits.pixels)
-    throw new Error('The image is larger than 100 million pixels.');
+    throw new PlainError('The image is larger than 100 million pixels.');
   if (settings.stripOnly) return stripOnly(info, bytes);
 
   const notes: string[] = [];
+  const warnings: string[] = [];
+  if (info.truncated) warnings.push('The file is cut off; the end of the image is missing.');
+  state.stage = 'decode';
   let image = await decode(info, bytes, notes);
+  state.stage = 'process';
   toSrgb(image, await profileOf(info, notes), notes);
   image = applyOrientation(image, info.orientation);
 
@@ -207,7 +247,7 @@ export async function processJob(job: Job): Promise<JobResult> {
   const plan = resizePlan(image.width, image.height, settings);
   if (plan.notEnlarged) notes.push('Not enlarged; "Allow enlarging" is off.');
   if (plan.width * plan.height > limits.pixels)
-    throw new Error('The new size is larger than 100 million pixels.');
+    throw new PlainError('The new size is larger than 100 million pixels.');
   if (plan.crop) {
     const c = plan.crop;
     image = crop(image, c.x, c.y, c.width, c.height);
@@ -232,14 +272,17 @@ export async function processJob(job: Job): Promise<JobResult> {
   }
 
   const format = outputFormatFor(info.format, settings.format);
+  state.output = format;
   if (format === 'webp' && (image.width > WEBP_MAX || image.height > WEBP_MAX)) {
-    throw new Error(`WebP images can be at most ${WEBP_MAX} pixels wide and high.`);
+    throw new PlainError(`WebP images can be at most ${WEBP_MAX} pixels wide and high.`);
   }
   if (format === 'jpeg' && hasTransparency(image)) {
     fillWhite(image);
     notes.push('Transparent areas were filled with white.');
   }
-  const out = owned(await encode(image, encodeOptions(format, settings)));
+  state.stage = 'encode';
+  const encoded = owned(await encode(image, encodeOptions(format, settings)));
+  const out = format === 'avif' ? tagAvifSrgb(encoded) : encoded;
   return {
     bytes: out,
     mime: mimeTypes[format],
@@ -247,6 +290,7 @@ export async function processJob(job: Job): Promise<JobResult> {
     width: image.width,
     height: image.height,
     notes,
+    warnings,
     before,
   };
 }

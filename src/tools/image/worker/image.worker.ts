@@ -1,17 +1,11 @@
 // An image worker: processes one file at a time, so decoding and encoding never hold up the page.
 
+import { loadFailed } from './errors';
 import { processJob } from './process';
 import type { WorkerReply, WorkerRequest } from './protocol';
 
 const post = (reply: WorkerReply, transfer: Transferable[] = []) =>
   (self as unknown as Worker).postMessage(reply, transfer);
-
-/** True for the errors browsers give when a codec's code or WASM file fails to load. */
-function loadFailed(message: string): boolean {
-  return /dynamically imported module|importing a module script failed|error loading dynamically|HTTP 404|failed to fetch|networkerror/i.test(
-    message,
-  );
-}
 
 self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
   const { id, ...job } = event.data;

@@ -101,7 +101,9 @@ export function profileName(profile: Profile | null): string | null {
   if (!profile) return null;
   const converter = converterFor(profile);
   if (converter && isNearIdentity(converter)) return null;
-  return profile.name || (profile.kind === 'unsupported' ? profile.space : 'embedded profile');
+  const name =
+    profile.name || `${profile.kind === 'unsupported' ? profile.space : 'embedded'} profile`;
+  return profile.kind === 'unsupported' ? `${name} (not converted)` : name;
 }
 
 async function readProfile(info: ImageInfo): Promise<Profile | null> {
@@ -124,8 +126,10 @@ export async function summarize(info: ImageInfo, bytes: Uint8Array): Promise<Sum
   if (info.hasText) carries.push(info.format === 'png' ? 'text' : 'comments');
   let facts: Pick<Summary, 'camera' | 'date' | 'gps'> = { camera: null, date: null, gps: false };
   if (info.hasExif) {
-    const input =
-      info.format === 'png' || info.format === 'webp' ? info.exif && exifAsJpeg(info.exif) : bytes;
+    // JPEG files go to exifr as they are. For the others the EXIF block found by
+    // containers.ts is wrapped as a JPEG: exifr's lite build reads no PNG or WebP, and
+    // misses the Exif item of some HEIF files (those libheif writes, for one).
+    const input = info.format === 'jpeg' ? bytes : info.exif && exifAsJpeg(info.exif);
     if (input) {
       try {
         facts = exifFacts(await (await exifReader())(input));

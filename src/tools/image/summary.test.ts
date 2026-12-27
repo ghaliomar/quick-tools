@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixture } from '../../../tests/fixtures/image/files.ts';
 import { inspect } from './containers';
-import { exifAsJpeg, exifFacts, summarize } from './summary';
+import { exifAsJpeg, exifFacts, profileName, summarize } from './summary';
 
 describe('summarize', () => {
   it('lists camera, date, GPS and metadata kinds of a JPEG', async () => {
@@ -30,6 +30,16 @@ describe('summarize', () => {
     });
   });
 
+  it('reads the Exif item of HEIF files libheif wrote', async () => {
+    const avif = fixture('orient-5.avif');
+    expect(await summarize(inspect(avif), avif)).toMatchObject({
+      camera: 'TestCam One',
+      date: '2024-05-06 12:30',
+      gps: true,
+      carries: ['EXIF'],
+    });
+  });
+
   it('names a color profile only when it is not sRGB', async () => {
     const p3 = fixture('p3.heic');
     expect((await summarize(inspect(p3), p3)).profile).toBe('Display P3');
@@ -52,6 +62,18 @@ describe('exifFacts', () => {
     );
     expect(exifFacts({ latitude: 40.7 }).gps).toBe(true);
     expect(exifFacts(undefined)).toEqual({ camera: null, date: null, gps: false });
+  });
+});
+
+describe('profileName', () => {
+  it('says when a profile is not converted', () => {
+    expect(profileName({ kind: 'unsupported', name: '', space: 'CMYK' })).toBe(
+      'CMYK profile (not converted)',
+    );
+    expect(profileName({ kind: 'unsupported', name: 'Cube', space: 'RGB' })).toBe(
+      'Cube (not converted)',
+    );
+    expect(profileName(null)).toBeNull();
   });
 });
 

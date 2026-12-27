@@ -1,20 +1,26 @@
 Image Toolkit: libheif
 
-The Image Toolkit (image/) decodes HEIC files with libheif 1.23.7, compiled to
-WebAssembly with libde265 (HEVC) and dav1d (AV1) by the libheif-js package
-1.23.7 (https://github.com/catdad-experiments/libheif-js). Its two files,
-libheif.js and libheif.wasm, are served unmodified as separate files and loaded
-only when a HEIC file is opened, so they can be replaced with another build.
+The Image Toolkit (image/) decodes HEIC files with libheif v1.23.7 and the
+libde265 v1.0.15 HEVC decoder, compiled to WebAssembly by libheif-emscripten
+v1.23.7 and published on npm as libheif-js v1.23.7. Its two files, libheif.js
+and libheif.wasm, are served unmodified as separate files and loaded only when a
+HEIC file is opened, so they can be replaced with another build. The build
+includes no AV1 decoder.
 
-Source code:
-- libheif: https://github.com/strukturag/libheif
-- libde265: https://github.com/strukturag/libde265
-- dav1d: https://code.videolan.org/videolan/dav1d
-- libheif-js (build scripts): https://github.com/catdad-experiments/libheif-js
+Source code of the versions used:
+- libheif v1.23.7: https://github.com/strukturag/libheif/tree/v1.23.7
+  (commit 12a259a5882dd99d45ec5fc77e296a3b620d1e2e; build-emscripten.sh in it
+  is the build script)
+- libde265 v1.0.15:
+  https://github.com/strukturag/libde265/releases/tag/v1.0.15
+- libheif-emscripten v1.23.7 (build workflow):
+  https://github.com/catdad-experiments/libheif-emscripten/tree/v1.23.7
+- libheif-js v1.23.7 (npm package):
+  https://github.com/catdad-experiments/libheif-js/tree/v1.23.7
 
 libheif and libde265 are licensed under the GNU Lesser General Public License
 version 3. The LGPL and the GNU General Public License version 3 it refers to
-follow, as libheif ships them. dav1d's license follows at the end.
+follow, as libheif ships them.
 
 ------------------------------------------------------------------------
 
@@ -889,31 +895,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-------------------------------------------------------------------------
-
-dav1d (BSD-2-Clause)
-
-Copyright © 2018-2019, VideoLAN and dav1d authors
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

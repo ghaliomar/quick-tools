@@ -514,7 +514,11 @@ The page is `pages/image/index.html` with its code in `src/tools/image/`.
 
 - `containers.ts` reads size, orientation, ICC profile, CICP values and
   metadata from JPEG, PNG, WebP and HEIF (HEIC and AVIF) files without
-  decoding them. `icc.ts` parses profiles; `color.ts` converts matrix-and-curve
+  decoding them, including HEIF `Exif` items (through `iloc`), clean aperture,
+  and `irot` and `imir` (mode 0 flips top and bottom, mode 1 left and right).
+  `displayOrientation` is how a file is shown; `orientation` is what is left
+  to apply after decoding (1 for HEIC, which libheif turns itself). PNG
+  `iCCP` profiles inflate to at most 4 MB. `icc.ts` parses profiles; `color.ts` converts matrix-and-curve
   and gray profiles to sRGB (re-encoded files carry no profile). `strip.ts` is
   "Remove metadata only", `pixels.ts` orientation and cropping, `resize.ts`
   the output size, `names.ts` file names, `settings.ts` the saved settings

@@ -11,10 +11,21 @@
 // - meta.webp: blocks.png as lossy WebP in an extended file with an ICC profile (Display P3,
 //   written below), EXIF with orientation 3 and GPS, and XMP.
 // - p3.icc: a Display P3 profile built from the published primaries, with the sRGB curve.
+// - thumb.jpg: blocks.png as JPEG whose JFIF header carries a 2 by 2 thumbnail, whose 12 bytes
+//   spell THUMB-MARK!!.
+// - cut.jpg: blocks.png as progressive JPEG, cut off two thirds of the way through.
+// - scans.jpg: blocks.png as progressive JPEG with a comment and an XMP segment between its
+//   first and second scans.
+// - orient-2.jpg, orient-5.jpg, orient-7.jpg: 60 by 40 pixels in four colored quarters (red,
+//   green, blue, yellow from the top left), with EXIF orientations 2, 5 and 7, camera, date
+//   and GPS.
 //
 // On macOS it also converts blocks.png with `sips`, which stands in for a phone: p3.png and
-// p3.jpg (converted to Apple's Display P3 profile), blocks.heic, p3.heic and p3.avif. Elsewhere
-// those files are left as they are.
+// p3.jpg (converted to Apple's Display P3 profile), blocks.heic, p3.heic and p3.avif. Where
+// libheif's `heif-enc` is installed, it turns orient-N.jpg into orient-N.avif, with the EXIF
+// orientation written as `irot` and `imir` boxes and the EXIF copied into an Exif item, and
+// orient-5.jpg into orient-5.heic.
+// Elsewhere those files are left as they are.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -420,6 +431,86 @@ const jpeg = await encoder(jpegFactory, '@jsquash/jpeg/codec/enc/mozjpeg_enc.was
   );
 }
 
+{
+  // JFIF APP0: identifier, version 1.1, no units, 1:1 density, a 2 by 2 RGB thumbnail.
+  const image = blocks();
+  const encoded = jpeg.encode(image.data, image.width, image.height, {
+    ...jpegDefaults,
+    quality: 90,
+  });
+  const app0End = 4 + ((encoded[4] ?? 0) << 8) + (encoded[5] ?? 0);
+  const jfif = concat([
+    ascii('JFIF\0'),
+    new Uint8Array([1, 1, 0, 0, 1, 0, 1, 2, 2]),
+    ascii('THUMB-MARK!!'),
+  ]);
+  write(
+    'thumb.jpg',
+    concat([encoded.subarray(0, 2), jpegSegment(0xe0, jfif), encoded.subarray(app0End)]),
+  );
+
+  write('cut.jpg', encoded.subarray(0, Math.floor((encoded.length * 2) / 3)));
+
+  // The second start-of-scan marker of the progressive file.
+  let second = -1;
+  for (let i = 2, seen = 0; i < encoded.length - 1; i++) {
+    if (encoded[i] === 0xff && encoded[i + 1] === 0xda && ++seen === 2) {
+      second = i;
+      break;
+    }
+  }
+  if (second < 0) throw new Error('MozJPEG wrote a baseline file');
+  write(
+    'scans.jpg',
+    concat([
+      encoded.subarray(0, second),
+      jpegSegment(0xfe, ascii('SCAN-COMMENT-MARK')),
+      jpegSegment(0xe1, concat([ascii('http://ns.adobe.com/xap/1.0/\0'), xmp])),
+      encoded.subarray(second),
+    ]),
+  );
+}
+
+/** 60 by 40 pixels in four quarters: red, green (top), blue, yellow (bottom). */
+function quarters(): { data: Uint8ClampedArray; width: number; height: number } {
+  const width = 60;
+  const height = 40;
+  const data = new Uint8ClampedArray(width * height * 4);
+  const colors = [
+    [220, 30, 30],
+    [30, 180, 60],
+    [40, 60, 220],
+    [240, 210, 30],
+  ];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const c = colors[(y < 20 ? 0 : 2) + (x < 30 ? 0 : 1)] ?? [0, 0, 0];
+      data.set([...c, 255], (y * width + x) * 4);
+    }
+  }
+  return { data, width, height };
+}
+
+const orientations = [2, 5, 7];
+{
+  const image = quarters();
+  const encoded = jpeg.encode(image.data, image.width, image.height, {
+    ...jpegDefaults,
+    quality: 95,
+  });
+  const app0End = 4 + ((encoded[4] ?? 0) << 8) + (encoded[5] ?? 0);
+  for (const o of orientations) {
+    write(
+      `orient-${o}.jpg`,
+      concat([
+        encoded.subarray(0, app0End),
+        jpegSegment(0xe1, concat([ascii('Exif\0\0'), photoExif(o)])),
+        encoded.subarray(app0End),
+      ]),
+    );
+  }
+}
+
 const webp = await encoder(webpFactory, '@jsquash/webp/codec/enc/webp_enc.wasm');
 {
   const image = blocks();
@@ -462,4 +553,32 @@ if (process.platform === 'darwin' && existsSync(p3Profile)) {
   rmSync(at('.DS_Store'), { force: true });
 } else {
   console.log('sips not found: the HEIC, AVIF and Display P3 files were left as they are.');
+}
+
+let heifEnc = true;
+try {
+  execFileSync('heif-enc', ['--version'], { stdio: 'ignore' });
+} catch {
+  heifEnc = false;
+}
+if (heifEnc) {
+  for (const o of orientations) {
+    execFileSync(
+      'heif-enc',
+      ['-A', '-q', '90', join(out, `orient-${o}.jpg`), '-o', join(out, `orient-${o}.avif`)],
+      { stdio: 'ignore' },
+    );
+  }
+  // HEIC as well, for one orientation: libheif applies it while decoding.
+  execFileSync(
+    'heif-enc',
+    ['-q', '90', join(out, 'orient-5.jpg'), '-o', join(out, 'orient-5.heic')],
+    {
+      stdio: 'ignore',
+    },
+  );
+} else {
+  console.log(
+    'heif-enc not found: the orient-N.avif and orient-5.heic files were left as they are.',
+  );
 }

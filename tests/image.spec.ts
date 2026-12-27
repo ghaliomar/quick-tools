@@ -213,6 +213,10 @@ test('decodes every input format and writes every output format, converting colo
     expect(out.name, name).toMatch(new RegExp(`\\.${expected === 'jpeg' ? 'jpg' : expected}$`));
     expect(magic[expected]?.(out.bytes), `${name} to ${expected}`).toBe(true);
     expectNoMetadata(out.bytes);
+    if (expected === 'avif') {
+      // nclx: sRGB primaries (1) and transfer (13).
+      expect(includes(out.bytes, 'colrnclx\0\u0001\0\u000d'), 'AVIF tagged as sRGB').toBe(true);
+    }
     const decoded = await decode(page, out.bytes, blockCenters);
     // meta.webp has orientation 3, so its blocks come out rotated by 180 degrees.
     if (name === 'meta.webp') decoded.pixels.reverse();
@@ -291,8 +295,9 @@ test('removes metadata only, keeping the image data, and skips AVIF and HEIC', a
     fixture('text.png'),
     fixture('meta.webp'),
     fixture('p3.heic'),
+    fixture('thumb.jpg'),
   );
-  await processAll(page, 4);
+  await processAll(page, 5);
   await expect(row(page, 'p3.heic')).toContainText('Skipped');
   await expect(row(page, 'gps.jpg')).toContainText('Done');
   await page.getByRole('button', { name: 'gps.jpg', exact: true }).click();
@@ -300,7 +305,7 @@ test('removes metadata only, keeping the image data, and skips AVIF and HEIC', a
     'Removed: EXIF, XMP, IPTC, comments.',
   );
   const entries = readZip((await download(page, 'Download all')).bytes);
-  expect(entries.map((e) => e.name)).toEqual(['gps.jpg', 'text.png', 'meta.webp']);
+  expect(entries.map((e) => e.name)).toEqual(['gps.jpg', 'text.png', 'meta.webp', 'thumb.jpg']);
   for (const entry of entries) {
     for (const mark of ['TestCam', 'MARK', 'xmpmeta', 'Photoshop']) {
       expect(includes(entry.bytes, mark), `${entry.name}: ${mark}`).toBe(false);
@@ -427,6 +432,60 @@ test('refuses files over the limits and other file types', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+/** Pixels at the centers of the four quarters of an image of this size. */
+function quarterCenters(width: number, height: number): [number, number][] {
+  const x = [Math.floor(width / 4), Math.floor((width * 3) / 4)];
+  const y = [Math.floor(height / 4), Math.floor((height * 3) / 4)];
+  return [
+    [x[0] ?? 0, y[0] ?? 0],
+    [x[1] ?? 0, y[0] ?? 0],
+    [x[0] ?? 0, y[1] ?? 0],
+    [x[1] ?? 0, y[1] ?? 0],
+  ];
+}
+
+test('turns AVIF and HEIC files upright like the JPEG with the same EXIF orientation', async ({
+  page,
+}) => {
+  const problems = await open(page);
+  for (const name of ['orient-2.avif', 'orient-5.avif', 'orient-7.avif', 'orient-5.heic']) {
+    const o = Number(/orient-(\d)/.exec(name)?.[1]);
+    const out = await convert(page, fixture(name), 'png');
+    // Chromium applies the EXIF orientation of a JPEG when it decodes it.
+    const reference = await decode(page, readFixture(`orient-${o}.jpg`), []);
+    const points = quarterCenters(reference.width, reference.height);
+    const want = await decode(page, readFixture(`orient-${o}.jpg`), points);
+    const got = await decode(page, out.bytes, points);
+    expect([got.width, got.height], name).toEqual([want.width, want.height]);
+    got.pixels.forEach((px, i) => {
+      for (let c = 0; c < 3; c++) {
+        expect(
+          Math.abs((px[c] ?? 0) - (want.pixels[i]?.[c] ?? 0)),
+          `${name} quarter ${i}`,
+        ).toBeLessThanOrEqual(16);
+      }
+    });
+  }
+  // The file list shows the HEIC at the size it is shown, not as stored.
+  await add(page, fixture('orient-5.heic'));
+  await expect(row(page, 'orient-5.heic')).toContainText('HEIC, 40 × 60');
+  await expect(row(page, 'orient-5.heic')).toContainText('TestCam One');
+  await expect(row(page, 'orient-5.heic').locator('.ui-warning')).toHaveText('Has a GPS location.');
+  expect(problems).toEqual([]);
+});
+
+test('warns about a JPEG that is cut off', async ({ page }) => {
+  const problems = await open(page);
+  await add(page, fixture('cut.jpg'));
+  await expect(row(page, 'cut.jpg').locator('.ui-warning')).toHaveText(
+    'The file is cut off; the end of the image is missing.',
+  );
+  await processAll(page, 1);
+  await expect(row(page, 'cut.jpg')).toContainText('Done, with a warning');
+  await expect(page.getByRole('list', { name: 'Notes' })).toContainText('The file is cut off');
+  expect(problems).toEqual([]);
+});
+
 test('saves the settings', async ({ page }) => {
   await open(page);
   await page.getByLabel('Format').selectOption('avif');
@@ -461,6 +520,17 @@ test('passes axe in light and dark mode', async ({ page }) => {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
       .analyze();
     expect(results.violations.map((v) => `${scheme} ${v.id}: ${v.help}`)).toEqual([]);
+  }
+  // At actual size the preview scrolls: it is a named region in the Tab order.
+  await page.getByLabel('Actual size').check();
+  const stage = page.getByRole('region', { name: 'gps.jpg at actual size' });
+  await expect(stage).toHaveAttribute('tabindex', '0');
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    expect(results.violations.map((v) => `actual size, ${scheme} ${v.id}: ${v.help}`)).toEqual([]);
   }
   expect(problems).toEqual([]);
 });

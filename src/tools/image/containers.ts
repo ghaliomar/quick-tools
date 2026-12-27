@@ -22,11 +22,16 @@ export interface ImageInfo {
    * the file's rotation and mirroring while decoding.
    */
   orientation: number;
+  /**
+   * The orientation the file is shown with. Equal to `orientation`, except for HEIC, whose
+   * rotation and mirroring libheif applies while decoding.
+   */
+  displayOrientation: number;
   /** Embedded ICC profile. In PNG files it is still deflated; see `iccDeflated`. */
   icc: Uint8Array | null;
   iccDeflated: boolean;
   cicp: Cicp | null;
-  /** TIFF bytes of the EXIF block (JPEG, PNG and WebP). */
+  /** TIFF bytes of the EXIF block. */
   exif: Uint8Array | null;
   hasExif: boolean;
   hasXmp: boolean;
@@ -36,6 +41,8 @@ export interface ImageInfo {
   animated: boolean;
   /** A JPEG with four color components (CMYK or YCCK). */
   cmyk: boolean;
+  /** A JPEG without an end-of-image marker: the file is cut off. */
+  truncated: boolean;
 }
 
 function blank(format: InputFormat): ImageInfo {
@@ -44,6 +51,7 @@ function blank(format: InputFormat): ImageInfo {
     width: 0,
     height: 0,
     orientation: 1,
+    displayOrientation: 1,
     icc: null,
     iccDeflated: false,
     cicp: null,
@@ -54,6 +62,7 @@ function blank(format: InputFormat): ImageInfo {
     hasText: false,
     animated: false,
     cmyk: false,
+    truncated: false,
   };
 }
 
@@ -120,6 +129,35 @@ export function jpegSegments(bytes: Uint8Array): JpegSegment[] {
   return segments;
 }
 
+/**
+ * Every marker segment of a JPEG file, those between the scans of progressive files included,
+ * and the offset just past the end-of-image marker, or null when the file is cut off before it.
+ */
+export function jpegAllSegments(bytes: Uint8Array): {
+  segments: JpegSegment[];
+  end: number | null;
+} {
+  const segments = jpegSegments(bytes);
+  const sos = segments.at(-1);
+  if (!sos || sos.marker !== 0xda) return { segments, end: null };
+  let pos = sos.end;
+  for (;;) {
+    while (pos < bytes.length && bytes[pos] !== 0xff) pos++;
+    if (pos + 1 >= bytes.length) return { segments, end: null };
+    const next = bytes[pos + 1] ?? 0;
+    if (next === 0x00 || next === 0xff || (next >= 0xd0 && next <= 0xd7)) {
+      pos += next === 0xff ? 1 : 2;
+      continue;
+    }
+    if (next === 0xd9) return { segments, end: pos + 2 };
+    if (pos + 4 > bytes.length) return { segments, end: null };
+    const end = pos + 2 + ((bytes[pos + 2] ?? 0) << 8) + (bytes[pos + 3] ?? 0);
+    if (end > bytes.length) return { segments, end: null };
+    segments.push({ marker: next, start: pos, end, data: pos + 4 });
+    pos = end;
+  }
+}
+
 const ICC_TAG = 'ICC_PROFILE\0';
 const XMP_TAG = 'http://ns.adobe.com/xap/1.0/\0';
 const XMP_EXT_TAG = 'http://ns.adobe.com/xmp/extension/\0';
@@ -128,9 +166,11 @@ function inspectJpeg(bytes: Uint8Array): ImageInfo {
   const info = blank('jpeg');
   const dv = view(bytes);
   const icc: { seq: number; data: Uint8Array }[] = [];
-  for (const s of jpegSegments(bytes)) {
+  const { segments, end } = jpegAllSegments(bytes);
+  info.truncated = end === null;
+  for (const s of segments) {
     const m = s.marker;
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc && info.width === 0) {
       info.height = dv.getUint16(s.data + 1);
       info.width = dv.getUint16(s.data + 3);
       info.cmyk = bytes[s.data + 5] === 4;
@@ -153,6 +193,7 @@ function inspectJpeg(bytes: Uint8Array): ImageInfo {
   }
   if (icc.length > 0) info.icc = concat(icc.sort((a, b) => a.seq - b.seq).map((c) => c.data));
   if (info.exif) info.orientation = readOrientation(info.exif);
+  info.displayOrientation = info.orientation;
   return info;
 }
 
@@ -230,6 +271,7 @@ function inspectPng(bytes: Uint8Array): ImageInfo {
     }
   }
   if (info.exif) info.orientation = readOrientation(info.exif);
+  info.displayOrientation = info.orientation;
   return info;
 }
 
@@ -300,6 +342,7 @@ function inspectWebp(bytes: Uint8Array): ImageInfo {
     }
   }
   if (info.exif) info.orientation = readOrientation(info.exif);
+  info.displayOrientation = info.orientation;
   return info;
 }
 
@@ -347,10 +390,93 @@ export function heifOrientation(
     if ('rotate' in t) {
       for (let i = 0; i < ((t.rotate % 4) + 4) % 4; i++) o = rotateCcw[o] ?? o;
     } else {
-      o = (t.mirror === 0 ? flipH : flipV)[o] ?? o;
+      // ISO/IEC 23008-12:2022: mode 0 exchanges top and bottom, mode 1 left and right.
+      o = (t.mirror === 0 ? flipV : flipH)[o] ?? o;
     }
   }
   return o;
+}
+
+function readSized(dv: DataView, at: number, size: number): number {
+  if (size === 0) return 0;
+  if (size === 4) return dv.getUint32(at);
+  if (size === 8) return Number(dv.getBigUint64(at));
+  throw new Error('Damaged HEIF file.');
+}
+
+/** The bytes of an item, found through `iloc` (file offsets or the `idat` box). */
+export function heifItem(
+  bytes: Uint8Array,
+  metaBoxes: readonly Box[],
+  item: number,
+): Uint8Array | null {
+  const dv = view(bytes);
+  const iloc = metaBoxes.find((b) => b.type === 'iloc');
+  if (!iloc) return null;
+  const version = bytes[iloc.data] ?? 0;
+  let pos = iloc.data + 4;
+  const sizes = dv.getUint16(pos);
+  pos += 2;
+  const offsetSize = sizes >> 12;
+  const lengthSize = (sizes >> 8) & 15;
+  const baseSize = (sizes >> 4) & 15;
+  const indexSize = version > 0 ? sizes & 15 : 0;
+  const count = version < 2 ? dv.getUint16(pos) : dv.getUint32(pos);
+  pos += version < 2 ? 2 : 4;
+  for (let i = 0; i < count; i++) {
+    const id = version < 2 ? dv.getUint16(pos) : dv.getUint32(pos);
+    pos += version < 2 ? 2 : 4;
+    let method = 0;
+    if (version > 0) {
+      method = dv.getUint16(pos) & 15;
+      pos += 2;
+    }
+    pos += 2; // data_reference_index
+    const base = readSized(dv, pos, baseSize);
+    pos += baseSize;
+    const extents = dv.getUint16(pos);
+    pos += 2;
+    const parts: Uint8Array[] = [];
+    for (let e = 0; e < extents; e++) {
+      pos += indexSize;
+      const offset = readSized(dv, pos, offsetSize);
+      pos += offsetSize;
+      const length = readSized(dv, pos, lengthSize);
+      pos += lengthSize;
+      if (id !== item) continue;
+      let start = base + offset;
+      if (method === 1) {
+        const idat = metaBoxes.find((b) => b.type === 'idat');
+        if (!idat) return null;
+        start += idat.data;
+      } else if (method !== 0) {
+        return null;
+      }
+      const end = length === 0 ? bytes.length : start + length;
+      if (end > bytes.length) return null;
+      parts.push(bytes.subarray(start, end));
+    }
+    if (id === item) return parts.length > 0 ? concat(parts) : null;
+  }
+  return null;
+}
+
+/**
+ * The TIFF bytes of a HEIF `Exif` item: four bytes giving the offset of the TIFF header, then
+ * the data (usually `Exif\0\0` and the TIFF header). Null when it cannot be read.
+ */
+function heifExif(bytes: Uint8Array, metaBoxes: readonly Box[], item: number): Uint8Array | null {
+  try {
+    const data = heifItem(bytes, metaBoxes, item);
+    if (!data || data.length < 4) return null;
+    const skip = 4 + view(data).getUint32(0);
+    if (skip + 8 > data.length) return null;
+    const tiff = data.subarray(skip);
+    const order = ((tiff[0] ?? 0) << 8) | (tiff[1] ?? 0);
+    return order === 0x4949 || order === 0x4d4d ? tiff : null;
+  } catch {
+    return null;
+  }
 }
 
 function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
@@ -369,6 +495,7 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
   if (pitm)
     primary = bytes[pitm.data] === 0 ? dv.getUint16(pitm.data + 4) : dv.getUint32(pitm.data + 4);
 
+  let exifItem: number | null = null;
   const iinf = find('iinf');
   if (iinf) {
     const version = bytes[iinf.data] ?? 0;
@@ -379,7 +506,10 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
       if (v < 2) continue;
       const typeAt = infe.data + 4 + (v === 2 ? 2 : 4) + 2;
       const itemType = ascii(bytes, typeAt, 4);
-      if (itemType === 'Exif') info.hasExif = true;
+      if (itemType === 'Exif') {
+        info.hasExif = true;
+        exifItem ??= v === 2 ? dv.getUint16(infe.data + 4) : dv.getUint32(infe.data + 4);
+      }
       if (itemType === 'mime') {
         const rest = ascii(bytes, typeAt + 4, Math.min(infe.end - typeAt - 4, 200));
         if (rest.includes('application/rdf+xml')) info.hasXmp = true;
@@ -388,11 +518,17 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
   }
 
   const iprp = find('iprp');
-  if (!iprp) return info;
+  if (!iprp) {
+    if (exifItem !== null) info.exif = heifExif(bytes, metaBoxes, exifItem);
+    return info;
+  }
   const iprpBoxes = boxes(bytes, iprp.data, iprp.end);
   const ipco = iprpBoxes.find((b) => b.type === 'ipco');
   const ipma = iprpBoxes.find((b) => b.type === 'ipma');
-  if (!ipco || !ipma) return info;
+  if (!ipco || !ipma) {
+    if (exifItem !== null) info.exif = heifExif(bytes, metaBoxes, exifItem);
+    return info;
+  }
   const properties = boxes(bytes, ipco.data, ipco.end);
 
   const version = bytes[ipma.data] ?? 0;
@@ -413,8 +549,17 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
       const prop = properties[index - 1];
       if (!prop) continue;
       if (prop.type === 'ispe') {
-        info.width = dv.getUint32(prop.data + 4);
-        info.height = dv.getUint32(prop.data + 8);
+        info.width ||= dv.getUint32(prop.data + 4);
+        info.height ||= dv.getUint32(prop.data + 8);
+      } else if (prop.type === 'clap' && prop.end - prop.data >= 16) {
+        // Clean aperture: the image is cropped to width N/D by height N/D (HEVC files are
+        // often coded with padding). It comes before rotation and mirroring.
+        const w = dv.getUint32(prop.data) / (dv.getUint32(prop.data + 4) || 1);
+        const h = dv.getUint32(prop.data + 8) / (dv.getUint32(prop.data + 12) || 1);
+        if (w >= 1 && h >= 1) {
+          info.width = Math.floor(w);
+          info.height = Math.floor(h);
+        }
       } else if (prop.type === 'colr') {
         const kind = ascii(bytes, prop.data, 4);
         if (kind === 'prof' || kind === 'rICC') {
@@ -434,8 +579,11 @@ function inspectHeif(bytes: Uint8Array, format: 'avif' | 'heic'): ImageInfo {
       }
     }
   }
-  // libheif applies rotation and mirroring for HEIC. The AVIF decoder does not.
-  if (format === 'avif') info.orientation = heifOrientation(transforms);
+  // libheif applies rotation and mirroring for HEIC. The AVIF decoder does not. The EXIF
+  // orientation of HEIF files is ignored, as HEIF readers do.
+  info.displayOrientation = heifOrientation(transforms);
+  if (format === 'avif') info.orientation = info.displayOrientation;
+  if (exifItem !== null) info.exif = heifExif(bytes, metaBoxes, exifItem);
   return info;
 }
 
@@ -457,22 +605,44 @@ export function inspect(bytes: Uint8Array): ImageInfo {
   }
 }
 
-/** Size after orientation: orientations 5 to 8 swap width and height. */
-export function orientedSize(info: Pick<ImageInfo, 'width' | 'height' | 'orientation'>): {
+/** Size as shown: orientations 5 to 8 swap width and height. */
+export function orientedSize(info: Pick<ImageInfo, 'width' | 'height' | 'displayOrientation'>): {
   width: number;
   height: number;
 } {
-  return info.orientation >= 5
+  return info.displayOrientation >= 5
     ? { width: info.height, height: info.width }
     : { width: info.width, height: info.height };
 }
 
-/** Inflates zlib data, as PNG iCCP chunks hold the profile. */
-export async function inflate(data: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  const stream = new Blob([data as Uint8Array<ArrayBuffer>])
+/** The largest ICC profile read. Real profiles are a few kilobytes; lookup-table ones under 1 MB. */
+export const MAX_ICC_BYTES = 4 * 1024 * 1024;
+
+/**
+ * Inflates zlib data, as PNG iCCP chunks hold the profile. Throws once the output passes
+ * `limit` bytes, so a small chunk cannot expand to gigabytes.
+ */
+export async function inflate(
+  data: Uint8Array,
+  limit = MAX_ICC_BYTES,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const reader = new Blob([data as Uint8Array<ArrayBuffer>])
     .stream()
-    .pipeThrough(new DecompressionStream('deflate'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+    .pipeThrough(new DecompressionStream('deflate'))
+    .getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) {
+      await reader.cancel();
+      throw new Error('The color profile is too large.');
+    }
+    parts.push(value);
+  }
+  return concat(parts);
 }
 
 /** The ICC profile bytes, inflated when needed, or null. */
