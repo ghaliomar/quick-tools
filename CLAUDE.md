@@ -108,6 +108,43 @@ relative paths or `import.meta.env.BASE_URL`, never root paths such as `/qr/`.
 - CI runs `npm run lint`, `npm run build`, `npm run test:unit` and
   `npx playwright test`, in that order.
 
+## Golden files
+
+`tests/golden/` records what the pages in `public/` produce before they are
+ported, so each port can be checked against them. Each tool has its inputs in
+`tests/golden/<tool>.ts`, a Playwright spec in `tests/golden/<tool>.spec.ts`
+and the recorded outputs in `tests/golden/<tool>/`:
+
+- QR: payload, info line, messages and module matrix for each input at levels
+  L, M, Q and H.
+- Barcode: modules and value from the encoder, the page's messages, and the
+  downloaded SVG.
+- Table: each output format as Copy puts it on the clipboard, for pasted text,
+  spreadsheet and web page HTML, CSV, Markdown and LaTeX.
+- Diff: summary, side-by-side and unified rows, and the downloaded `.patch`.
+- PDF: marker text, size and rotation of each page, and form field values, in
+  what Arrange pages and Fill & sign save. The input files are in
+  `tests/golden/pdf/fixtures/`, written by `tests/golden/pdf-fixtures.ts`.
+
+The specs run with the other page tests and fail when a page's output no
+longer matches its files. `npm run test:golden` runs only them. `npm run
+golden` writes the fixtures and every golden file again from the current
+pages. Run it only when a change to a page is meant to change its output, and
+review the diff. Prettier skips the folders of recorded files, and
+`tests/golden/.gitattributes` keeps their line endings as they are.
+
+When porting a tool:
+
+- Run the port on the inputs in `tests/golden/<tool>.ts` and compare its
+  output with the files, read with `readGolden` and `readGoldenJson` from
+  `tests/golden/files.ts`. To compare output the way the golden specs read it,
+  use `qrMatrixFromSvg` (`qr.ts`), `barcodeSvgGeometry` (`barcode.ts`),
+  `readDiffRows` (`diff.ts`), and `describePdf` and `readZip` (`pdf.ts`).
+- The golden spec drives the old page through its element ids. Either keep
+  those working in the port or replace the spec with a test of the port that
+  checks the same files. Intended differences are listed in the pull request,
+  and the files are rewritten in the same change.
+
 ## Dependencies
 
 - Versions are pinned exactly (`npm install --save-exact`), and
