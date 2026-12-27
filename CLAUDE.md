@@ -47,12 +47,8 @@ Playwright needs Chromium: `npx playwright install chromium`.
   the build takes every `.html` file under `pages/` as an entry, at any
   depth, so there is no list of pages to edit. `pages/ui/index.html` is the
   UI components demo page.
-- `public/`: pages that are not ported yet, with their vendored libraries.
-  Vite copies this folder to `dist/` byte for byte, so each file keeps its URL
-  (`public/x/index.html` would be served at `/quick-tools/x/`). Every tool is
-  ported now, so the folder is not in the repository. These pages are
-  plain HTML with inline scripts and are not linted, formatted or type-checked.
-  Change them only to fix a bug before their port.
+- `public/`: static files Vite copies as is (empty now; unported pages used to
+  live here).
 - `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
   its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
   is the tool's id.
@@ -365,7 +361,10 @@ ported.
   skip `.claude/` and `src/tools/pdf/sign/legacy/`.
 - `pdf-lib` 1.17.1 is a dependency only for the legacy Fill & sign code and
   for the PDF tests, which read files with it. The PDF Toolkit writes with
-  `@cantoo/pdf-lib`.
+  `@cantoo/pdf-lib`, whose open-ended dependency ranges are pinned with
+  `overrides` in `package.json`. `src/tools/pdf/LICENSE-pdf-lib.txt` holds
+  the notices of both and of the libraries they bundle; update it with
+  them.
 
 ## License
 
@@ -431,9 +430,16 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
   `/Resources`), and drops GoTo actions and internal links. Its unit tests
   cover the cases the removal fixtures do not.
 - `render/pdfjs.ts` sets up pdf.js from npm with its module worker and its
-  renderer worker, so previews are drawn off the page's thread. pdf.js and the
-  writer load with the first file. `render/thumbs.ts` draws previews as cards
-  come near the screen, one at a time.
+  renderer worker, so previews are drawn off the page's thread. Every
+  document shares one `PDFWorker`. pdf.js starts a renderer worker for each
+  open document, so `DisplayDocs` keeps at most `OPEN_LIMIT` documents open
+  and opens others again from their bytes when their previews are drawn.
+  `render/thumbs.ts` draws previews as cards come near the screen, one at a
+  time.
+- pdf.js and the writer load with the first file, through `lazy()` in
+  `lazy.ts`. A failed load (a chunk gone after a deploy) is not kept, and the
+  page says "The page was updated; reload it to continue." The writer client
+  says the same when its worker fails.
 - `Grid.tsx` is the page list with mouse, touch and keyboard moves;
   `PdfPage.tsx` holds the state and the rest of the page.
 - `pdf/#sign` redirects to `pdf/sign/`. That page (`pages/pdf/sign/index.html`,
