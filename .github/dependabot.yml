@@ -1,0 +1,74 @@
+# Version updates for npm and GitHub Actions, once a week. Minor and patch
+# updates come as one pull request per ecosystem; each major update comes on
+# its own. See "Dependencies" in CLAUDE.md for the pins kept here.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: '10:17'
+      timezone: America/Los_Angeles
+    # package.json pins exact versions; an update replaces one exact version
+    # with another.
+    versioning-strategy: increase
+    open-pull-requests-limit: 10
+    groups:
+      # tesseract.js and tesseract.js-core are kept at the same version.
+      tesseract:
+        patterns:
+          - tesseract.js
+          - tesseract.js-core
+      # The MathJax packages are released together.
+      mathjax:
+        patterns:
+          - '@mathjax/*'
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - '*'
+        exclude-patterns:
+          # Pinned dependencies in "overrides" need updating by hand with these.
+          - '@cantoo/*'
+          # The committed DuckDB extensions must match the DuckDB version.
+          - '@duckdb/duckdb-wasm'
+          - tesseract.js
+          - tesseract.js-core
+          - '@mathjax/*'
+    ignore:
+      # typescript-eslint 8 supports typescript below 6.1 only.
+      - dependency-name: typescript
+        versions:
+          - '>=6.1.0'
+      # The Diagram Scratchpad stays on Mermaid 12.4.
+      - dependency-name: mermaid
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      # Node 26 (.nvmrc): the Node types stay on the same major version.
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
+      # The Data Query builds Arrow tables for DuckDB-Wasm, which depends on
+      # apache-arrow ^17; both must use the same copy.
+      - dependency-name: apache-arrow
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: '10:17'
+      timezone: America/Los_Angeles
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - '*'
