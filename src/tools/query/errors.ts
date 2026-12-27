@@ -13,10 +13,43 @@ export const NO_NETWORK =
 export const NO_EXTENSIONS =
   'Extensions are turned off. Only the json and parquet extensions are available, loaded from this site.';
 
+export interface DuckDBError {
+  /** DuckDB's exception type, such as `Parser` or `Binder`, when the error says it. */
+  type: string | null;
+  /** The message as DuckDB prints it: `Parser Error: syntax error at or near "x"`. */
+  text: string;
+}
+
+/**
+ * The type and text of an error from DuckDB. In the browser some errors arrive as JSON
+ * (`{"exception_type":"Parser","exception_message":"…"}`), others as text.
+ */
+export function duckdbError(error: unknown): DuckDBError {
+  const raw = (error instanceof Error ? error.message : String(error))
+    .trim()
+    .replace(/^Error: /, '');
+  if (raw.startsWith('{')) {
+    try {
+      const json = JSON.parse(raw) as Record<string, unknown>;
+      const type = typeof json.exception_type === 'string' ? json.exception_type : null;
+      const message = typeof json.exception_message === 'string' ? json.exception_message : raw;
+      return { type, text: type ? `${type} Error: ${message}` : message };
+    } catch {
+      // not JSON after all
+    }
+  }
+  const m = /^([A-Z][A-Za-z ]*?) Error: /.exec(raw);
+  return { type: m?.[1] ?? null, text: raw };
+}
+
+/** True when DuckDB could not parse the statement. */
+export function isParserError(error: unknown): boolean {
+  return duckdbError(error).type === 'Parser';
+}
+
 /** The message to show for an error from DuckDB. `sql` is the statement that failed, if known. */
 export function queryErrorText(error: unknown, sql = ''): string {
-  let text = (error instanceof Error ? error.message : String(error)).trim();
-  text = text.replace(/^Error: /, '');
+  const { text } = duckdbError(error);
   const notes: string[] = [];
   if (/Out of Memory Error/i.test(text))
     notes.push(`DuckDB is limited to ${MEMORY_LIMIT_TEXT} of memory on this page.`);

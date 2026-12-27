@@ -11,6 +11,24 @@ export function quoteIdent(name: string): string {
   return `"${name.replaceAll('"', '""')}"`;
 }
 
+// Where a block comment starting at `start` ends. DuckDB nests block comments, so a comment
+// opened inside another one needs its own end marker.
+function blockCommentEnd(text: string, start: number): number {
+  let depth = 0;
+  let i = start;
+  while (i < text.length) {
+    if (text.startsWith('/*', i)) {
+      depth += 1;
+      i += 2;
+    } else if (text.startsWith('*/', i)) {
+      depth -= 1;
+      i += 2;
+      if (depth === 0) return i;
+    } else i += 1;
+  }
+  return text.length;
+}
+
 /**
  * Splits a script into statements at semicolons outside strings, quoted names, dollar-quoted
  * strings and comments. Statements are trimmed; empty ones and those holding only comments are
@@ -34,8 +52,7 @@ export function splitStatements(script: string): string[] {
       const end = script.indexOf('\n', i);
       i = end < 0 ? n : end + 1;
     } else if (c === '/' && next === '*') {
-      const end = script.indexOf('*/', i + 2);
-      i = end < 0 ? n : end + 2;
+      i = blockCommentEnd(script, i);
     } else if (c === "'" || c === '"') {
       code = true;
       i += 1;
@@ -76,7 +93,7 @@ function withoutLeadingComments(sql: string): string {
   for (;;) {
     const t = s.replace(/^\s+/, '');
     if (t.startsWith('--')) s = t.slice(t.indexOf('\n') < 0 ? t.length : t.indexOf('\n') + 1);
-    else if (t.startsWith('/*')) s = t.slice(t.indexOf('*/') < 0 ? t.length : t.indexOf('*/') + 2);
+    else if (t.startsWith('/*')) s = t.slice(blockCommentEnd(t, 0));
     else return t;
   }
 }
@@ -173,6 +190,19 @@ export function copyStatements(statement: string, file: string, format: ExportFo
   const to = `TO ${quoteString(file)} ${options}`;
   // The line break keeps a comment at the end of the statement from hiding the parenthesis.
   return [`COPY (${s}\n) ${to}`, `COPY (SELECT * FROM (${s}\n)) ${to}`];
+}
+
+/** The column names and DuckDB types of a statement's result, when it can be used as a subquery. */
+export function describeStatement(statement: string): string {
+  return `DESCRIBE SELECT * FROM (${trimStatement(statement)}\n)`;
+}
+
+/**
+ * A statement's result with every value as DuckDB's own text, for the result table: DuckDB
+ * prints types such as HUGEINT, BIT, ENUM, TIMESTAMP_NS and TIMETZ exactly.
+ */
+export function displayStatement(statement: string): string {
+  return `SELECT COLUMNS(*)::VARCHAR FROM (${trimStatement(statement)}\n)`;
 }
 
 /** Counts the rows of a statement's result, when it can be used as a subquery. */

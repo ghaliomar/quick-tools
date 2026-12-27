@@ -2,9 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <!-- Requests go only to this site. DuckDB's worker inherits this policy (it starts from a
-         blob: URL), so a query naming an https:// path or an extension to install fails. -->
-    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'" />
+    <!-- Scripts, workers and requests come only from this site. DuckDB's worker starts from a
+         blob: URL and inherits this policy, so a query naming an https:// path, or an extension
+         DuckDB tries to download, is refused by the browser. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Data Query</title>
     <meta

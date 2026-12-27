@@ -101,7 +101,7 @@ describe('dates', () => {
       TomlDate
     >;
     expect(v.a).toBeInstanceOf(TomlDate);
-    expect(v.a?.toISOString()).toBe('2001-12-14T21:59:43.100-05:00');
+    expect(v.a?.toISOString()).toBe('2001-12-14T21:59:43.1-05:00');
     expect(v.b?.isDate() && !v.b.isTime()).toBe(true);
   });
 
@@ -148,5 +148,49 @@ describe('notes and errors', () => {
     expect(() => parseData('a = \n', 'toml')).toThrow(/^Not valid TOML \(line 1, column/);
     expect(() => parseData('a: [1, 2\n', 'yaml')).toThrow(/^Not valid YAML \(line/);
     expect(() => parseData('  ', 'auto')).toThrow('The input is empty.');
+  });
+});
+
+describe('review cases', () => {
+  it('keeps large YAML integers exact and small ones as numbers', () => {
+    const r = convertData('big: 12345678901234567890\nsmall: 42\n', 'yaml', 'json');
+    expect(r.text).toBe('{\n  "big": 12345678901234567890,\n  "small": 42\n}\n');
+    expect(parseData('n: 7\n', 'yaml').value).toEqual({ n: 7 });
+  });
+
+  it('refuses impossible TOML dates and keeps impossible YAML dates as text', () => {
+    expect(() => parseData('a = 2024-02-30\n', 'toml')).toThrow(
+      'Not valid TOML (line 1): 2024-02-30 is not a date.',
+    );
+    expect(() => parseData('x = 1\nb = 2023-02-29T10:00:00Z\n', 'toml')).toThrow(/line 2/);
+    expect(parseData('a: 2024-02-30\n', 'yaml').value).toEqual({ a: '2024-02-30' });
+    expect(convertData('a = "2024-02-30"\n', 'toml', 'json').text).toBe(
+      '{\n  "a": "2024-02-30"\n}\n',
+    );
+  });
+
+  it('keeps digits past the milliseconds', () => {
+    const toml =
+      'a = 1979-05-27T00:32:00.999999-07:00\nb = 07:32:00.123456\nc = 2024-01-02T03:04:05.5\n';
+    expect(convertData(toml, 'toml', 'toml').text).toBe(toml);
+    const yaml = convertData(toml, 'toml', 'yaml').text;
+    expect(yaml).toContain('a: 1979-05-27T00:32:00.999999-07:00');
+    expect(convertData(yaml, 'yaml', 'json').text).toContain('"1979-05-27T00:32:00.999999-07:00"');
+    expect(convertData('t: 2001-12-14t21:59:43.123456789Z\n', 'yaml', 'json').text).toContain(
+      '"2001-12-14T21:59:43.123456789Z"',
+    );
+  });
+
+  it('notes YAML tags it drops and binary data', () => {
+    const r = convertData(
+      'a: !!python/object:foo {x: 1}\nb: !!binary aGVsbG8=\nc: !!js/function "x"\n',
+      'yaml',
+      'json',
+    );
+    expect(JSON.parse(r.text)).toEqual({ a: { x: 1 }, b: 'aGVsbG8=', c: 'x' });
+    expect(r.notes).toEqual([
+      'These YAML tags mean nothing here and were dropped, keeping the plain values: !!python/object:foo, !!js/function.',
+      'YAML binary values were written as base64 text.',
+    ]);
   });
 });

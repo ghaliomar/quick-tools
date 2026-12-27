@@ -4,6 +4,8 @@ import {
   countStatement,
   createView,
   DEFAULT_CSV,
+  describeStatement,
+  displayStatement,
   firstTable,
   isExtensionStatement,
   quoteIdent,
@@ -130,5 +132,28 @@ describe('firstTable', () => {
     expect(firstTable('-- from notes\nFROM sales')).toBe('sales');
     expect(firstTable("SELECT * FROM read_csv('a.csv')")).toBeNull();
     expect(firstTable('SELECT 42')).toBeNull();
+  });
+});
+
+describe('nested block comments', () => {
+  it('ends a block comment only where DuckDB does', () => {
+    expect(splitStatements("/* /* */ ' */ ; LOAD httpfs; --'")).toEqual(['LOAD httpfs']);
+    expect(splitStatements('/* a /* b */ c */ SELECT 1; SELECT 2')).toEqual([
+      '/* a /* b */ c */ SELECT 1',
+      'SELECT 2',
+    ]);
+    expect(isExtensionStatement('/* x /* y */ z */ LOAD httpfs')).toBe(true);
+    expect(splitStatements("/* /* */ ' */ ; LOAD httpfs; --'").some(isExtensionStatement)).toBe(
+      true,
+    );
+  });
+});
+
+describe('display statements', () => {
+  it('reads a statement as a subquery', () => {
+    expect(describeStatement('SUMMARIZE t;')).toBe('DESCRIBE SELECT * FROM (SUMMARIZE t\n)');
+    expect(displayStatement('SELECT 1 -- x')).toBe(
+      'SELECT COLUMNS(*)::VARCHAR FROM (SELECT 1 -- x\n)',
+    );
   });
 });

@@ -22,11 +22,41 @@ export const FORMAT_LABELS: Record<DataFormat, string> = {
 /** A conversion that failed, with a message for the reader. */
 export class ConvertError extends Error {}
 
-/** A TomlDate that leaves out zero milliseconds when written: `07:32:00`, not `07:32:00.000`. */
+const FRACTION = /(\d{2}:\d{2}:\d{2})\.(\d+)/;
+
+/**
+ * A TomlDate that writes its seconds as they were given: `07:32:00`, not `07:32:00.000`, and
+ * `00:32:00.999999`, not `00:32:00.999` (JavaScript dates hold milliseconds only).
+ */
 export class DataDate extends TomlDate {
-  override toISOString(): string {
-    return super.toISOString().replace(/\.000(?=$|Z|[-+]\d{2}:\d{2}$)/, '');
+  #fraction: string;
+  constructor(text: string, fraction?: string) {
+    super(text);
+    this.#fraction = fraction ?? FRACTION.exec(text)?.[2] ?? '';
   }
+
+  override toISOString(): string {
+    const iso = super.toISOString();
+    const digits = this.#fraction.replace(/0+$/, '');
+    return iso.replace(/(\d{2}:\d{2}:\d{2})\.\d{3}/, (_all, hms: string) =>
+      digits ? `${hms}.${digits}` : hms,
+    );
+  }
+}
+
+const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+/** Why a date or time written as `YYYY-MM-DD`, `HH:MM:SS` or both is not real, or null. */
+export function impossibleDate(text: string): string | null {
+  const d = /(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (d) {
+    const [y, m, day] = [Number(d[1]), Number(d[2]), Number(d[3])];
+    if (m < 1 || m > 12 || day < 1 || day > daysIn(y, m)) return `${d[0]} is not a date`;
+  }
+  const t = /(?:^|[Tt ])(\d{1,2}):(\d{2}):(\d{2})/.exec(text);
+  if (t && (Number(t[1]) > 23 || Number(t[2]) > 59 || Number(t[3]) > 60))
+    return `${t[0].trim()} is not a time`;
+  return null;
 }
 
 /** YAML 1.1 timestamps: a date, or a date and time with an optional offset. */
@@ -46,6 +76,7 @@ function yamlDate(text: string): TomlDate | string {
       iso += z ? `${z[1]}${(z[2] ?? '').padStart(2, '0')}:${z[3] ?? '00'}` : 'Z';
     }
   }
+  if (impossibleDate(iso)) return text;
   const d = new DataDate(iso);
   return d.isValid() ? d : text;
 }
@@ -59,11 +90,66 @@ const dateTag: ScalarTag = {
   stringify: (item) => (item.value as Date).toISOString(),
 };
 
-const YAML_OPTIONS: { customTags: Tags; uniqueKeys: boolean; merge: boolean } = {
+const YAML_OPTIONS: {
+  customTags: Tags;
+  uniqueKeys: boolean;
+  merge: boolean;
+  intAsBigInt: boolean;
+} = {
   customTags: [dateTag],
   uniqueKeys: true,
   merge: true,
+  intAsBigInt: true,
 };
+
+/**
+ * Dates and times in TOML text, outside strings and comments, with their line. smol-toml rolls
+ * 2024-02-30 over to March and keeps milliseconds only, so the page checks the text itself.
+ */
+export function tomlDateLiterals(text: string): { literal: string; line: number }[] {
+  const out: { literal: string; line: number }[] = [];
+  const literal =
+    /\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[-+]\d{2}:\d{2})?)?|\d{2}:\d{2}:\d{2}(?:\.\d+)?/y;
+  let line = 1;
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i] as string;
+    if (c === '\n') {
+      line += 1;
+      i += 1;
+    } else if (c === '#') {
+      const end = text.indexOf('\n', i);
+      i = end < 0 ? text.length : end;
+    } else if (c === '"' || c === "'") {
+      const triple = text.startsWith(c.repeat(3), i);
+      const close = triple ? c.repeat(3) : c;
+      let j = i + close.length;
+      while (j < text.length && !text.startsWith(close, j)) {
+        if (c === '"' && text[j] === '\\') j += 1;
+        else if (!triple && text[j] === '\n') break;
+        j += 1;
+      }
+      // Quotes that close a multi-line string may be followed by up to two more of them.
+      const end = Math.min(text.length, j + close.length);
+      for (let k = i; k < end; k++) if (text[k] === '\n') line += 1;
+      i = end;
+    } else if (/\d/.test(c) && !/[\w.]/.test(text[i - 1] ?? '')) {
+      literal.lastIndex = i;
+      const m = literal.exec(text);
+      if (m) {
+        out.push({ literal: m[0], line });
+        i += m[0].length;
+      } else i += 1;
+    } else i += 1;
+  }
+  return out;
+}
+
+/** Values that need a word in the notes: YAML tags with no meaning here, binary data. */
+interface YamlFacts {
+  tags: Set<string>;
+  binary: boolean;
+}
 
 type Reviver = (
   this: unknown,
@@ -136,9 +222,27 @@ export function parseData(text: string, from: FromFormat): Parsed {
   }
   if (format === 'toml') {
     try {
+      const literals = tomlDateLiterals(text);
+      for (const { literal, line } of literals) {
+        const problem = impossibleDate(literal);
+        if (problem) throw new ConvertError(`Not valid TOML (line ${line}): ${problem}.`);
+      }
+      // Digits past the milliseconds, by the date as smol-toml reads it.
+      const fractions = new Map<string, string>();
+      for (const { literal } of literals) {
+        const digits = FRACTION.exec(literal)?.[2];
+        if (digits && digits.length > 3) {
+          const key = new TomlDate(literal.replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T')).toISOString();
+          fractions.set(key, digits);
+        }
+      }
       const value = parseToml(text, { integersAsBigInt: 'asNeeded' });
       return {
-        value: mapLeaves(value, (v) => (v instanceof TomlDate ? new DataDate(v.toISOString()) : v)),
+        value: mapLeaves(value, (v) => {
+          if (!(v instanceof TomlDate)) return v;
+          const iso = v.toISOString();
+          return new DataDate(iso, fractions.get(iso));
+        }),
         format,
         notes,
       };
@@ -170,9 +274,34 @@ export function parseData(text: string, from: FromFormat): Parsed {
       if (n.anchor) anchors = true;
     });
   }
+  const facts: YamlFacts = { tags: new Set(), binary: false };
+  for (const doc of list)
+    for (const warning of doc.warnings) {
+      const tag = /^Unresolved tag: (\S+)/.exec(warning.message)?.[1];
+      if (warning.code === 'TAG_RESOLVE_FAILED' && tag)
+        facts.tags.add(tag.replace(/^tag:yaml\.org,2002:/, '!!'));
+    }
   if (comments) notes.push('YAML comments are not kept.');
   if (anchors) notes.push('YAML anchors and aliases are written out in full.');
-  const values = list.map((doc) => doc.toJS({ maxAliasCount: 1000 }) as unknown);
+  if (facts.tags.size)
+    notes.push(
+      `These YAML tags mean nothing here and were dropped, keeping the plain values: ${listNames([...facts.tags])}.`,
+    );
+  const values = list.map((doc) =>
+    mapLeaves(doc.toJS({ maxAliasCount: 1000 }) as unknown, (v) => {
+      // Integers are read as BigInt so that large ones stay exact; the others become numbers.
+      if (typeof v === 'bigint' && v >= -9007199254740991n && v <= 9007199254740991n)
+        return Number(v);
+      if (v instanceof Uint8Array) {
+        facts.binary = true;
+        let text = '';
+        for (const b of v) text += String.fromCharCode(b);
+        return btoa(text);
+      }
+      return v;
+    }),
+  );
+  if (facts.binary) notes.push('YAML binary values were written as base64 text.');
   if (values.length > 1) {
     notes.push(`The input holds ${values.length} YAML documents, read as a list.`);
     return { value: values, format, notes };
@@ -191,7 +320,13 @@ function pathText(path: readonly (string | number)[]): string {
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v) && !(v instanceof Date);
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    !Array.isArray(v) &&
+    !(v instanceof Date) &&
+    !ArrayBuffer.isView(v)
+  );
 }
 
 /** Copies a value, changing leaves with `leaf`; `undefined` from it drops an object key. */

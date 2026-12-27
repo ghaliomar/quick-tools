@@ -1,7 +1,49 @@
 /* Data Query. */
 
-/* Messages from DuckDB keep their line breaks, such as the caret under a syntax error. */
+/* Files and tables on the left, the SQL and the result on the right. On a narrow screen the
+   SQL and the result come between the files and the tables. */
+.query-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'files' 'main' 'tables';
+  gap: 24px;
+}
+
+.query-files {
+  grid-area: files;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.query-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.query-tables-column {
+  grid-area: tables;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .query-layout {
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'files main' 'tables main';
+    gap: 20px 48px;
+    align-items: start;
+  }
+}
+
+/* Messages from DuckDB keep their line breaks and spacing, so the caret under a syntax error
+   lines up with the SQL above it. */
 .query-pre {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -22,6 +64,15 @@
 
 .query-status {
   min-height: 1.5em;
+}
+
+/* An empty live line stays in the page for screen readers but takes no space. */
+.query-busy:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .query-busy {

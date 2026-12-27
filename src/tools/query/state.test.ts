@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { queryErrorText, NO_EXTENSIONS, NO_NETWORK } from './errors';
+import { duckdbError, isParserError, queryErrorText, NO_EXTENSIONS, NO_NETWORK } from './errors';
 import { DEFAULT_SAVED, parseSaved } from './state';
 
 describe('parseSaved', () => {
@@ -53,5 +53,29 @@ describe('queryErrorText', () => {
     expect(queryErrorText(new Error('Error: Parser Error: syntax error'))).toBe(
       'Parser Error: syntax error',
     );
+  });
+});
+
+describe('duckdbError', () => {
+  it('unwraps the JSON errors DuckDB-Wasm sends from the browser worker', () => {
+    const json = new Error(
+      JSON.stringify({
+        exception_type: 'Parser',
+        exception_message: 'syntax error at or near "DESCRIBE"',
+        position: '6',
+      }),
+    );
+    expect(duckdbError(json)).toEqual({
+      type: 'Parser',
+      text: 'Parser Error: syntax error at or near "DESCRIBE"',
+    });
+    expect(isParserError(json)).toBe(true);
+    expect(queryErrorText(json)).toBe('Parser Error: syntax error at or near "DESCRIBE"');
+  });
+
+  it('reads the type from plain text', () => {
+    expect(isParserError(new Error('Parser Error: syntax error at or near ")"'))).toBe(true);
+    expect(isParserError(new Error('Binder Error: no column x'))).toBe(false);
+    expect(duckdbError('{not json').text).toBe('{not json');
   });
 });

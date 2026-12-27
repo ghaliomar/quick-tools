@@ -156,7 +156,7 @@ export interface TableListProps {
 export function TableList({ tables, check, onRename, onCsv, onRemove, disabled }: TableListProps) {
   if (tables.length === 0) return null;
   return (
-    <ul class="query-tables" aria-label="Tables">
+    <ul class="query-tables">
       {tables.map((t) => (
         <TableItem
           key={t.id}

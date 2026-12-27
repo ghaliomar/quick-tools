@@ -3,8 +3,8 @@ parquet extensions for DuckDB 1.4.3 (wasm_eh), are under the MIT license below. 
 package has no license file; the text is the LICENSE file of the duckdb-wasm repository at
 v1.32.0, which matches that of the duckdb repository at v1.4.3.
 
-DuckDB includes third-party code under its own licenses, listed in the duckdb repository:
-https://github.com/duckdb/duckdb/tree/v1.4.3/third_party
+DuckDB and DuckDB-Wasm include third-party code under its own licenses. Those texts are in
+LICENSE-duckdb-third-party.txt.
 
 ----------------------------------------------------------------------------------------
 

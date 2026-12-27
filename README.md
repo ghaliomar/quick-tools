@@ -459,34 +459,47 @@ For looking into data files with SQL, without a database server.
   100` when the editor is empty or still holds the previous such query.
   Statements separated by `;` run in turn, and the last one's result is
   shown: the first 1,000 rows, the total row count and the time taken.
-  Numbers are right-aligned and NULL is in italics. A query that takes longer
-  than a moment gets a busy line with *Cancel*.
+  Values appear as DuckDB prints them, under DuckDB's type names (`HUGEINT`,
+  `ENUM(...)`, `TIMESTAMP_NS` and so on). Numbers are right-aligned and NULL is
+  in italics. A statement that cannot be read as a subquery, such as `CALL`,
+  `PRAGMA`, `EXPLAIN` or `INSERT ... RETURNING`, runs whole and the page prints
+  its values.
+- **Cancel.** A query that takes longer than a moment gets a busy line with
+  *Cancel*. When DuckDB has not stopped 1.5 s later (some functions only check
+  at their end), the page starts DuckDB again and registers the opened files
+  again; tables made by queries are lost, and a message says so.
 - **Export.** *Download* CSV, JSON (an array of objects), NDJSON or Parquet,
   or *Copy as TSV* for pasting into a spreadsheet. Exports hold the whole
   result: DuckDB runs the last statement again and writes it with
-  `COPY ... TO`. Files are named after the first table in the query, as in
-  `people-result.csv`.
+  `COPY ... TO`, as a subquery for `DESCRIBE`, `SHOW` and `SUMMARIZE`. Files
+  are named after the first table in the query, as in `people-result.csv`.
 - **Convert.** The second tab converts between JSON, YAML and TOML, pasted or
   opened from a file, with *Copy* and *Download*. Notes say what cannot carry
   over. TOML has no null (keys holding null are left out, and a null in a list
   is an error) and needs a table at the top. YAML comments and anchors are not
-  kept. Dates stay dates between YAML and TOML and become text in JSON.
+  kept. Dates stay dates between YAML and TOML and become text in JSON;
+  fractions of a second keep all their digits, and an impossible date such as
+  `2024-02-30` is an error in TOML and stays text in YAML. Large integers stay
+  exact. YAML tags with no meaning here (such as `!!python/object`) are dropped
+  with a note, and binary values become base64 text.
 - **Saved state.** The SQL and the Convert settings are kept in
   `localStorage` under `quick-tools:query`. Files, results and converted text
   are not saved, and there is no share link.
 
-Nothing is sent anywhere. The page sets the content security policy
-`connect-src 'self'`, and DuckDB's worker starts from a `blob:` URL so the
-policy covers it too: a query naming an `https://` path fails with a
-message. DuckDB's own extension loading is turned off, its settings are
-locked, and `INSTALL` and `LOAD` are refused. The json and parquet readers
-are DuckDB extensions, so signed copies of both (built for DuckDB 1.4.3,
-`wasm_eh`) are kept in
-[`src/tools/query/extensions/`](src/tools/query/extensions/), served from the
-site and loaded when DuckDB starts. To update them, download the files for
-the new DuckDB version from
-`https://extensions.duckdb.org/<version>/wasm_eh/<name>.duckdb_extension.wasm`.
-DuckDB's memory is limited to 2 GB.
+The page loads scripts and data only from this site. Its content security
+policy sets `default-src 'self'`, `connect-src 'self'`, `worker-src 'self'
+blob:` and `script-src 'self' 'wasm-unsafe-eval'`, and DuckDB's worker starts
+from a `blob:` URL so the policy covers it too. A query that names an
+`https://` path, or that makes DuckDB try to download an extension (`ATTACH
+... (TYPE sqlite)` asks for `sqlite_scanner`), still makes the browser attempt
+the request; the policy refuses it and the query fails with a message.
+DuckDB's own extension loading is turned off, its settings are locked, and
+`INSTALL` and `LOAD` are refused before they reach DuckDB. The json and
+parquet readers are DuckDB extensions, so DuckDB's signed builds of both are
+kept in [`src/tools/query/extensions/`](src/tools/query/extensions/), with the
+download addresses and SHA-256 values in
+[`SOURCES.md`](src/tools/query/extensions/SOURCES.md). The site serves them,
+and they load when DuckDB starts. DuckDB's memory is limited to 2 GB.
 
 DuckDB-Wasm 1.32.0 (DuckDB 1.4.3, the `eh` build only) loads the first time a
 file is opened: about 8.8 MB compressed with the two extensions, cached by the
@@ -568,10 +581,10 @@ keeps its own license:
 | The PDF Toolkit's Fill & sign chunk in the build, from npm | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 with @pdf-lib/standard-fonts 1.0.0, @pdf-lib/upng 1.0.1, [pako](https://github.com/nodeca/pako) 1.0.11 and tslib 1.14.1 | MIT; pako MIT and Zlib; tslib 0BSD; the same Adobe font metrics | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
-| `assets/duckdb-*.wasm`, `assets/duckdb-browser-eh.worker-*.js` and `assets/engine-*.js` in the build, from npm | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) 1.32.0 (`@duckdb/duckdb-wasm`, DuckDB 1.4.3), used by the Data Query | MIT (DuckDB's third-party code keeps its own notices) | [`src/tools/query/LICENSE-duckdb.txt`](src/tools/query/LICENSE-duckdb.txt) |
-| [`src/tools/query/extensions/`](src/tools/query/extensions/) | DuckDB 1.4.3 json and parquet extensions (`wasm_eh`), as signed by DuckDB | MIT | [`src/tools/query/LICENSE-duckdb.txt`](src/tools/query/LICENSE-duckdb.txt) |
+| `assets/duckdb-*.wasm`, `assets/duckdb-browser-eh.worker-*.js` and `assets/engine-*.js` in the build, from npm | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) 1.32.0 (`@duckdb/duckdb-wasm`, DuckDB 1.4.3), used by the Data Query | MIT, with third-party code under its own licenses | [`src/tools/query/LICENSE-duckdb.txt`](src/tools/query/LICENSE-duckdb.txt), [`src/tools/query/LICENSE-duckdb-third-party.txt`](src/tools/query/LICENSE-duckdb-third-party.txt) |
+| `assets/json.duckdb_extension-*.wasm` and `assets/parquet.duckdb_extension-*.wasm` in the build, from [`src/tools/query/extensions/`](src/tools/query/extensions/) | DuckDB 1.4.3 json and parquet extensions (`wasm_eh`), as signed by DuckDB | MIT, with third-party code under its own licenses | [`src/tools/query/LICENSE-duckdb.txt`](src/tools/query/LICENSE-duckdb.txt), [`src/tools/query/LICENSE-duckdb-third-party.txt`](src/tools/query/LICENSE-duckdb-third-party.txt) |
 | `assets/recordbatch-*.js` and `assets/engine-*.js` in the build, from npm | [Apache Arrow](https://arrow.apache.org/docs/js/) 17.0.0 (`apache-arrow`) with FlatBuffers and tslib, used by the Data Query | Apache-2.0 (tslib: 0BSD) | [`src/tools/query/LICENSE-arrow.txt`](src/tools/query/LICENSE-arrow.txt) |
-| `assets/workbook-*.js` in the build, from npm | [read-excel-file](https://gitlab.com/catamphetamine/read-excel-file) 9.3.32 with fflate and worker-f, used by the Data Query | MIT | [`src/tools/query/LICENSE-read-excel-file.txt`](src/tools/query/LICENSE-read-excel-file.txt) |
+| `assets/workbook-*.js` in the build, from npm | [read-excel-file](https://gitlab.com/catamphetamine/read-excel-file) 9.3.32 with fflate, worker-f and the XML parser of saxen, used by the Data Query | MIT | [`src/tools/query/LICENSE-read-excel-file.txt`](src/tools/query/LICENSE-read-excel-file.txt) |
 | `assets/convert-*.js` in the build, from npm | [yaml](https://eemeli.org/yaml/) 2.9.1, used by the Data Query | ISC | [`src/tools/query/LICENSE-yaml.txt`](src/tools/query/LICENSE-yaml.txt) |
 | `assets/convert-*.js` in the build, from npm | [smol-toml](https://github.com/squirrelchat/smol-toml) 1.9.1, used by the Data Query | BSD-3-Clause | [`src/tools/query/LICENSE-smol-toml.txt`](src/tools/query/LICENSE-smol-toml.txt) |
 

@@ -88,14 +88,23 @@ export function ConvertTab({ active, from, to, onFrom, onTo, toast }: ConvertTab
     if (active && !mod) void import('./convert').then(setMod);
   }, [active, mod]);
 
+  // Typing converts a moment after the last key, so long inputs do not slow the typing down.
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    if (settled === text) return;
+    const timer = setTimeout(() => setSettled(text), text.length > 100_000 ? 400 : 150);
+    return () => clearTimeout(timer);
+  }, [text, settled]);
   const out = useMemo(
-    () => (mod ? convertWith(mod, text, from, to) : EMPTY),
-    [mod, text, from, to],
+    () => (mod ? convertWith(mod, settled, from, to) : EMPTY),
+    [mod, settled, from, to],
   );
 
   const openFile = async (file: File) => {
     try {
-      setText(stripBom(await readText(file)));
+      const content = stripBom(await readText(file));
+      setText(content);
+      setSettled(content);
       setFileBase(baseName(file.name) || 'data');
       setReadError(null);
     } catch {

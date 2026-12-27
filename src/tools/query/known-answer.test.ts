@@ -10,9 +10,18 @@ import {
   type Connection,
 } from '../../../tests/fixtures/query/duckdb.ts';
 import { arrowTable, sheetColumns, type Cell } from './excel';
-import { batchRows, resultColumns } from './format';
+import { isParserError } from './errors';
+import { batchRows, isNumericTypeName, resultColumns } from './format';
 import { tableName } from './names';
-import { copyStatements, countStatement, createView, DEFAULT_CSV, type Reader } from './sql';
+import {
+  copyStatements,
+  countStatement,
+  createView,
+  DEFAULT_CSV,
+  describeStatement,
+  displayStatement,
+  type Reader,
+} from './sql';
 
 // Fixed queries against DuckDB-Wasm in Node, over the committed fixtures in tests/fixtures/query/
 // (written by `npm run fixtures:query`), with the page's SQL, Excel and formatting code.
@@ -53,10 +62,21 @@ function exported(sql: string, format: Parameters<typeof copyStatements>[2]): Ui
   const [plain, wrapped] = copyStatements(sql, file, format);
   try {
     conn.query(plain as string);
-  } catch {
+  } catch (error) {
+    // As on the page: only a statement that cannot be parsed inside COPY is wrapped.
+    if (!isParserError(error)) throw error;
     conn.query(wrapped as string);
   }
   return new Uint8Array(readFileSync(file));
+}
+
+/** What the result table shows: DuckDB's types by name and its text for each value. */
+function display(sql: string): { types: string[]; rows: (string | null)[][] } {
+  const types = conn
+    .query(describeStatement(sql))
+    .toArray()
+    .map((r: { column_name: string; column_type: string }) => `${r.column_name} ${r.column_type}`);
+  return { types, rows: rows(displayStatement(sql)) };
 }
 
 beforeAll(async () => {
@@ -200,6 +220,84 @@ describe('opened files', () => {
   });
 });
 
+describe('settings', () => {
+  it('turns extension loading off and locks the settings', () => {
+    expect(
+      rows(
+        "SELECT name, value FROM duckdb_settings() WHERE name IN ('autoinstall_known_extensions', 'autoload_known_extensions', 'allow_community_extensions', 'lock_configuration') ORDER BY name",
+      ),
+    ).toEqual([
+      ['allow_community_extensions', 'false'],
+      ['autoinstall_known_extensions', 'false'],
+      ['autoload_known_extensions', 'false'],
+      ['lock_configuration', 'true'],
+    ]);
+    expect(() => conn.query('SET autoload_known_extensions = true')).toThrow(/locked/);
+  });
+});
+
+describe('result table', () => {
+  it('shows the types and values DuckDB prints', () => {
+    conn.query("CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')");
+    expect(
+      display(
+        "SELECT 'ok'::mood AS m, 170141183460469231731687303715884105727::HUGEINT AS h, '10110'::BIT AS b, TIMESTAMP_NS '2024-01-02 03:04:05.123456789' AS ns, TIMETZ '01:02:03+05' AS tz, 88::DOUBLE AS d, NULL AS n, MAP {'k': [1, 2]} AS mp",
+      ),
+    ).toEqual({
+      types: [
+        "m ENUM('sad', 'ok', 'happy')",
+        'h HUGEINT',
+        'b BIT',
+        'ns TIMESTAMP_NS',
+        'tz TIME WITH TIME ZONE',
+        'd DOUBLE',
+        'n INTEGER',
+        'mp MAP(VARCHAR, INTEGER[])',
+      ],
+      rows: [
+        [
+          'ok',
+          '170141183460469231731687303715884105727',
+          '10110',
+          '2024-01-02 03:04:05.123456789',
+          '01:02:03+05',
+          '88.0',
+          null,
+          '{k=[1, 2]}',
+        ],
+      ],
+    });
+    expect(isNumericTypeName('HUGEINT')).toBe(true);
+    expect(isNumericTypeName('DECIMAL(10,2)')).toBe(true);
+    expect(isNumericTypeName('BIT')).toBe(false);
+  });
+
+  it('keeps the order of an ordered query and reads DESCRIBE and SUMMARIZE', () => {
+    expect(display('SELECT id FROM people ORDER BY id DESC').rows).toEqual([
+      ['4'],
+      ['3'],
+      ['2'],
+      ['1'],
+    ]);
+    expect(display('SUMMARIZE orders').types[0]).toBe('column_name VARCHAR');
+    expect(display('DESCRIBE orders').rows.map((r) => r[0])).toEqual([
+      'order_id',
+      'person_id',
+      'amount',
+    ]);
+  });
+
+  it('prints raw values from Arrow when a statement is not a subquery', () => {
+    expect(() => conn.query(describeStatement("CALL pragma_table_info('orders')"))).toThrow();
+    const table = conn.query(
+      "SELECT 'ok'::mood AS m, TIMESTAMP_NS '2024-01-02 03:04:05.123456789' AS ns",
+    );
+    expect(table.batches.flatMap((b: RecordBatch) => batchRows(b, 10))).toEqual([
+      ['ok', '2024-01-02 03:04:05.123456789'],
+    ]);
+  });
+});
+
 describe('export', () => {
   it('writes CSV byte for byte', () => {
     const csv = new TextDecoder().decode(exported('SELECT * FROM people ORDER BY id', 'csv'));
@@ -245,6 +343,12 @@ describe('export', () => {
           (r: { column_name: string; column_type: string }) => `${r.column_name} ${r.column_type}`,
         ),
     );
+  });
+
+  it('exports SUMMARIZE through the wrapped COPY', () => {
+    const csv = new TextDecoder().decode(exported('SUMMARIZE orders', 'csv'));
+    expect(csv.split('\n')[0]).toMatch(/^column_name,column_type,min,max,/);
+    expect(csv.split('\n')).toHaveLength(5);
   });
 
   it('exports DESCRIBE through the wrapped COPY', () => {

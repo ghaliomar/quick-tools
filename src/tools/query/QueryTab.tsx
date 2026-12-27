@@ -2,7 +2,7 @@ import type { TargetedKeyboardEvent } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { copyText } from '../../shared/clipboard';
 import { downloadBytes } from '../../shared/download';
-import { Button, FileDrop, TextAreaField, ToolColumns, type ToastState } from '../../ui';
+import { Button, FileDrop, TextAreaField, type ToastState } from '../../ui';
 import type { Engine, QueryResult } from './engine';
 import { queryErrorText } from './errors';
 import { fileKind, QUERY_ACCEPT, type FileKind } from './files';
@@ -83,7 +83,7 @@ export function QueryTab({ sql, onSql, toast }: QueryTabProps) {
   const [working, setWorkingState] = useState(false);
   const [busy, setBusy] = useState<Busy | null>(null);
   const [now, setNow] = useState(0);
-  const [loading, setLoading] = useState<string | null>(null);
+  const [loading, setLoading] = useState<{ loaded: number; total: number } | null>(null);
   const [result, setResult] = useState<QueryResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -105,17 +105,11 @@ export function QueryTab({ sql, onSql, toast }: QueryTabProps) {
   const getEngine = async (): Promise<Engine> => {
     if (engineRef.current) return engineRef.current;
     starting.current ??= (async () => {
-      setLoading('Loading DuckDB…');
+      setLoading({ loaded: 0, total: 0 });
       try {
         const { Engine } = await import('./engine');
         const engine = new Engine();
-        await engine.start((loaded, total) =>
-          setLoading(
-            total > 0
-              ? `Loading DuckDB… ${mb(loaded)} of ${mb(total)} MB`
-              : `Loading DuckDB… ${mb(loaded)} MB`,
-          ),
-        );
+        await engine.start((loaded, total) => setLoading({ loaded, total }));
         engineRef.current = engine;
         return engine;
       } finally {
@@ -217,8 +211,27 @@ export function QueryTab({ sql, onSql, toast }: QueryTabProps) {
       toast.show('DuckDB was started again to stop the query. Tables made by queries are gone.');
   };
 
+  /** Set while files dropped together are handled, so their messages are listed together. */
+  const dropping = useRef(false);
+
+  /** Files that do not match the accepted types: each gets a message, even while busy. */
+  const onReject = (files: File[]) => {
+    const refused = files.map((file) => {
+      const kind = fileKind(file);
+      return typeof kind === 'string'
+        ? `${file.name}: not a CSV, TSV, JSON, NDJSON, Parquet or Excel (.xlsx) file.`
+        : kind.refused;
+    });
+    setNotes((notes) => (dropping.current ? [...notes, ...refused] : refused));
+  };
+
   const onFiles = async (files: File[]) => {
-    if (workingRef.current) return;
+    dropping.current = true;
+    queueMicrotask(() => (dropping.current = false));
+    if (workingRef.current) {
+      setNotes(['Wait for the query to finish, then open the files again.']);
+      return;
+    }
     const messages: string[] = [];
     const accepted: { file: File; kind: FileKind }[] = [];
     for (const file of files) {
@@ -228,13 +241,15 @@ export function QueryTab({ sql, onSql, toast }: QueryTabProps) {
     }
     setNotes(messages);
     if (accepted.length === 0) return;
+    /** Messages for this drop, added to those of files refused alongside it. */
+    const reported = messages.length;
     setWorking(true);
     setError(null);
     let engine: Engine;
     try {
       engine = await getEngine();
     } catch (e) {
-      setNotes([...messages, `DuckDB could not start: ${queryErrorText(e)}`]);
+      setNotes((notes) => [...notes, `DuckDB could not start: ${queryErrorText(e)}`]);
       setWorking(false);
       return;
     }
@@ -271,7 +286,8 @@ export function QueryTab({ sql, onSql, toast }: QueryTabProps) {
         messages.push(`${file.name}: ${queryErrorText(e)}`);
       }
     }
-    setNotes(messages);
+    const later = messages.slice(reported);
+    if (later.length) setNotes((notes) => [...notes, ...later]);
     // New tables are listed in the order the files were opened.
     for (const name of added)
       if (!cache.current.has(name))
@@ -409,92 +425,109 @@ export function QueryTab({ sql, onSql, toast }: QueryTabProps) {
 
   const showBusy = busy && now - busy.started >= BUSY_AFTER_MS;
 
-  const settings = (
-    <>
-      <FileDrop
-        accept={QUERY_ACCEPT}
-        multiple
-        onFiles={(f) => void onFiles(f)}
-        onReject={(f) => void onFiles(f)}
+  const tableList =
+    tables.length === 0 ? (
+      <p class="query-empty">Each file becomes a table named after it.</p>
+    ) : (
+      <TableList
+        tables={tables}
+        check={check}
+        onRename={rename}
+        onCsv={(name, options) => void setCsv(name, options)}
+        onRemove={(name) => void remove(name)}
         disabled={working}
-      >
-        or drop CSV, TSV, JSON, NDJSON, Parquet or .xlsx files here
-      </FileDrop>
-      {notes.length > 0 && (
-        <ul class="query-notes" aria-live="polite">
-          {notes.map((note, i) => (
-            <li key={i} class="ui-error query-pre">
-              {note}
-            </li>
-          ))}
-        </ul>
-      )}
-      {tables.length === 0 ? (
-        <p class="query-empty">Each file becomes a table named after it.</p>
-      ) : (
-        <TableList
-          tables={tables}
-          check={check}
-          onRename={rename}
-          onCsv={(name, options) => void setCsv(name, options)}
-          onRemove={(name) => void remove(name)}
-          disabled={working}
-        />
-      )}
-    </>
-  );
-
-  return (
-    <ToolColumns settings={settings} settingsLabel="Files and tables">
-      <TextAreaField
-        label="SQL"
-        id="query-sql"
-        value={sql}
-        onInput={onSql}
-        onKeyDown={onKeyDown}
-        hint="Ctrl+Enter (⌘+Enter on a Mac) runs it."
-        error={error === null ? undefined : <span class="query-pre">{error}</span>}
-        rows={6}
-        mono
-        spellcheck={false}
-        autoComplete="off"
-        autoCapitalize="off"
       />
-      <div class="ui-actions">
-        <Button variant="primary" onClick={() => void run()} disabled={working}>
-          Run
-        </Button>
-        {loading && <p class="query-busy">{loading}</p>}
-        {showBusy && (
-          <p class="query-busy">
-            {busy.label}…{' '}
-            <span aria-hidden="true">{Math.floor((now - busy.started) / 1000)} s</span>
-            {busy.cancellable && (
-              <Button variant="text" onClick={() => void cancel()}>
-                Cancel
-              </Button>
+    );
+
+  // Files, then the SQL and the result, then the tables: on a narrow screen the SQL comes before
+  // the table settings. On a wide one the files and tables share the left column.
+  return (
+    <div class="query-layout">
+      <section class="query-files" aria-label="Files">
+        <FileDrop
+          accept={QUERY_ACCEPT}
+          multiple
+          onFiles={(f) => void onFiles(f)}
+          onReject={onReject}
+          disabled={working}
+        >
+          or drop CSV, TSV, JSON, NDJSON, Parquet or .xlsx files here
+        </FileDrop>
+        {notes.length > 0 && (
+          <ul class="query-notes" aria-live="polite">
+            {notes.map((note, i) => (
+              <li key={i} class="ui-error query-pre">
+                {note}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <div class="query-main">
+        <TextAreaField
+          label="SQL"
+          id="query-sql"
+          value={sql}
+          onInput={onSql}
+          onKeyDown={onKeyDown}
+          hint="Ctrl+Enter (⌘+Enter on a Mac) runs it."
+          error={error === null ? undefined : <span class="query-pre">{error}</span>}
+          rows={6}
+          mono
+          spellcheck={false}
+          autoComplete="off"
+          autoCapitalize="off"
+        />
+        <div class="ui-actions">
+          <Button variant="primary" onClick={() => void run()} disabled={working}>
+            Run
+          </Button>
+          <p class="query-busy" aria-live="polite">
+            {loading && (
+              <>
+                Loading DuckDB…{' '}
+                {loading.total > 0 && (
+                  <span aria-hidden="true">
+                    {mb(loading.loaded)} of {mb(loading.total)} MB
+                  </span>
+                )}
+              </>
             )}
           </p>
+          {showBusy && (
+            <p class="query-busy">
+              {busy.label}…{' '}
+              <span aria-hidden="true">{Math.floor((now - busy.started) / 1000)} s</span>
+              {busy.cancellable && (
+                <Button variant="text" onClick={() => void cancel()}>
+                  Cancel
+                </Button>
+              )}
+            </p>
+          )}
+        </div>
+        <p class="query-status" aria-live="polite" data-done={done}>
+          {status ?? (result ? resultLine(result) : '')}
+        </p>
+        {result && result.columns.length > 0 && (
+          <>
+            <ResultTable columns={result.columns} rows={result.rows} />
+            <div class="ui-actions query-export" role="group" aria-label="Export the whole result">
+              {EXPORT_FORMATS.map((f) => (
+                <Button key={f.value} onClick={() => void download(f.value)} disabled={working}>
+                  Download {f.label}
+                </Button>
+              ))}
+              <Button onClick={() => void copyTsv()} disabled={working}>
+                Copy as TSV
+              </Button>
+            </div>
+          </>
         )}
       </div>
-      <p class="query-status" aria-live="polite" data-done={done}>
-        {status ?? (result ? resultLine(result) : '')}
-      </p>
-      {result && result.columns.length > 0 && (
-        <>
-          <ResultTable columns={result.columns} rows={result.rows} />
-          <div class="ui-actions query-export" role="group" aria-label="Export the whole result">
-            {EXPORT_FORMATS.map((f) => (
-              <Button key={f.value} onClick={() => void download(f.value)} disabled={working}>
-                Download {f.label}
-              </Button>
-            ))}
-            <Button onClick={() => void copyTsv()} disabled={working}>
-              Copy as TSV
-            </Button>
-          </div>
-        </>
-      )}
-    </ToolColumns>
+      <section class="query-tables-column" aria-label="Tables">
+        {tableList}
+      </section>
+    </div>
   );
 }

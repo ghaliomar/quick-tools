@@ -15,13 +15,15 @@ import wasmModule from '@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url';
 import jsonExtension from './extensions/json.duckdb_extension.wasm?url';
 import parquetExtension from './extensions/parquet.duckdb_extension.wasm?url';
 import type { Table } from 'apache-arrow';
-import { NO_EXTENSIONS } from './errors';
-import { batchRows, resultColumns, type ResultColumn } from './format';
+import { isParserError, NO_EXTENSIONS } from './errors';
+import { batchRows, isNumericTypeName, resultColumns, type ResultColumn } from './format';
 import { SETTINGS, SHOWN_ROWS } from './limits';
 import {
   copyStatements,
   countStatement,
   createView,
+  describeStatement,
+  displayStatement,
   isExtensionStatement,
   quoteIdent,
   quoteString,
@@ -112,6 +114,8 @@ export class Engine {
   #running: Promise<unknown> | null = null;
   /** Ends the running job at once, when DuckDB is started again under it. */
   #abort: (() => void) | null = null;
+  /** Settles when a restart in progress has finished. */
+  #restarting: Promise<void> | null = null;
   #exportCount = 0;
 
   /** Starts DuckDB. `progress` follows the download of the WebAssembly module. */
@@ -148,6 +152,12 @@ export class Engine {
     return { db: this.#db, user: this.#user, meta: this.#meta };
   }
 
+  /** The database, once any restart in progress has finished. */
+  async #ready() {
+    await this.#restarting?.catch(() => undefined);
+    return this.#parts();
+  }
+
   /** A name for a file in DuckDB's file system, unique among the files opened. */
   #pathFor(fileName: string): string {
     let path = fileName.replace(/[\\/]/g, '_') || 'file';
@@ -162,7 +172,7 @@ export class Engine {
 
   /** Registers a file and makes a view named `name` that reads it. Throws when DuckDB cannot read it. */
   async addFile(file: File, name: string, reader: Reader): Promise<string> {
-    const { db, meta } = this.#parts();
+    const { db, meta } = await this.#ready();
     const path = this.#pathFor(file.name);
     await db.registerFileHandle(path, file, DuckDBDataProtocol.BROWSER_FILEREADER, true);
     try {
@@ -180,14 +190,18 @@ export class Engine {
 
   /** Makes a table from an Arrow table (an Excel sheet). */
   async addArrow(name: string, table: Table): Promise<void> {
-    const { meta } = this.#parts();
-    await meta.insertArrowTable(table, { name, create: true });
+    await this.#ready();
+    await this.#insertArrow(name, table);
+  }
+
+  async #insertArrow(name: string, table: Table): Promise<void> {
+    await this.#parts().meta.insertArrowTable(table, { name, create: true });
     this.#sources.push({ kind: 'arrow', name, table });
   }
 
   /** Reads a file again with other CSV settings. */
   async setReader(name: string, reader: Reader): Promise<void> {
-    const { meta } = this.#parts();
+    const { meta } = await this.#ready();
     const source = this.#sources.find((s) => s.kind === 'file' && s.name === name) as
       FileSource | undefined;
     if (!source) return;
@@ -203,7 +217,7 @@ export class Engine {
   }
 
   async rename(from: string, to: string, kind: 'view' | 'table'): Promise<void> {
-    const { meta } = this.#parts();
+    const { meta } = await this.#ready();
     await meta.query(
       `ALTER ${kind === 'view' ? 'VIEW' : 'TABLE'} ${quoteIdent(from)} RENAME TO ${quoteIdent(to)}`,
     );
@@ -211,7 +225,7 @@ export class Engine {
   }
 
   async remove(name: string, kind: 'view' | 'table'): Promise<void> {
-    const { db, meta } = this.#parts();
+    const { db, meta } = await this.#ready();
     await meta.query(`DROP ${kind === 'view' ? 'VIEW' : 'TABLE'} IF EXISTS ${quoteIdent(name)}`);
     const source = this.#sources.find((s) => s.name === name);
     this.#sources = this.#sources.filter((s) => s !== source);
@@ -223,7 +237,7 @@ export class Engine {
 
   /** Tables and views in the database, with their columns. Row counts come from `rowCount`. */
   async tables(): Promise<{ name: string; kind: 'view' | 'table' }[]> {
-    const { meta } = this.#parts();
+    const { meta } = await this.#ready();
     const result = await meta.query(
       "SELECT table_name AS name, table_type AS type FROM information_schema.tables WHERE table_schema = 'main' ORDER BY table_name",
     );
@@ -234,7 +248,7 @@ export class Engine {
   }
 
   async columns(name: string): Promise<Column[]> {
-    const { meta } = this.#parts();
+    const { meta } = await this.#ready();
     const result = await meta.query(`DESCRIBE ${quoteIdent(name)}`);
     return result.toArray().map((row: { column_name: string; column_type: string }) => ({
       name: row.column_name,
@@ -243,7 +257,7 @@ export class Engine {
   }
 
   async rowCount(name: string): Promise<number> {
-    const { meta } = this.#parts();
+    const { meta } = await this.#ready();
     const result = await meta.query(`SELECT count(*) AS n FROM ${quoteIdent(name)}`);
     return Number(result.getChildAt(0)?.get(0) ?? 0);
   }
@@ -253,9 +267,10 @@ export class Engine {
     if (!this.#running) return false;
     this.#cancelled = true;
     const running = this.#running;
-    await this.#user?.cancelSent().catch(() => false);
-    // A step that DuckDB cannot interrupt (reading a whole file for one batch) is stopped by
-    // starting DuckDB again.
+    // The worker answers only between steps of the query, so this is not awaited. A step that
+    // DuckDB cannot interrupt (a long regular expression, reading a whole file for one batch)
+    // is stopped by starting DuckDB again.
+    void this.#user?.cancelSent().catch(() => false);
     const settled = await Promise.race([
       running.then(
         () => true,
@@ -269,7 +284,15 @@ export class Engine {
   }
 
   /** Starts DuckDB again and brings back the opened files. Tables made by queries are lost. */
-  async restart(progress?: Progress): Promise<void> {
+  restart(progress?: Progress): Promise<void> {
+    const restarting = this.#restart(progress);
+    this.#restarting = restarting;
+    return restarting.finally(() => {
+      if (this.#restarting === restarting) this.#restarting = null;
+    });
+  }
+
+  async #restart(progress?: Progress): Promise<void> {
     this.#abort?.();
     this.#worker?.terminate();
     this.#db = null;
@@ -291,7 +314,7 @@ export class Engine {
           );
           await this.#parts().meta.query(createView(s.name, s.path, s.reader));
           this.#sources.push(s);
-        } else await this.addArrow(s.name, s.table);
+        } else await this.#insertArrow(s.name, s.table);
       } catch {
         // A file that can no longer be read is left out.
       }
@@ -330,7 +353,7 @@ export class Engine {
   /** Runs a script. The last statement's result is returned, its first rows as text. */
   run(script: string): Promise<QueryResult> {
     return this.#guard(async () => {
-      const { user } = this.#parts();
+      const { user } = await this.#ready();
       const started = performance.now();
       const statements = splitStatements(script);
       if (statements.length === 0) throw new Error('Type a query first.');
@@ -340,15 +363,50 @@ export class Engine {
         await user.send(s);
         this.#check();
       }
-      const reader = await user.send(last, true);
+      // Most statements can be read as a subquery: DuckDB then gives the types by name and
+      // prints the values. Others (CALL, PRAGMA, EXPLAIN, INSERT … RETURNING) are run as they
+      // are, with the values printed here from Arrow.
+      let described: ResultColumn[] | null = null;
+      try {
+        const table = await (await user.send(describeStatement(last))).readAll();
+        described = table.flatMap((b) =>
+          (b.toArray() as unknown as { column_name: string; column_type: string }[]).map((r) => ({
+            name: r.column_name,
+            type: r.column_type,
+            numeric: isNumericTypeName(r.column_type),
+          })),
+        );
+      } catch (error) {
+        this.#check();
+        if (!isParserError(error)) throw error;
+      }
+      this.#check();
+      if (!described) {
+        // Read whole: DuckDB-Wasm's streamed results leave out ENUM dictionaries. These statements
+        // are rarely large, and Cancel still stops them by starting DuckDB again.
+        const table = await user.query(last);
+        this.#check();
+        const rows: (string | null)[][] = [];
+        for (const batch of table.batches) {
+          if (rows.length >= SHOWN_ROWS) break;
+          rows.push(...batchRows(batch, SHOWN_ROWS - rows.length));
+        }
+        return {
+          columns: resultColumns(table.schema.fields),
+          rows,
+          total: table.numRows,
+          ms: performance.now() - started,
+          statement: last,
+        };
+      }
+      const reader = await user.send(displayStatement(last), true);
       this.#check();
       const rows: (string | null)[][] = [];
-      let columns: ResultColumn[] = [];
+      const columns: ResultColumn[] = described;
       let seen = 0;
       let more = false;
       for await (const batch of reader) {
         this.#check();
-        if (seen === 0) columns = resultColumns(batch.schema.fields);
         if (rows.length < SHOWN_ROWS) rows.push(...batchRows(batch, SHOWN_ROWS - rows.length));
         seen += batch.numRows;
         if (seen > SHOWN_ROWS) {
@@ -356,9 +414,6 @@ export class Engine {
           break;
         }
       }
-      // An empty result has no batches; the reader knows the schema once it has been read.
-      if (seen === 0)
-        columns = resultColumns((reader.schema as typeof reader.schema | undefined)?.fields ?? []);
       let total: number | null = seen;
       if (more) {
         try {
@@ -379,7 +434,7 @@ export class Engine {
   /** Writes a statement's whole result in a format, through DuckDB's COPY. */
   exportResult(statement: string, format: ExportFormat): Promise<Uint8Array> {
     return this.#guard(async () => {
-      const { db, user } = this.#parts();
+      const { db, user } = await this.#ready();
       const file = `export-${++this.#exportCount}.${format === 'tsv' ? 'tsv' : format}`;
       const [plain, wrapped] = copyStatements(statement, file, format);
       try {
@@ -387,7 +442,8 @@ export class Engine {
           await user.send(plain as string);
         } catch (error) {
           this.#check();
-          if (!/Parser Error/i.test(String(error))) throw error;
+          // DESCRIBE, SHOW and SUMMARIZE only work inside COPY as a subquery.
+          if (!isParserError(error)) throw error;
           await user.send(wrapped as string);
         }
         this.#check();

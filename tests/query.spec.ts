@@ -104,7 +104,8 @@ test('opens each format and queries it', async ({ page }) => {
 
   // Text with a comma, quotes, a line break and UTF-8; NULL shown apart from text; numbers right.
   const rows = await bodyRows(page);
-  expect(rows[1]).toEqual(['2', 'Zoë "Z" Ölund', 'Malmö', '2023-11-02', '88']);
+  // Values are DuckDB's own text, so a DOUBLE of 88 reads 88.0.
+  expect(rows[1]).toEqual(['2', 'Zoë "Z" Ölund', 'Malmö', '2023-11-02', '88.0']);
   expect(rows[2]).toEqual(['3', 'Line\nBreak', '東京', '2024-03-30', 'NULL']);
   await expect(result(page).locator('td.query-null')).toHaveCount(1);
   await expect(result(page).locator('thead th').nth(4)).toHaveClass(/query-num/);
@@ -142,9 +143,9 @@ test('joins tables, renames one and changes CSV settings', async ({ page }) => {
     /^3 rows/,
   );
   expect(await bodyRows(page)).toEqual([
-    ['Zoë "Z" Ölund', '30'],
+    ['Zoë "Z" Ölund', '30.0'],
     ['Ada, Countess', '19.75'],
-    ['Bob', '5'],
+    ['Bob', '5.0'],
   ]);
 
   // Rename: a keyword is refused, a plain name works.
@@ -227,7 +228,7 @@ test('Cancel stops a long query', async ({ page }) => {
   await page.getByRole('button', { name: 'Run' }).click();
   const cancel = page.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeVisible();
-  await expect(page.locator('.query-busy')).toContainText('Running…');
+  await expect(page.locator('.query-busy').filter({ hasText: 'Running…' })).toBeVisible();
   await cancel.click();
   await expect(status(page)).toHaveText('Cancelled.');
   await expect(cancel).toBeHidden();
@@ -331,6 +332,21 @@ test('queries never reach another host', async ({ page, context }) => {
   // A function from an extension that is not loaded is not fetched.
   await run(page, 'SELECT st_point(1, 2)');
   await expect(sqlError(page)).toContainText(NO_EXTENSIONS);
+  // ATTACH of an SQLite file makes DuckDB try to download sqlite_scanner: the policy refuses it.
+  await run(page, "ATTACH 'https://example.org/data.db' AS remote (TYPE sqlite)");
+  await expect(sqlError(page)).not.toHaveText('');
+  await expect(status(page)).toHaveText('');
+  // The settings stay locked with extension loading off.
+  await run(
+    page,
+    "SELECT name, value FROM duckdb_settings() WHERE name IN ('autoinstall_known_extensions', 'autoload_known_extensions', 'lock_configuration') ORDER BY name",
+    /^3 rows/,
+  );
+  expect(await bodyRows(page)).toEqual([
+    ['autoinstall_known_extensions', 'false'],
+    ['autoload_known_extensions', 'false'],
+    ['lock_configuration', 'true'],
+  ]);
 
   // The policy covers the page and workers started from blob: URLs, as DuckDB's is.
   const blocked = await page.evaluate(async () => {
@@ -338,18 +354,29 @@ test('queries never reach another host', async ({ page, context }) => {
       () => 'fetched',
       () => 'blocked',
     );
-    const source = `try { const x = new XMLHttpRequest(); x.open('GET', 'https://example.org/', false); x.send(); postMessage('fetched'); } catch (e) { postMessage('blocked'); }`;
-    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-    const worker = await new Promise<string>((resolve) => {
-      const w = new Worker(url);
-      w.onmessage = (e: MessageEvent<string>) => resolve(e.data);
-    });
-    return { page, worker };
+    const inWorker = (source: string) => {
+      const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+      return new Promise<string>((resolve) => {
+        const w = new Worker(url);
+        w.onmessage = (e: MessageEvent<string>) => resolve(e.data);
+      });
+    };
+    const worker = await inWorker(
+      `try { const x = new XMLHttpRequest(); x.open('GET', 'https://example.org/', false); x.send(); postMessage('fetched'); } catch (e) { postMessage('blocked'); }`,
+    );
+    const script = await inWorker(
+      `try { importScripts('https://example.org/x.js'); postMessage('loaded'); } catch (e) { postMessage('blocked'); }`,
+    );
+    return { page, worker, script };
   });
-  expect(blocked).toEqual({ page: 'blocked', worker: 'blocked' });
+  expect(blocked).toEqual({ page: 'blocked', worker: 'blocked', script: 'blocked' });
   expect(reached).toEqual([]);
-  expect(new Set(refused)).toEqual(
-    new Set([
+  // Every refused request went to the hosts the queries named, or to DuckDB's extension site.
+  expect(
+    refused.filter((u) => !/^https?:\/\/(example\.org|extensions\.duckdb\.org)\//.test(u)),
+  ).toEqual([]);
+  expect(refused).toEqual(
+    expect.arrayContaining([
       'https://example.org/data.csv',
       'https://example.org/data.parquet',
       'http://example.org/data.json',
@@ -357,6 +384,123 @@ test('queries never reach another host', async ({ page, context }) => {
       'https://example.org/',
     ]),
   );
+});
+
+test('shows ENUM, HUGEINT, BIT and nanosecond timestamps as DuckDB prints them', async ({
+  page,
+}) => {
+  const problems = await open(page);
+  await openFiles(page, ['people.csv']);
+  await expect(status(page)).toHaveText(/^4 rows/);
+  await run(
+    page,
+    "CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy'); SELECT 'ok'::mood AS m, 170141183460469231731687303715884105727::HUGEINT AS h, '10110'::BIT AS b, TIMESTAMP_NS '2024-01-02 03:04:05.123456789' AS ns",
+    /^1 row/,
+  );
+  expect(await bodyRows(page)).toEqual([
+    ['ok', '170141183460469231731687303715884105727', '10110', '2024-01-02 03:04:05.123456789'],
+  ]);
+  expect(await result(page).locator('.query-col-type').allTextContents()).toEqual([
+    "ENUM('sad', 'ok', 'happy')",
+    'HUGEINT',
+    'BIT',
+    'TIMESTAMP_NS',
+  ]);
+  await expect(result(page).locator('thead th').nth(1)).toHaveClass(/query-num/);
+  // INSERT … RETURNING cannot be a subquery, so its values are printed from Arrow.
+  await run(
+    page,
+    "CREATE TABLE moods (m mood, t TIMESTAMP_NS); INSERT INTO moods VALUES ('happy', TIMESTAMP_NS '2024-01-02 03:04:05.000000001') RETURNING *",
+    /^1 row/,
+  );
+  expect(await bodyRows(page)).toEqual([['happy', '2024-01-02 03:04:05.000000001']]);
+  expect(problems).toEqual([]);
+});
+
+test('exports DESCRIBE and SUMMARIZE results', async ({ page }) => {
+  const problems = await open(page);
+  await openFiles(page, ['orders.tsv']);
+  await expect(status(page)).toHaveText(/^4 rows/);
+  const save = async (label: string) => {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: label }).click();
+    return readFileSync((await (await download).path()) ?? '', 'utf8');
+  };
+  await run(page, 'DESCRIBE orders', /^3 rows/);
+  const describe = await save('Download CSV');
+  expect(describe.split('\n')[0]).toBe('column_name,column_type,null,key,default,extra');
+  expect(describe).toContain('amount,DOUBLE');
+  await run(page, 'SUMMARIZE orders', /^3 rows/);
+  const summary = JSON.parse(await save('Download JSON')) as { column_name: string }[];
+  expect(summary.map((r) => r.column_name)).toEqual(['order_id', 'person_id', 'amount']);
+  await expect(sqlError(page)).toHaveText('');
+  expect(problems).toEqual([]);
+});
+
+test('Cancel starts DuckDB again when a query cannot be interrupted', async ({ page }) => {
+  test.setTimeout(150_000);
+  const problems = await open(page);
+  await openFiles(page, ['people.csv', 'book.xlsx']);
+  await expect(status(page)).toHaveText(/^4 rows/);
+  await run(page, 'CREATE TABLE keep AS SELECT 1 AS x');
+  await expect(page.locator('.query-table')).toHaveCount(4);
+  // One long regular expression call, which DuckDB checks for cancellation only at its end.
+  await sql(page).fill("SELECT length(regexp_replace(repeat('ab', 150000000), 'a', 'c', 'g'))");
+  await page.getByRole('button', { name: 'Run' }).click();
+  const cancel = page.getByRole('button', { name: 'Cancel' });
+  await expect(cancel).toBeVisible();
+  await page.waitForTimeout(500);
+  const started = Date.now();
+  await cancel.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'DuckDB was started again' }),
+  ).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(status(page)).toHaveText('Cancelled.');
+  await expect(page.getByRole('button', { name: 'Run' })).toBeEnabled();
+  expect(Date.now() - started).toBeLessThan(30_000);
+  // The opened files are back, the table made by a query is gone.
+  const names = page.locator('.query-table').getByLabel('Table name');
+  await expect(names).toHaveCount(3);
+  expect(await names.evaluateAll((i) => i.map((x) => (x as HTMLInputElement).value))).toEqual([
+    'people',
+    'book_people',
+    'book_totals',
+  ]);
+  await run(page, 'SELECT count(*) FROM people', /^1 row/);
+  expect(await bodyRows(page)).toEqual([['4']]);
+  await run(page, 'SELECT count(*) FROM book_people', /^1 row/);
+  expect(await bodyRows(page)).toEqual([['3']]);
+  await run(page, 'SELECT * FROM keep');
+  await expect(sqlError(page)).toContainText('Table with name keep does not exist');
+  // The settings are locked again after the restart.
+  await run(
+    page,
+    "SELECT value FROM duckdb_settings() WHERE name = 'autoload_known_extensions'",
+    /^1 row/,
+  );
+  expect(await bodyRows(page)).toEqual([['false']]);
+  expect(problems).toEqual([]);
+});
+
+test('lists refused files dropped with accepted ones', async ({ page }) => {
+  await open(page);
+  const drop = page.locator('.query-files .ui-drop');
+  const data = await page.evaluateHandle(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['a,b\n1,2\n'], 'ok.csv', { type: 'text/csv' }));
+    dt.items.add(new File(['x'], 'old.xls', { type: 'application/vnd.ms-excel' }));
+    dt.items.add(new File(['x'], 'photo.png', { type: 'image/png' }));
+    return dt;
+  });
+  await drop.dispatchEvent('drop', { dataTransfer: data });
+  await expect(status(page)).toHaveText(/^1 row/, { timeout: 60_000 });
+  await expect(page.locator('.query-notes li')).toHaveText([
+    'old.xls: .xls files can’t be read here. Save it as .xlsx or CSV.',
+    'photo.png: not a CSV, TSV, JSON, NDJSON, Parquet or Excel (.xlsx) file.',
+  ]);
+  await expect(page.locator('.query-table')).toHaveCount(1);
 });
 
 test('Convert tab round trips JSON, YAML and TOML', async ({ page }) => {

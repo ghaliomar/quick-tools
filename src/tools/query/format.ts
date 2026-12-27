@@ -90,6 +90,13 @@ export function blobText(bytes: Uint8Array): string {
   return out;
 }
 
+/** True for DuckDB type names whose values are numbers, such as `BIGINT` or `DECIMAL(10,2)`. */
+export function isNumericTypeName(name: string): boolean {
+  return /^(?:U?(?:TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT)|FLOAT|DOUBLE|DECIMAL(?:\(.*\))?|BIGNUM|VARINT)$/.test(
+    name,
+  );
+}
+
 /** True for column types whose values are numbers, which the table aligns right. */
 export function isNumeric(type: DataType): boolean {
   return DataType.isInt(type) || DataType.isFloat(type) || DataType.isDecimal(type);
@@ -190,38 +197,96 @@ function floatText(n: number): string {
   return String(n);
 }
 
-/** Text for row `index` of an interval column, read from its buffers (Arrow JS cannot read it). */
-function intervalCell(vector: Vector, index: number): string | null {
+/** The chunk of a column holding row `index`, and the row's position in it; null for NULL. */
+function locate(
+  vector: Vector,
+  index: number,
+): { data: Vector['data'][number]; at: number } | null {
   let i = index;
   for (const data of vector.data) {
     if (i >= data.length) {
       i -= data.length;
       continue;
     }
+    const at = data.offset + i;
     if (data.nullCount > 0 && data.nullBitmap) {
-      const bit = data.offset + i;
-      if (!((data.nullBitmap[bit >> 3] ?? 0) & (1 << (bit & 7)))) return null;
+      if (!((data.nullBitmap[at >> 3] ?? 0) & (1 << (at & 7)))) return null;
     }
-    const values = data.values as Int32Array;
-    const unit = (data.type as { unit: IntervalUnit }).unit;
-    if (unit === IntervalUnit.MONTH_DAY_NANO) {
-      const at = (data.offset + i) * 4;
-      const nanos = (BigInt(values[at + 3] ?? 0) << 32n) | BigInt((values[at + 2] ?? 0) >>> 0);
-      return intervalText(values[at] ?? 0, values[at + 1] ?? 0, nanos);
-    }
-    if (unit === IntervalUnit.DAY_TIME) {
-      const at = (data.offset + i) * 2;
-      return intervalText(0, values[at] ?? 0, BigInt(values[at + 1] ?? 0) * 1_000_000n);
-    }
-    return intervalText(values[data.offset + i] ?? 0, 0, 0n);
+    return { data, at };
   }
   return null;
+}
+
+/** Text for an interval, read from its buffers (Arrow JS cannot read it). */
+function intervalCell(vector: Vector, index: number): string | null {
+  const cell = locate(vector, index);
+  if (!cell) return null;
+  const values = cell.data.values as Int32Array;
+  const unit = (cell.data.type as { unit: IntervalUnit }).unit;
+  if (unit === IntervalUnit.MONTH_DAY_NANO) {
+    const at = cell.at * 4;
+    const nanos = (BigInt(values[at + 3] ?? 0) << 32n) | BigInt((values[at + 2] ?? 0) >>> 0);
+    return intervalText(values[at] ?? 0, values[at + 1] ?? 0, nanos);
+  }
+  if (unit === IntervalUnit.DAY_TIME) {
+    const at = cell.at * 2;
+    return intervalText(0, values[at] ?? 0, BigInt(values[at + 1] ?? 0) * 1_000_000n);
+  }
+  return intervalText(values[cell.at] ?? 0, 0, 0n);
+}
+
+const UNIT_DIGITS: Record<number, number> = {
+  [TimeUnit.SECOND]: 0,
+  [TimeUnit.MILLISECOND]: 3,
+  [TimeUnit.MICROSECOND]: 6,
+  [TimeUnit.NANOSECOND]: 9,
+};
+
+/** A timestamp from its stored integer in the given unit, every digit kept. */
+export function exactTimestampText(raw: bigint, unit: TimeUnit): string {
+  const digits = UNIT_DIGITS[unit] ?? 0;
+  const per = 10n ** BigInt(digits);
+  let seconds = raw / per;
+  let rest = raw % per;
+  if (rest < 0n) {
+    rest += per;
+    seconds -= 1n;
+  }
+  const d = new Date(Number(seconds) * 1000);
+  const time = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  const frac = digits && rest ? `.${String(rest).padStart(digits, '0').replace(/0+$/, '')}` : '';
+  return `${dateText(d.getTime())} ${time}${frac}`;
+}
+
+/** Text for a timestamp, read from its buffer so that no digit is rounded away. */
+function timestampCell(vector: Vector, index: number): string | null {
+  const cell = locate(vector, index);
+  if (!cell) return null;
+  const type = cell.data.type as unknown as { unit: TimeUnit; timezone?: string | null };
+  const values = cell.data.values as BigInt64Array | Int32Array;
+  const raw =
+    values instanceof BigInt64Array
+      ? (values[cell.at] ?? 0n)
+      : (BigInt(values[cell.at * 2 + 1] ?? 0) << 32n) | BigInt((values[cell.at * 2] ?? 0) >>> 0);
+  return exactTimestampText(raw, type.unit) + (type.timezone ? '+00' : '');
+}
+
+/** Text for an ENUM value, looked up in the column's dictionary. */
+function dictionaryCell(vector: Vector, index: number): string | null {
+  const cell = locate(vector, index);
+  if (!cell) return null;
+  const key = Number((cell.data.values as ArrayLike<number | bigint>)[cell.at] ?? 0);
+  const dictionary = cell.data.dictionary;
+  if (!dictionary) return null;
+  return valueText(dictionary.get(key), dictionary.type as DataType);
 }
 
 /** Text for one cell of a column. */
 export function cellText(vector: Vector, index: number): string | null {
   const type = vector.type as DataType;
   if (DataType.isInterval(type)) return intervalCell(vector, index);
+  if (DataType.isTimestamp(type)) return timestampCell(vector, index);
+  if (DataType.isDictionary(type)) return dictionaryCell(vector, index);
   return valueText(vector.get(index), type);
 }
 

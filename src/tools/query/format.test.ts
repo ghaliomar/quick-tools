@@ -19,6 +19,7 @@ import {
   blobText,
   dateText,
   decimalText,
+  exactTimestampText,
   intervalText,
   isNumeric,
   timestampText,
@@ -107,5 +108,15 @@ describe('types', () => {
     expect(isNumeric(new Decimal(2, 10, 128))).toBe(true);
     expect(isNumeric(new Utf8())).toBe(false);
     expect(isNumeric(new DateDay())).toBe(false);
+  });
+});
+
+describe('exactTimestampText', () => {
+  it('keeps every digit of the stored unit', () => {
+    expect(exactTimestampText(1704164645123456789n, TimeUnit.NANOSECOND)).toBe(
+      '2024-01-02 03:04:05.123456789',
+    );
+    expect(exactTimestampText(1704164645n, TimeUnit.SECOND)).toBe('2024-01-02 03:04:05');
+    expect(exactTimestampText(-1n, TimeUnit.MICROSECOND)).toBe('1969-12-31 23:59:59.999999');
   });
 });

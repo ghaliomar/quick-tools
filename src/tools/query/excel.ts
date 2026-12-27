@@ -13,7 +13,6 @@ import {
   Table,
   TimestampMillisecond,
   Utf8,
-  vectorFromArray,
   type DataType,
 } from 'apache-arrow';
 
@@ -130,19 +129,75 @@ function arrowType(kind: ColumnKind): DataType {
   }
 }
 
+/**
+ * One column as Arrow data, built from typed arrays. Arrow's builders make their null checks
+ * with `Function()`, which the page's content security policy does not allow.
+ */
+function columnData(column: SheetColumn) {
+  const type = arrowType(column.kind);
+  const length = column.values.length;
+  const nullBitmap = new Uint8Array(Math.ceil(length / 8));
+  let nullCount = 0;
+  column.values.forEach((v, i) => {
+    if (v === null) nullCount += 1;
+    else nullBitmap[i >> 3] = (nullBitmap[i >> 3] ?? 0) | (1 << (i & 7));
+  });
+  const base = { type, length, nullCount, nullBitmap };
+  const values = column.values;
+  switch (column.kind) {
+    case 'integer':
+      return makeData({
+        ...base,
+        type: new Int32(),
+        data: Int32Array.from(values, (v) => Number(v ?? 0)),
+      });
+    case 'number':
+      return makeData({
+        ...base,
+        type: new Float64(),
+        data: Float64Array.from(values, (v) => Number(v ?? 0)),
+      });
+    case 'boolean': {
+      const bits = new Uint8Array(Math.ceil(length / 8));
+      values.forEach((v, i) => {
+        if (v === true) bits[i >> 3] = (bits[i >> 3] ?? 0) | (1 << (i & 7));
+      });
+      return makeData({ ...base, type: new Bool(), data: bits });
+    }
+    case 'date':
+      return makeData({
+        ...base,
+        type: new DateDay(),
+        data: Int32Array.from(values, (v) =>
+          v instanceof Date ? Math.floor(v.getTime() / DAY_MS) : 0,
+        ),
+      });
+    case 'timestamp':
+      return makeData({
+        ...base,
+        type: new TimestampMillisecond(),
+        data: BigInt64Array.from(values, (v) => BigInt(v instanceof Date ? v.getTime() : 0)),
+      });
+    case 'text': {
+      const encoder = new TextEncoder();
+      const parts = values.map((v) => encoder.encode(v === null ? '' : String(v)));
+      const valueOffsets = new Int32Array(length + 1);
+      parts.forEach((p, i) => (valueOffsets[i + 1] = (valueOffsets[i] ?? 0) + p.length));
+      const data = new Uint8Array(valueOffsets[length] ?? 0);
+      parts.forEach((p, i) => data.set(p, valueOffsets[i] ?? 0));
+      return makeData({ ...base, type: new Utf8(), valueOffsets, data });
+    }
+  }
+}
+
 /** An Arrow table with the columns in order (an object of columns would sort names like `2024`). */
 export function arrowTable(columns: readonly SheetColumn[]): Table {
-  const vectors = columns.map((c) => vectorFromArray(c.values, arrowType(c.kind)));
+  const children = columns.map(columnData);
   const fields = columns.map(
-    (c, i) => new Field(c.name, (vectors[i] as (typeof vectors)[number]).type, true),
+    (c, i) => new Field(c.name, children[i]?.type ?? arrowType(c.kind), true),
   );
   const schema = new Schema(fields);
   const length = columns[0]?.values.length ?? 0;
-  const data = makeData({
-    type: new Struct(fields),
-    length,
-    nullCount: 0,
-    children: vectors.map((v) => v.data[0] ?? makeData({ type: v.type, length: 0 })),
-  });
+  const data = makeData({ type: new Struct(fields), length, nullCount: 0, children });
   return new Table(schema, [new RecordBatch(schema, data)]);
 }

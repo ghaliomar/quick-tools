@@ -9,6 +9,7 @@ import './query.css';
 // Copies of the libraries' license files, served with the page.
 import arrowLicense from './LICENSE-arrow.txt?url&no-inline';
 import duckdbLicense from './LICENSE-duckdb.txt?url&no-inline';
+import duckdbNotices from './LICENSE-duckdb-third-party.txt?url&no-inline';
 import excelLicense from './LICENSE-read-excel-file.txt?url&no-inline';
 import tomlLicense from './LICENSE-smol-toml.txt?url&no-inline';
 import yamlLicense from './LICENSE-yaml.txt?url&no-inline';
@@ -64,7 +65,7 @@ export function App() {
         The SQL and the Convert settings are saved in this browser. Opened files, results and
         converted text are not. Queries run in{' '}
         <a href="https://github.com/duckdb/duckdb-wasm">DuckDB-Wasm</a> (
-        <a href={duckdbLicense}>MIT</a>) with{' '}
+        <a href={duckdbLicense}>MIT</a>, <a href={duckdbNotices}>third-party notices</a>) with{' '}
         <a href="https://arrow.apache.org/docs/js/">Apache Arrow</a> (
         <a href={arrowLicense}>Apache-2.0</a>). Excel files are read with{' '}
         <a href="https://gitlab.com/catamphetamine/read-excel-file">read-excel-file</a> (

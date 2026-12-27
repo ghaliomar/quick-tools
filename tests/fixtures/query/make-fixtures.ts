@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32 } from 'node:zlib';
 import { openDuckDB } from './duckdb.ts';
@@ -44,6 +44,7 @@ write(
   ].join('\n'),
 );
 
+// Formatted as Prettier formats JSON, so that the lint check passes on the file.
 write(
   'items.json',
   `${JSON.stringify(
@@ -54,6 +55,9 @@ write(
     ],
     null,
     2,
+  ).replace(
+    /\[\n\s+("[^"\n]*"(?:,\n\s+"[^"\n]*")*)\n\s+\]/g,
+    (_all, items: string) => `[${items.replace(/,\n\s+/g, ', ')}]`,
   )}\n`,
 );
 
@@ -81,6 +85,8 @@ write(
       (4, 'west', 300.10::DECIMAL(10,2), DATE '2024-01-03')
     ) t(person_id, region, amount, day)
   ) TO '${join(here, 'sales.parquet').replaceAll("'", "''")}' (FORMAT parquet)`);
+  // In Node, DuckDB writes to a temporary file first and leaves a copy of it behind.
+  rmSync(join(here, 'tmp_sales.parquet'), { force: true });
 }
 
 // book.xlsx: a minimal workbook with shared strings and a date style.
