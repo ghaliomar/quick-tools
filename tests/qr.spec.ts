@@ -113,6 +113,27 @@ test.describe('content types', () => {
     await expect(password).toHaveAttribute('type', 'password');
     await page.getByLabel('Show').check();
     await expect(password).toHaveAttribute('type', 'text');
+    // The Show setting stays when switching tabs and back.
+    await tab(page, 'Phone');
+    await tab(page, 'Wi-Fi');
+    await expect(password).toHaveAttribute('type', 'text');
+    // Security has the full width of the column, so its longest option fits.
+    const security = page.getByLabel('Security');
+    const ssidBox = await page.getByLabel('Network name (SSID)').boundingBox();
+    const securityBox = await security.boundingBox();
+    expect(securityBox?.width).toBeCloseTo(ssidBox?.width ?? 0, 0);
+    expect(
+      await security.evaluate((el) => {
+        const select = el as HTMLSelectElement;
+        const probe = document.createElement('span');
+        probe.style.font = getComputedStyle(select).font;
+        probe.textContent = select.options[0]?.text ?? '';
+        document.body.append(probe);
+        const fits = probe.getBoundingClientRect().width < select.clientWidth - 40;
+        probe.remove();
+        return fits;
+      }),
+    ).toBe(true);
     await page.getByLabel('Security').selectOption('nopass');
     await expect(password).toBeDisabled();
     await expect(payload(page)).toHaveText('WIFI:T:nopass;S:Café\\;Net \\"5G\\";H:true;;');
@@ -348,6 +369,27 @@ test.describe('share links', () => {
     await expect(page.getByLabel('Text or URL')).toHaveValue('shared');
   });
 
+  for (const hash of ['#text', '#foo=1&text=abc']) {
+    test(`ignores ${hash}`, async ({ page }) => {
+      await page.addInitScript(() => {
+        if (sessionStorage.getItem('seeded')) return;
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem(
+          'quick-tools:qr',
+          JSON.stringify({ tab: 'phone', ecc: 'M', fields: { text: 'saved' } }),
+        );
+      });
+      await openQr(page, 'qr/' + hash);
+      await expect(page.getByRole('tab', { name: 'Phone' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await tab(page, 'Text');
+      await expect(page.getByLabel('Text or URL')).toHaveValue('saved');
+      expect(new URL(page.url()).hash).toBe(hash);
+    });
+  }
+
   test('is offered on the Text tab only', async ({ page }) => {
     await openQr(page);
     await expect(page.getByRole('button', { name: 'Copy share link' })).toBeVisible();
@@ -430,6 +472,17 @@ test.describe('saved state', () => {
 });
 
 test.describe('warnings', () => {
+  /** The warning line of a field, which describes it without marking it invalid. */
+  async function expectWarning(page: Page, field: ReturnType<Page['getByLabel']>, text: string) {
+    const id = await field.getAttribute('id');
+    const line = page.locator(`#${id}-warning`);
+    await expect(line).toHaveText(text);
+    await expect(line).toHaveClass(/ui-warning/);
+    await expect(line.locator('svg')).toBeVisible();
+    expect(await field.getAttribute('aria-describedby')).toContain(`${id}-warning`);
+    await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+  }
+
   test('low contrast and light on dark', async ({ page }) => {
     await openQr(page);
     await page.getByLabel('Text or URL').fill('Contrast');
@@ -437,31 +490,40 @@ test.describe('warnings', () => {
     const bg = page.getByLabel('Background', { exact: true });
     await fg.fill('#777777');
     await bg.fill('#888888');
-    await expect(bg).toHaveAttribute('aria-invalid', 'true');
-    await expect(
-      page.getByText('Low contrast (1.3:1). Use at least 3:1, ideally much more.'),
-    ).toBeVisible();
+    await expectWarning(page, bg, 'Low contrast (1.3:1). Use at least 3:1, ideally much more.');
 
     await page.getByRole('button', { name: 'Swap colors' }).click();
     await expect(fg).toHaveValue('#888888');
-    await expect(fg).toHaveAttribute('aria-invalid', 'true');
-    await expect(
-      page.getByText('Some apps cannot read light codes on a dark background.'),
-    ).toBeVisible();
+    await expectWarning(page, fg, 'Some apps cannot read light codes on a dark background.');
 
     await page.getByRole('button', { name: 'Black on white' }).click();
     await expect(fg).toHaveValue('#000000');
-    await expect(bg).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(fg).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('.ui-warning:not(:empty)')).toHaveCount(0);
+  });
+
+  test('just above and just below 3:1', async ({ page }) => {
+    await openQr(page);
+    await page.getByLabel('Text or URL').fill('Threshold');
+    const fg = page.getByLabel('Foreground', { exact: true });
+    const bg = page.getByLabel('Background', { exact: true });
+    await fg.fill('#949494');
+    await expect(page.locator('.ui-warning:not(:empty)')).toHaveCount(0);
+    await fg.fill('#959595');
+    await expectWarning(page, bg, 'Low contrast (3.0:1). Use at least 3:1, ideally much more.');
   });
 
   test('narrow quiet zone', async ({ page }) => {
     await openQr(page);
     await page.getByLabel('Text or URL').fill('Quiet');
-    await page.getByLabel('Quiet zone').fill('0');
-    await expect(page.getByText(/^No quiet zone/)).toBeVisible();
-    await page.getByLabel('Quiet zone').fill('2');
-    await expect(page.getByText('The standard is 4 modules; some readers need it.')).toBeVisible();
+    const border = page.getByLabel('Quiet zone');
+    await border.fill('0');
+    await expectWarning(
+      page,
+      border,
+      'No quiet zone. Leave a blank margin around the code wherever it goes.',
+    );
+    await border.fill('2');
+    await expectWarning(page, border, 'The standard is 4 modules; some readers need it.');
   });
 });
 

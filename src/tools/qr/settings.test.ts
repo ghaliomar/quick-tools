@@ -7,7 +7,7 @@ import {
   svgMarkup,
   type Drawing,
 } from '../../shared/export/index.ts';
-import { formatHash, parseHash } from '../../shared/hash.ts';
+import { formatHash } from '../../shared/hash.ts';
 import { encodeQr, qrDrawing, type QrEcc } from './encode.ts';
 import { emptyContent } from './payload.ts';
 import {
@@ -23,7 +23,9 @@ import {
   readPrintSize,
   SHARE_KEY,
   toSaved,
+  sharedText,
   withSharedText,
+  maxPrintSize,
   type PrintUnit,
   type QrState,
 } from './settings.ts';
@@ -134,20 +136,35 @@ describe('saved state', () => {
     expect(readPrintSize('2.54')).toBe(2.54);
     expect(readPrintSize('0')).toBe(2);
     expect(readPrintSize('abc')).toBe(2);
+    expect(readPrintSize('1e400')).toBe(200);
+    expect(readPrintSize('9999', 'mm')).toBe(5080);
+    expect(parseSaved({ fields: { printsize: '1e400', printunit: 'cm' } })?.printSize).toBe(508);
   });
 });
 
 describe('share links', () => {
-  it('fills the Text tab from #text=, & included', () => {
-    const hash = parseHash('#text=a&b=c', { rest: SHARE_KEY });
-    const s = withSharedText({ ...defaultState, tab: 'sms' }, hash);
+  it('reads the text after #text=, & included', () => {
+    expect(sharedText('#text=a&b=c%20d')).toBe('a&b=c d');
+    expect(sharedText('#text=')).toBe('');
+    expect(sharedText('#text=100%')).toBe('100%');
+  });
+
+  it('ignores a hash that does not start with #text=', () => {
+    expect(sharedText('')).toBeUndefined();
+    expect(sharedText('#text')).toBeUndefined();
+    expect(sharedText('#foo=1&text=abc')).toBeUndefined();
+    expect(sharedText('#Text=abc')).toBeUndefined();
+  });
+
+  it('fills the Text tab', () => {
+    const s = withSharedText({ ...defaultState, tab: 'sms' }, 'a&b=c');
     expect(s.tab).toBe('text');
     expect(s.content.text).toBe('a&b=c');
   });
 
   it('leaves the state alone without a share link', () => {
     const s = { ...defaultState, tab: 'sms' as const };
-    expect(withSharedText(s, parseHash('', { rest: SHARE_KEY }))).toBe(s);
+    expect(withSharedText(s, undefined)).toBe(s);
   });
 
   it('writes links in the old format', () => {
@@ -169,6 +186,9 @@ describe('sizes', () => {
     expect(printPoints(2.54, 'cm')).toBeCloseTo(72);
     expect(printPoints(25.4, 'mm')).toBeCloseTo(72);
     expect(printPoints(0, 'in')).toBe(144);
+    expect(printPoints(Infinity, 'in')).toBe(14400);
+    expect(printPoints(1e6, 'mm')).toBeCloseTo(14400);
+    expect(maxPrintSize('cm')).toBe(508);
   });
 });
 
@@ -192,6 +212,16 @@ describe('messages', () => {
       bg: 'Low contrast (1.3:1). Use at least 3:1, ideally much more.',
     });
     expect(colorWarnings('#888888', '#777777', false).fg).toBeDefined();
+  });
+
+  it('warns below 3:1 and not at or above it', () => {
+    // #949494 on white is 3.03:1, #959595 is 2.996:1.
+    expect(colorWarnings('#949494', '#ffffff', false)).toEqual({});
+    expect(colorWarnings('#959595', '#ffffff', false)).toEqual({
+      bg: 'Low contrast (3.0:1). Use at least 3:1, ideally much more.',
+    });
+    expect(colorWarnings('#949494', '#000000', true)).toEqual({});
+    expect(colorWarnings('#959595', '#000000', true).fg).toBeDefined();
   });
 
   it('checks a transparent background against white', () => {

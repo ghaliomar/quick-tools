@@ -1,6 +1,7 @@
 // Page state, the saved form of it, and what the settings mean for the exports.
 
 import { contrastRatio, luminance, validHex } from '../../shared/color.ts';
+import { parseHash } from '../../shared/hash.ts';
 import type {
   Drawing,
   DrawingPdfOptions,
@@ -18,6 +19,13 @@ export const pngSizes = [256, 512, 1024, 2048, 4096] as const;
 export const printUnits: readonly PrintUnit[] = ['in', 'cm', 'mm'];
 
 const pointsPer: Record<PrintUnit, number> = { in: 72, cm: 72 / 2.54, mm: 72 / 25.4 };
+
+/** The largest print size in each unit: 200 in (14,400 points), the largest page Acrobat opens. */
+const maxPrintSizes: Record<PrintUnit, number> = { in: 200, cm: 508, mm: 5080 };
+
+export function maxPrintSize(unit: PrintUnit): number {
+  return maxPrintSizes[unit];
+}
 
 export const MAX_BORDER = 20;
 
@@ -115,10 +123,13 @@ export function readBorder(value: unknown): number {
   return Math.max(0, Math.min(MAX_BORDER, n));
 }
 
-/** A print size as the page reads it: a positive number, otherwise 2. */
-export function readPrintSize(value: unknown): number {
+/**
+ * A print size as the page reads it: a positive number, otherwise 2, and at
+ * most the largest size for the unit.
+ */
+export function readPrintSize(value: unknown, unit: PrintUnit = 'in'): number {
   const n = parseFloat(String(value));
-  return n > 0 ? n : defaultState.printSize;
+  return n > 0 ? Math.min(n, maxPrintSize(unit)) : defaultState.printSize;
 }
 
 /**
@@ -145,7 +156,7 @@ export function parseSaved(value: unknown): QrState | undefined {
     bg: validHex(text('bg', '')) ?? defaultState.bg,
     transparent: flag('transparent', false),
     px: Number(oneOf(pngSizes.map(String), f.px, String(defaultState.px))),
-    printSize: readPrintSize(text('printsize', '2')),
+    printSize: readPrintSize(text('printsize', '2'), oneOf(printUnits, f.printunit, 'in')),
     printUnit: oneOf(printUnits, f.printunit, 'in'),
     textDark: flag('textdark', false),
   };
@@ -156,9 +167,9 @@ export function pngScale(modules: number, px: number): number {
   return Math.max(1, Math.round(px / modules));
 }
 
-/** The print size in PostScript points. */
+/** The print size in PostScript points, read as `readPrintSize` does. */
 export function printPoints(size: number, unit: PrintUnit): number {
-  return (size > 0 ? size : defaultState.printSize) * pointsPer[unit];
+  return readPrintSize(size, unit) * pointsPer[unit];
 }
 
 const PRODUCER = 'quick-tools QR Code Generator';
@@ -239,11 +250,20 @@ export function borderWarning(border: number): string | undefined {
 export const SHARE_KEY = 'text';
 
 /**
- * The state with a share link's text in the Text tab, or the state as it is
- * when the hash holds no text. A share link wins over saved text.
+ * The text of a share link, or undefined when the hash is not one. As on the
+ * old page, only a hash that starts with `#text=` counts; the text runs to the
+ * end of the hash, `&` included.
  */
-export function withSharedText(s: QrState, hash: Readonly<Record<string, string>>): QrState {
-  const text = hash[SHARE_KEY];
+export function sharedText(hash: string): string | undefined {
+  if (!hash.startsWith(`#${SHARE_KEY}=`)) return undefined;
+  return parseHash(hash, { rest: SHARE_KEY })[SHARE_KEY];
+}
+
+/**
+ * The state with a share link's text in the Text tab, or the state as it is
+ * when there is none. A share link wins over saved text.
+ */
+export function withSharedText(s: QrState, text: string | undefined): QrState {
   if (text === undefined) return s;
   return { ...s, tab: 'text', content: { ...s.content, text } };
 }

@@ -40,6 +40,7 @@ import {
   exportOptions,
   infoLine,
   MAX_BORDER,
+  maxPrintSize,
   pngScale,
   pngSizes,
   printUnits,
@@ -84,9 +85,11 @@ function PasswordField(props: {
   onInput: (value: string) => void;
   disabled: boolean;
   hint: string;
+  shown: boolean;
+  onShownChange: (shown: boolean) => void;
 }) {
   const id = 'wifipw';
-  const [shown, setShown] = useState(false);
+  const { shown } = props;
   return (
     <FieldFrame id={id} label="Password" hint={props.hint}>
       <div class="qr-password">
@@ -102,7 +105,7 @@ function PasswordField(props: {
           disabled={props.disabled}
           onInput={(event) => props.onInput(event.currentTarget.value)}
         />
-        <CheckboxField label="Show" checked={shown} onChange={setShown} id="showpw" />
+        <CheckboxField label="Show" checked={shown} onChange={props.onShownChange} id="showpw" />
       </div>
     </FieldFrame>
   );
@@ -112,10 +115,14 @@ function ContentFields({
   tab,
   content,
   set,
+  passwordShown,
+  onPasswordShownChange,
 }: {
   tab: QrTab;
   content: QrContent;
   set: <K extends keyof QrContent>(key: K, value: QrContent[K]) => void;
+  passwordShown: boolean;
+  onPasswordShownChange: (shown: boolean) => void;
 }) {
   const text = (key: keyof QrContent) => ({
     id: key,
@@ -138,17 +145,17 @@ function ContentFields({
     case 'wifi':
       return (
         <>
-          <div class="qr-pair">
-            <TextField {...text('ssid')} label="Network name (SSID)" spellcheck={false} />
-            <SelectField
-              id="security"
-              label="Security"
-              value={content.security}
-              options={securityOptions}
-              onChange={(value) => set('security', value)}
-            />
-          </div>
+          <TextField {...text('ssid')} label="Network name (SSID)" spellcheck={false} />
+          <SelectField
+            id="security"
+            label="Security"
+            value={content.security}
+            options={securityOptions}
+            onChange={(value) => set('security', value)}
+          />
           <PasswordField
+            shown={passwordShown}
+            onShownChange={onPasswordShownChange}
             value={content.wifipw}
             onInput={(value) => set('wifipw', value)}
             disabled={content.security === 'nopass'}
@@ -219,6 +226,7 @@ export function QrPage({ initial }: { initial: QrState }) {
   const toast = useToast();
   const [state, setState] = useState(initial);
   const [textShown, setTextShown] = useState(false);
+  const [passwordShown, setPasswordShown] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const textId = useId();
 
@@ -328,7 +336,13 @@ export function QrPage({ initial }: { initial: QrState }) {
         panelId={PANEL_ID}
       />
       <TabPanel id={PANEL_ID} value={state.tab}>
-        <ContentFields tab={state.tab} content={state.content} set={setContent} />
+        <ContentFields
+          tab={state.tab}
+          content={state.content}
+          set={setContent}
+          passwordShown={passwordShown}
+          onPasswordShownChange={setPasswordShown}
+        />
         {state.tab !== 'text' && (
           <details class="qr-payload">
             <summary>Encoded text</summary>
@@ -355,7 +369,7 @@ export function QrPage({ initial }: { initial: QrState }) {
         step={1}
         value={state.border}
         onChange={(value) => set('border', value)}
-        error={quietZone}
+        warning={quietZone}
       />
       <div class="qr-pair">
         <ColorField
@@ -363,7 +377,7 @@ export function QrPage({ initial }: { initial: QrState }) {
           label="Foreground"
           value={state.fg}
           onChange={(value) => set('fg', value)}
-          error={colors.fg}
+          warning={colors.fg}
         />
         <ColorField
           id="bg"
@@ -371,7 +385,7 @@ export function QrPage({ initial }: { initial: QrState }) {
           value={state.bg}
           onChange={(value) => set('bg', value)}
           disabled={state.transparent}
-          error={colors.bg}
+          warning={colors.bg}
         />
       </div>
       <div class="ui-actions">
@@ -419,16 +433,23 @@ export function QrPage({ initial }: { initial: QrState }) {
           id="printsize"
           label="Print size"
           min={0.1}
+          max={maxPrintSize(state.printUnit)}
           value={state.printSize}
           onChange={(value) => set('printSize', value)}
-          hint="Page width of the PDF and EPS, quiet zone included."
+          hint={`Page width of the PDF and EPS, quiet zone included. At most ${maxPrintSize(state.printUnit)} ${state.printUnit}.`}
         />
         <SelectField<PrintUnit>
           id="printunit"
           label="Unit"
           value={state.printUnit}
           options={unitOptions}
-          onChange={(value) => set('printUnit', value)}
+          onChange={(value) =>
+            setState((s) => ({
+              ...s,
+              printUnit: value,
+              printSize: Math.min(s.printSize, maxPrintSize(value)),
+            }))
+          }
         />
       </div>
     </div>
@@ -441,12 +462,7 @@ export function QrPage({ initial }: { initial: QrState }) {
       pathSeparator: ',',
       label: 'QR code',
     });
-    body = (
-      <div
-        class={state.transparent ? 'qr-code qr-transparent' : 'qr-code'}
-        dangerouslySetInnerHTML={{ __html: markup }}
-      />
-    );
+    body = <div class="qr-code" dangerouslySetInnerHTML={{ __html: markup }} />;
   } else if (result && !result.ok) {
     body = (
       <p class="qr-error">

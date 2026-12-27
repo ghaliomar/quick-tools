@@ -243,7 +243,29 @@ hr {
   font-weight: 500;
 }
 
-/* An empty error line stays in the page for screen readers but takes no space. */
+/* A warning: an allowed value that may cause trouble. No danger color or invalid state. */
+.ui-warning {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  color: var(--fg);
+  font-size: 0.875rem;
+}
+
+.ui-warning-icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-top: 0.15em;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Empty error and warning lines stay in the page for screen readers but take no space. */
+.ui-warning:empty,
 .ui-error:empty {
   position: absolute;
   width: 1px;
@@ -342,6 +364,7 @@ hr {
 }
 
 .ui-check-field .ui-hint,
+.ui-check-field .ui-warning,
 .ui-check-field .ui-error {
   margin-left: 28px;
 }
