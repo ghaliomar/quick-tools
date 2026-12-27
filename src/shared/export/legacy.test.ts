@@ -1,6 +1,6 @@
 // The exporters against files saved from the QR Code and Barcode pages before
-// the move to shared helpers. tests/shared-exports.spec.ts records the fixture
-// and compares the PNG output, which needs a browser.
+// the move to shared helpers (tests/fixtures/shared/exports.json, frozen).
+// tests/shared-exports.spec.ts compares the PNG output, which needs a browser.
 import { describe, expect, it } from 'vitest';
 import fixtureText from '../../../tests/fixtures/shared/exports.json?raw';
 import type { Drawing } from './drawing.ts';

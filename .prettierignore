@@ -1,6 +1,5 @@
 .claude/
 dist/
-public/
 playwright-report/
 test-results/
 package-lock.json

@@ -56,25 +56,6 @@ export const qrCases: readonly QrCase[] = [
   { id: 'long', tab: 'text', fields: { text: longText } },
 ];
 
-/**
- * The module matrix drawn by an SVG from the page: one string of 0 (light) and 1 (dark) per
- * row, quiet zone removed. The page draws each horizontal run of dark modules as
- * `M{x},{y}h{n}v1h-{n}z` in a viewBox that includes `border` modules of quiet zone.
- */
-export function qrMatrixFromSvg(svg: string, border: number): string[] {
-  const view = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
-  if (!view) throw new Error('no viewBox in the SVG');
-  const n = Number(view[1]);
-  const grid = Array.from({ length: n }, () => Array<string>(n).fill('0'));
-  const d = /<path d="([^"]*)"/.exec(svg)?.[1] ?? '';
-  for (const run of d.matchAll(/M(\d+),(\d+)h(\d+)v1h-\d+z/g)) {
-    const [x, y, len] = [Number(run[1]), Number(run[2]), Number(run[3])];
-    const row = grid[y];
-    for (let i = 0; row && i < len; i++) row[x + i] = '1';
-  }
-  return grid.slice(border, n - border).map((row) => row.slice(border, n - border).join(''));
-}
-
 /** A file in tests/golden/qr/. */
 export interface QrRecord {
   id: string;

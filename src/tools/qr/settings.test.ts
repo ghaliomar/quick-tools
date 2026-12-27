@@ -238,8 +238,8 @@ describe('messages', () => {
   });
 });
 
-// The files the old page saved, recorded by tests/shared-exports.spec.ts. The
-// inputs are the ones that spec used.
+// The files the old page saved, recorded in tests/fixtures/shared/exports.json, with the
+// inputs they were recorded with.
 interface FixtureCase {
   name: string;
   drawing: Drawing;

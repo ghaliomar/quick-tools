@@ -1,6 +1,4 @@
-import type { Page } from '@playwright/test';
-
-// Diff Checker: the text pairs recorded in tests/golden/diff/, and how the result table is read.
+// Diff Checker: the text pairs recorded in tests/golden/diff/, and the shape of the recorded rows.
 
 export interface DiffSide {
   text: string;
@@ -146,104 +144,6 @@ export type UnifiedRow =
       change?: number;
     }
   | { kind: 'fold'; hidden: number };
-
-/**
- * The rows of the result table the page shows (`#result table.diff`), in the shape a port can
- * build from its own model. Line kinds come from the page's comparison core (`diffCore`), run
- * on the same texts and options, since the table draws unchanged and ignored lines alike.
- */
-export function readDiffRows(page: Page, c: DiffCase, view: 'sbs'): Promise<SideBySideRow[]>;
-export function readDiffRows(page: Page, c: DiffCase, view: 'uni'): Promise<UnifiedRow[]>;
-export function readDiffRows(
-  page: Page,
-  c: DiffCase,
-  view: 'sbs' | 'uni',
-): Promise<SideBySideRow[] | UnifiedRow[]> {
-  const o = c.options ?? {};
-  const rows = page.evaluate(
-    ({ a, b, view, opts }) => {
-      type Model = {
-        blocks: {
-          type: string;
-          a: number;
-          b: number;
-          len: number;
-          aLen: number;
-          bLen: number;
-          ignored?: boolean;
-        }[];
-      };
-      const w = window as unknown as {
-        diffCore: (lib: unknown) => { compute: (a: string, b: string, o: object) => Model };
-        jsdiffLib: () => unknown;
-      };
-      const model = w.diffCore(w.jsdiffLib()).compute(a, b, opts);
-      const kindA: string[] = [];
-      const kindB: string[] = [];
-      for (const bl of model.blocks) {
-        if (bl.type === 'eq') {
-          for (let k = 0; k < bl.len; k++) kindA[bl.a + k] = kindB[bl.b + k] = 'eq';
-        } else {
-          const kind = bl.ignored ? 'ign' : 'chg';
-          for (let k = 0; k < bl.aLen; k++) kindA[bl.a + k] = kind;
-          for (let k = 0; k < bl.bLen; k++) kindB[bl.b + k] = kind;
-        }
-      }
-      const content = (td: HTMLTableCellElement | undefined) => {
-        const text = td?.textContent ?? '';
-        if (!td?.querySelector('.hl')) return { text };
-        const pieces = Array.from(td.childNodes, (n): [string, boolean] => [
-          n.textContent ?? '',
-          n instanceof HTMLElement && n.classList.contains('hl'),
-        ]);
-        return { text, pieces };
-      };
-      const num = (td: HTMLTableCellElement | undefined) =>
-        td?.textContent ? Number(td.textContent) : null;
-      return Array.from(
-        document.querySelectorAll<HTMLTableRowElement>('#result table.diff tr'),
-        (tr) => {
-          if (tr.classList.contains('fold')) {
-            return { kind: 'fold', hidden: Number(/\d+/.exec(tr.textContent ?? '')?.[0] ?? 0) };
-          }
-          const cells = Array.from(tr.cells);
-          const change =
-            tr.dataset.change === undefined ? {} : { change: Number(tr.dataset.change) };
-          if (view === 'sbs') {
-            const la = num(cells[0]);
-            const lb = num(cells[2]);
-            const side = (line: number | null, td: HTMLTableCellElement | undefined) =>
-              line === null ? null : { line, ...content(td) };
-            const kind = la !== null ? kindA[la - 1] : lb !== null ? kindB[lb - 1] : 'eq';
-            return { kind, a: side(la, cells[1]), b: side(lb, cells[3]), ...change };
-          }
-          const la = num(cells[0]);
-          const lb = num(cells[1]);
-          const txt = cells[2];
-          const base = la !== null ? kindA[la - 1] : lb !== null ? kindB[lb - 1] : 'eq';
-          const kind = txt?.classList.contains('del')
-            ? 'del'
-            : txt?.classList.contains('add')
-              ? 'add'
-              : base;
-          return { kind, a: la, b: lb, ...content(txt), ...change };
-        },
-      );
-    },
-    {
-      a: c.a.text,
-      b: c.b.text,
-      view,
-      opts: {
-        ignoreWhitespace: !!o.ignoreWhitespace,
-        ignoreCase: !!o.ignoreCase,
-        ignoreBlankLines: !!o.ignoreBlankLines,
-        inline: o.inline ?? 'words',
-      },
-    },
-  );
-  return rows as Promise<SideBySideRow[] | UnifiedRow[]>;
-}
 
 /** A file in tests/golden/diff/ (the patch itself is in `<case>.patch`). */
 export interface DiffRecord {

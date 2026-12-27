@@ -226,7 +226,7 @@ test.describe('content types', () => {
 });
 
 test.describe('exports', () => {
-  /** The files of the old page for the same settings, recorded by tests/shared-exports.spec.ts. */
+  /** The files of the old page for the same settings, in tests/fixtures/shared/exports.json. */
   async function fixture(name: string) {
     const { cases } = JSON.parse(await readFile(fixturePath, 'utf8')) as {
       cases: {
