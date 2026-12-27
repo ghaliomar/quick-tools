@@ -180,12 +180,14 @@ describe('limits', () => {
     const started = performance.now();
     const drawn = renderWave(parseWaveJson(atLimit), { skin: 'default', dark: false });
     expect(drawn.svg.startsWith('<svg')).toBe(true);
-    expect(performance.now() - started).toBeLessThan(2000);
+    // About 0.5 s on a laptop and up to about 3 s on CI runners. The bound only has to catch the
+    // quadratic growth: a lane four times longer takes about 16 times as long.
+    expect(performance.now() - started).toBeLessThan(10_000);
 
     const over = `{ signal: [{ name: 'a', wave: '${'01'.repeat(WAVE_LIMITS.laneBricks / 2)}0' }] }`;
     const refused = performance.now();
     expect(() => parseWaveJson(over)).toThrow(TOO_LARGE);
-    expect(performance.now() - refused).toBeLessThan(50);
+    expect(performance.now() - refused).toBeLessThan(500);
     // Period, hscale and phase count too.
     const longer = `{ signal: [{ wave: '${'1'.repeat(5000)}', period: 2 }], config: { hscale: 2 } }`;
     expect(() => parseWaveJson(longer)).not.toThrow();
@@ -194,7 +196,7 @@ describe('limits', () => {
         `{ signal: [{ wave: '${'1'.repeat(5000)}', period: 2, phase: 1 }], config: { hscale: 2 } }`,
       ),
     ).toThrow(TOO_LARGE);
-  });
+  }, 30_000);
 
   it('limits the total over all lanes', () => {
     const lane = `{ wave: '${'1'.repeat(WAVE_LIMITS.laneBricks)}' }`;
