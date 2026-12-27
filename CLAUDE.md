@@ -44,8 +44,8 @@ Playwright needs Chromium: `npx playwright install chromium`.
 - `pages/`: HTML shells for the pages Vite builds. The folder mirrors the
   site: `pages/table.html` is served at `table.html`, `pages/qr/index.html` at
   `qr/`, and later `pages/index.html` at the root. It is the Vite `root`, and
-  the build takes every `pages/*.html` and `pages/*/index.html` as an entry,
-  so there is no list of pages to edit. The folder does not exist until the
+  the build takes every `.html` file under `pages/` as an entry, at any
+  depth, so there is no list of pages to edit. The folder does not exist until the
   first port.
 - `public/`: pages that are not ported yet, with their vendored libraries.
   Vite copies this folder to `dist/` byte for byte, so each file keeps its URL

@@ -11,7 +11,7 @@ const outDir = resolve(import.meta.dirname, 'dist');
 // HTML pages that Vite builds. pages/ mirrors the site: pages/table.html is
 // served at table.html and pages/qr/index.html at qr/. Pages not yet ported are
 // static files in public/, which Vite copies to dist/ unchanged.
-const pages = globSync(['*.html', '*/index.html'], { cwd: pagesDir }).sort();
+const pages = globSync('**/*.html', { cwd: pagesDir }).sort();
 
 // A page in both folders would make the build overwrite one with the other.
 const clashes = pages.filter((page) => existsSync(resolve(publicDir, page)));

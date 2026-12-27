@@ -496,7 +496,7 @@ The page tests need Playwright's Chromium, installed once with
    `pages/table.html` is served at `table.html` and `pages/qr/index.html` at
    `qr/`. The shell loads the tool's code with
    `<script type="module" src="/src/tools/<id>/main.tsx">`. The build picks up
-   every `pages/*.html` and `pages/*/index.html`, and fails if the same page
+   every `.html` file under `pages/`, at any depth, and fails if the same page
    is also in `public/`, so a ported tool's old files leave `public/` in the
    same change.
 4. Until the index page is generated from the registry, add a card for the
