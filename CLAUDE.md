@@ -2,9 +2,9 @@
 
 Browser tools published at <https://ghaliomar.com/quick-tools/>. The site is a
 Vite multi-page build with strict TypeScript, Preact, Vitest and Playwright,
-deployed to GitHub Pages by GitHub Actions. Issue #20 tracks the move of every
-tool to this setup; until a tool is ported, its page is a static file in
-`public/`.
+deployed to GitHub Pages by GitHub Actions. Every tool is built from
+`pages/` and `src/`; the static pages that were in `public/` before the move
+to this setup (issue #20) are gone.
 
 ## Conventions
 
@@ -47,14 +47,17 @@ Playwright needs Chromium: `npx playwright install chromium`.
   the build takes every `.html` file under `pages/` as an entry, at any
   depth, so there is no list of pages to edit. `pages/ui/index.html` is the
   UI components demo page.
-- `public/`: static files Vite copies as is (empty now; unported pages used to
-  live here).
+- `public/`: static files Vite copies as is. It is empty and not in the
+  repository; the static pages that lived here before #20 are gone.
 - `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
   its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
   is the tool's id.
 - `src/vendor/`: third-party source that is not on npm, copied from upstream
   with as few changes as possible, each listed in a comment at the top of the
-  file. ESLint and Prettier skip it.
+  file. ESLint and Prettier skip it. Only `qrcodegen/` is left: Project
+  Nayuki's QR Code generator 1.8.0, which stays vendored because the author
+  publishes no npm package for the TypeScript version (the npm packages that
+  carry it are repackagings by others).
 - `src/ui/`: design tokens, base styles and shared Preact components. See
   "UI components and tokens" below.
 - `src/tools/registry.ts`: collects every `meta.ts` with `import.meta.glob`
@@ -84,7 +87,9 @@ Playwright needs Chromium: `npx playwright install chromium`.
   small plugin makes the dev and preview servers serve `folder/index.html` at
   `folder/` and redirect `folder` to `folder/`, as GitHub Pages does, for
   folders in `pages/` and `public/`. Another, used only in the build, renders
-  the index into its shell.
+  the index into its shell. `favicons` adds each page's
+  `<link rel="icon">`, in the dev server and the build, with `addFavicon`
+  from `src/tools/favicon.ts` (see "Page icons" below).
   `npmFiles` serves files from npm packages at fixed paths: the build copies
   them into `dist/`, and the dev and preview servers serve them from
   `node_modules/`, a `.gz` file as `application/gzip` with no
@@ -111,7 +116,8 @@ Playwright needs Chromium: `npx playwright install chromium`.
    - `order`: position within the group, unique within it.
    - `icon`: SVG path data for a 24 by 24 grid, drawn as a 1.6 px stroke in
      the accent color with round caps and joins and no fill. Only path data
-     fits here, so circles and rectangles are written as path commands.
+     fits here, so circles and rectangles are written as path commands. The
+     same path is the page's favicon.
    - `formats`: two or three file types the tool opens or saves, as short
      lowercase names such as `svg` or `csv`, shown on the right of the row.
    - `description`: one or two plain sentences. The README tool table repeats
@@ -120,13 +126,12 @@ Playwright needs Chromium: `npx playwright install chromium`.
    and UI in Preact components (`.tsx`), all under `src/tools/<id>/`.
 3. Add the HTML shell at the page's URL under `pages/`, for example
    `pages/qr/index.html` for `qr/`. It loads the tool with
-   `<script type="module" src="/src/tools/<id>/main.tsx">`. The shell is the
-   only file a tool keeps outside `src/tools/<id>/`. Existing URLs
-   (`latex.html`, `table.html`, `graphpaper.html`, `qr/`, `barcode/`, `diff/`,
-   `pdf/`) must not change.
-4. Remove the tool's old files from `public/` in the same change. The build
-   fails while a page is in both folders.
-5. Add a row for the tool to the README tool table, with the name, the live
+   `<script type="module" src="/src/tools/<id>/main.tsx">`; that path also
+   tells the build which tool's icon the page gets. The shell has no
+   `<link rel="icon">` of its own. The shell is the only file a tool keeps
+   outside `src/tools/<id>/`. Existing URLs (`latex.html`, `table.html`,
+   `graphpaper.html`, `qr/`, `barcode/`, `diff/`, `pdf/`) must not change.
+4. Add a row for the tool to the README tool table, with the name, the live
    URL (`https://ghaliomar.com/quick-tools/<path>`) and the description from
    `meta.ts`, in the order the index lists the tools. The Network column says
    "Works fully offline" when `network` is empty and starts with "Needs
@@ -135,6 +140,21 @@ Playwright needs Chromium: `npx playwright install chromium`.
 
 Pages are served under `/quick-tools/`. Links and fetches in tool code use
 relative paths or `import.meta.env.BASE_URL`, never root paths such as `/qr/`.
+
+## Page icons
+
+The build gives every page one favicon, a `data:` SVG made by
+`src/tools/favicon.ts`: the icon's path stroked in the light `--on-accent`
+color, 2.2 units wide, over a rounded square in the light `--accent` color,
+28 units wide around the 24 unit grid. A page whose module script is under
+`/src/tools/<id>/` gets that tool's `icon` from the registry (Fill & sign, in
+`src/tools/pdf/sign/`, gets the PDF Toolkit's). Other pages need an entry in
+`pageIcons`, keyed by their script's folder: the index (`/src/index/`) and the
+UI demo (`/src/ui/demo/`). The build fails for a page with neither, a page
+with more than one module script, and a shell with a hand-written icon link.
+`favicon.test.ts` checks every shell in `pages/` and that each tool's page
+loads its code from `src/tools/<id>/`; the smoke test checks that every built
+page has exactly one icon link, in the accent color.
 
 ## UI components and tokens
 
@@ -220,7 +240,9 @@ and is not in the registry.
   hosts, so it does not depend on outside services, and fails when a page
   contacts a host missing from its tool's `network`. A separate test opens
   `latex.html#tex=x`, waits for the equation to render and expects no request
-  to another host.
+  to another host. Another opens every page under `pages/` and checks that it
+  has exactly one icon link and that the icon uses the light `--accent`
+  color.
 - `tests/index.spec.ts` checks that the index lists the registry's tools in
   their groups, in the built HTML and with JavaScript off too, that hydration
   keeps the rendered rows and the typed text and the page does not shift
@@ -262,8 +284,10 @@ and the recorded files in `tests/golden/<tool>/`:
   field whose appearance shows an older value, and two check boxes with only a
   `/Yes` appearance, one of them checked, as LaTeX hyperref writes them.
 
-While a legacy page exists, its spec runs with the other page tests and fails
-when the page's output no longer matches the files. `npm run test:golden` runs
+Every legacy page is gone now, so every spec in `tests/golden/` is skipped
+and all the golden files are frozen; the rest of this paragraph describes how
+they were recorded. While a legacy page existed, its spec ran with the other
+page tests and failed when the page's output no longer matched the files. `npm run test:golden` runs
 only these specs. `npm run golden` records the fixtures and the golden files
 again. The specs stage what they record in
 `node_modules/.cache/quick-tools-golden/`, and the script copies it into
@@ -278,9 +302,8 @@ the steps by hand: `npm run build`, `node tests/golden/staging.ts clear`,
 `node tests/golden/staging.ts apply`. Once `public/pdf/index.html` is gone,
 `pdf-fixtures.ts` leaves the fixtures alone.
 
-Once a tool is ported and its page leaves `public/`, its spec is skipped and
-its golden files are frozen. The port compares against them in its own tests
-and never records them again.
+Each tool compares against its frozen golden files in its own tests and never
+records them again.
 
 The PDF records are frozen. `src/tools/pdf/golden.test.ts` (page model and
 writer) and `tests/pdf.spec.ts` (through the page) compare the Arrange page
@@ -438,11 +461,10 @@ Groups in each format:
 Nothing in `src/shared/` shows UI. Messages such as toasts belong to the UI
 components in `src/ui/`.
 
-`tests/shared-exports.spec.ts` checks the exporters against the legacy QR Code
-and Barcode pages. `npm run fixtures:shared` saves those pages' files to
-`tests/fixtures/shared/exports.json`, merging by case name, and writes nothing
-when a test fails. The unit tests compare against that file once the pages are
-ported.
+`tests/shared-exports.spec.ts` checked the exporters against the legacy QR
+Code and Barcode pages. Both pages are gone, so its cases are skipped and
+`tests/fixtures/shared/exports.json`, which `npm run fixtures:shared` wrote
+from those pages, is frozen. The unit tests compare against that file.
 
 ## Dependencies
 
@@ -452,6 +474,29 @@ ported.
   below 6.1 only.
 - Prettier skips Markdown, `public/` and `dist/`. ESLint and Prettier also
   skip `.claude/`.
+- `.github/dependabot.yml` asks Dependabot for npm and GitHub Actions updates
+  every Tuesday at 10:17 Pacific time. Minor and patch updates come as one
+  pull request per ecosystem; each major update comes on its own. npm updates
+  keep exact versions (`versioning-strategy: increase`). Some packages get
+  pull requests of their own: tesseract.js with tesseract.js-core and the
+  `@mathjax/*` packages each as a group, and `@cantoo/pdf-lib`,
+  `@cantoo/fontkit` and `@duckdb/duckdb-wasm` one by one, since each needs
+  the manual steps below. Ignored: `typescript` 6.1 and later (see above),
+  Mermaid minor and major versions (the Diagram Scratchpad stays on 12.4),
+  `@types/node` major versions (Node 26) and `apache-arrow` major versions
+  (DuckDB-Wasm 1.32.0 depends on `apache-arrow` ^17, and the Data Query must
+  use the same copy). Change the ignore rules in that file when one of these
+  reasons no longer holds.
+- Dependabot does not update the packages pinned in `overrides` in a useful
+  way: it leaves the overrides as they are, so an update of
+  `@cantoo/pdf-lib`, `@cantoo/fontkit` or `tesseract.js` keeps the old
+  versions of their dependencies. Update them by hand: run
+  `npm view <package>@<version> dependencies` for the new version, set each
+  override in `package.json` to an exact version inside the new range, run
+  `npm install`, check `npm ls <dependency>`, update the license files listed
+  below and in the README, and run the PDF and OCR tests. An update of
+  `@duckdb/duckdb-wasm` also needs the extensions in
+  `src/tools/query/extensions/` for its DuckDB version (see "Data Query").
 - `pdf-lib` 1.17.1 is only used by the PDF tests and fixture scripts, which
   read and write files with it; nothing in the build uses it. The PDF Toolkit
   writes with `@cantoo/pdf-lib`, whose open-ended dependency ranges are
@@ -471,7 +516,8 @@ ported.
 ## License
 
 The repository is AGPL-3.0 (`LICENSE`). Vendored and npm code keeps its own
-license; the README's license section lists the vendored files.
+license; the README's license section lists the vendored file
+(`src/vendor/qrcodegen/qrcodegen.ts`) and the npm code in the build.
 
 ## PDF Toolkit: removed pages
 

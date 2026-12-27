@@ -1,15 +1,8 @@
 # quick-tools
 
-A small collection of browser tools I use often. Everything runs in the
-browser, and a tool that sends data anywhere says so on the page.
-
-The site is built with Vite and deployed to GitHub Pages by GitHub Actions. The
-tools are being moved to TypeScript and Preact one at a time (tracked in
-[#20](https://github.com/ghaliomar/quick-tools/issues/20)). Until a tool is
-moved, its page is a static file in [`public/`](public/) that the build copies
-unchanged.
-
-**Live site:** <https://ghaliomar.com/quick-tools/>
+A small collection of browser tools I use often, published at
+<https://ghaliomar.com/quick-tools/>. Everything runs in the browser, and a
+tool that sends data anywhere says so on the page.
 
 ## Tools
 
@@ -27,158 +20,87 @@ unchanged.
 | [Diagram Scratchpad](https://ghaliomar.com/quick-tools/diagram/) | Type WaveDrom, Graphviz or Mermaid source, see the diagram, save it as SVG, PNG or PDF. | Works fully offline |
 | [Data Query](https://ghaliomar.com/quick-tools/query/) | Query CSV, JSON, Parquet and Excel files with SQL. Converts between JSON, YAML and TOML. | Works fully offline |
 
-### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
+## How the site is built
 
-For checking how an equation looks, or for getting an image of it to paste into
-slides, documents or chat.
+The site is a Vite multi-page build written in strict TypeScript, with Preact
+for the pages. Each tool has its code in `src/tools/<id>/` and an HTML shell
+under [`pages/`](pages/), which mirrors the site: `pages/table.html` is served
+at `table.html` and `pages/qr/index.html` at `qr/`. A tool registers itself
+with a `meta.ts` file, and [`src/tools/registry.ts`](src/tools/registry.ts)
+collects them, so there is no list of tools to edit. Shared code is in
+`src/shared/` (storage, share links, downloads, SVG, PDF, EPS and PNG export)
+and `src/ui/` (design tokens and Preact components).
 
-- **Live preview.** Renders about 0.7 s after typing stops.
-  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac)
-  renders at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
-  <kbd>Tab</kbd> moves to the next control.
-- **Options.** Size (`normal` through `\Huge`) and an *inline* toggle, which
-  renders in text style instead of display style. Sizes use the LaTeX factors
-  (`\Large` is 1.44 times normal), and so do size commands typed in the
-  equation.
-- **Export.**
-  - *Copy LaTeX*: the source.
-  - *Share link*: a link to this page with the equation in the URL
-    (`latex.html#tex=…`). Links typed by hand can contain a raw `&`, as in
-    matrices.
-  - *Download SVG* and *Download PNG*: a vector SVG, or a PNG at 300 dpi. Both
-    are black on a transparent background. Normal size is 10 pt text, the
-    LaTeX default, so the default `\Large` comes out at 14.4 pt. An equation
-    with a tag (`\tag` or a numbered environment) is cropped to the equation,
-    a gap and the tag. Tags need display style, so they are an error with
-    *inline* checked.
-- **Saved state.** The last equation, size and inline setting are kept in
-  `localStorage` under `quick-tools:latex`. A `#tex=` link replaces the saved
-  equation.
-- **Errors.** MathJax error messages show under the preview, and the last good
-  render stays on screen, dimmed. Nothing can be downloaded until the error is
-  fixed. Colors must be names, `#hex`, `rgb()` or the color package's models;
-  anything else, such as `\color{url(…)}`, is an error, since the browser
-  could fetch it.
-- **Dark mode.** The preview follows the system setting. Colors set in the
-  equation stay as they are, so `\color{black}` is hard to read on the dark
-  preview. Downloads always use black ink.
+The index page ([`src/index/`](src/index/)) lists the tools from the registry
+in groups. The build renders the list to HTML, so it works without
+JavaScript. A filter box narrows it: <kbd>/</kbd> focuses it, <kbd>Enter</kbd>
+opens the first match and <kbd>Esc</kbd> clears it. The build also gives each
+page its icon, drawn from the tool's icon in `meta.ts`.
 
-Rendering uses [MathJax](https://www.mathjax.org/) 4 with the MathJax TeX font
-and its mhchem extension, all bundled into the page, so nothing is sent to or
-loaded from other sites. MathJax (about 720 KB compressed) loads after the page
-appears. Characters missing from the TeX font, such as accented letters in
-`\text{}` or Chinese and Japanese text, are drawn in the system serif font; in
-an SVG file they depend on the fonts of the computer that opens it.
+Libraries come from npm at exact versions and are bundled into the site; no
+page loads anything from a CDN. Project Nayuki's QR Code generator has no
+official npm package, so its source is kept in [`src/vendor/`](src/vendor/)
+(see the QR Code Generator section).
 
-The TeX packages are base, ams, amscd, bbox, boldsymbol (with `\bm` as another
-name for `\boldsymbol`), braket, cancel, cases, centernot, color, colortbl,
-configmacros, empheq, enclose, extpfeil, fontsizev3, gensymb, mathtools,
-mhchem, newcommand, physics, textcomp, textmacros, unicode, units, upgreek and
-verb. MathJax has no siunitx, xfrac (`\sfrac`), `\intertext`,
-`\shortintertext` or TikZ. The packages that add links, CSS or raw HTML
-(`html`, `texhtml`) or load code at run time (`require`, `autoload`) are left
-out.
+## Deployment
 
-### Table Converter — [`table.html`](https://ghaliomar.com/quick-tools/table.html)
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs the
+linters, the build, the unit tests (Vitest) and the page tests (Playwright in
+Chromium) on every pull request and every push to `main`. For `main` it then
+deploys `dist/` to GitHub Pages at <https://ghaliomar.com/quick-tools/>, which
+is why the Vite `base` is `/quick-tools/`.
+[Dependabot](.github/dependabot.yml) opens update pull requests for npm
+packages and GitHub Actions once a week.
 
-For moving a table from a spreadsheet into a paper, a README or a web page
-without retyping it.
+## Development
 
-- **Input.** Paste cells from Excel, Google Sheets or Numbers, paste CSV, a
-  Markdown table or a LaTeX table, or open or drop a `.csv`, `.tsv`, `.txt`,
-  `.md` or `.tex` file. A byte order mark at the start of a file is dropped.
-  The format (tab, semicolon, comma or pipe separated, Markdown or LaTeX) is
-  detected and can be set by hand. Quoted cells with line breaks, tabs or `""`
-  are read the way spreadsheets write them, and a stray quote stays as text.
-  Short rows are padded with empty cells. The Tab key types a tab.
-- **Merged cells.** A table pasted from a spreadsheet or a web page keeps its
-  merged cells: the page reads the clipboard's HTML as well as its text. The
-  HTML is parsed into an inert document and only the cell text is used. It is
-  laid out as a browser would: rowspans stop at the end of their `<thead>`,
-  `<tbody>` or `<tfoot>`, hidden rows are left out, and text that Excel lets
-  spill into empty cells is not a merge. The HTML is used only when the paste
-  replaces the whole input in Auto-detect and the clipboard's plain text holds
-  the same cells, either as spreadsheets write them or exactly as a browser
-  writes that HTML as text (a caption on the first lines is set aside). In
-  the second case the HTML must also lay out as a full rectangle: a rowspan
-  over a hidden row shifts later cells in a way the text cannot show. The
-  clipboard must hold one table and nothing else. Otherwise the text is used
-  and the info line says why. Editing the pasted
-  text drops the merges, and the info line says so until the next table
-  arrives. The merges are kept across reloads.
-- **LaTeX input.** `tabular`, `tabular*`, `tabularx`, `longtable` and `array`,
-  in a `table` float or not, are found by `\begin{…}` and the matching
-  `\end{…}`, also inside a group such as `{\small …}` or in math such as
-  `A = \left(\begin{array}…`. A table quoted in a cell of CSV or tab-separated
-  data is read as data. The column spec sets the alignments (`l c r`, `p{…}`,
-  `X`, `S`, `w{…}{…}`, `*{n}{…}`, `|`, `@{…}`). `\multicolumn` and `\multirow`
-  become merged cells; text written under a `\multirow`, where an empty cell
-  belongs, is kept and ends the `\multirow`. A `tabular` or `minipage` in a
-  cell stays in that cell. Rules and `%` comments are ignored. The usual
-  escapes (`\&`, `\_`, `\textbackslash{}`, `~` and so on) are undone, and other
-  commands stay as text and are listed in the info line. The rows above the
-  first `\midrule`, or above an `\hline` that only rules off the header, are
-  the header. The repeated head and the "continued" foot of a `longtable` are
-  left out. `\verb|&|` is not understood: its `&` still starts a new cell.
-- **Settings taken from the input.** Whether there is a header row, and a
-  LaTeX table's style, `siunitx`, float, caption and label (so the page's own
-  LaTeX output converts back unchanged), are set when a table arrives by
-  pasting over the whole input, opening a file or the Example button. After
-  that, each one is set again only when what the input says about it changes:
-  editing `\caption{…}` updates the caption and nothing else. When the input
-  becomes LaTeX by typing, by switching the format back to Auto-detect, or by
-  restoring an `\end{…}`, only the options the LaTeX states are taken. A
-  Markdown table in Auto-detect always has a header row. After a reload the
-  saved settings win.
-- **Limits.** Up to 16,384 columns and 2 million cells, or 4 million once
-  short rows are filled out; a merged cell spans at most 1,000 columns. A
-  bigger table gets a message instead of a conversion. A table too big for
-  the browser's storage is not saved, so a reload starts empty instead of
-  showing an older table.
-- **Preview** of the parsed table, merged cells included (the first 200 rows
-  and 200 columns; the output has all of them). Columns of numbers are
-  right-aligned. The button above each column cycles left, center and right.
-- **LaTeX output.** `booktabs` rules or a full `\hline` grid. Merged cells
-  become `\multicolumn` and `\multirow`, with `\cline` or `\cmidrule` where a
-  `\multirow` crosses a rule. Headings over several columns are centered, and
-  a header of several rows gets `\cmidrule(lr)` under its group headings.
-  Special characters (`& % $ # _ { } ~ ^ \ < > |`) are escaped; turn this off
-  when cells already hold LaTeX such as `$x^2$`. *Align numbers on the decimal
-  point* makes columns of plain numbers `siunitx` `S` columns with a matching
-  `table-format` and braces their header cells. An optional `table` float
-  takes a caption and a label; while escaping is on, the label drops
-  `\ { } % #`. A row starting with `[` or `*` gets `{}` first, so LaTeX does
-  not read it as an argument of the `\\` or rule before it. The note under the
-  output lists the packages to load.
-- **Markdown** (GitHub style) with alignment colons and padded columns. Pipes
-  are escaped, line breaks become `<br>`, and text that reads as a `<br>` tag
-  is written `\<br>`. Markdown needs a header row, so an empty one is added
-  when the table has none.
-- **HTML**: a `<table>` with `<thead>` (grown to every row its merged cells
-  reach), `colspan` and `rowspan`, `scope` on merged headings, and inline
-  `text-align` for centered and right-aligned columns.
-- **CSV** follows RFC 4180: CRLF line ends, and fields with a comma, quote or
-  line break quoted, with quotes doubled. **TSV** is quoted the way Excel and
-  Google Sheets copy, so it pastes back cleanly. **JSON** is an array of
-  objects keyed by the header row, with empty names as `Column N` and repeats
-  as `name (2)`, keys in column order even for names like `2024`; without a
-  header row it is an array of arrays. Values stay text, so `007` keeps its
-  zeros.
-- Markdown, CSV, TSV and JSON cannot merge cells: a merged cell's text goes in
-  its top-left cell and the cells it covered stay empty. JSON keys join header
-  rows, as in `Group / A`. The note under the output says so.
-- **Copy** and **Download** (`table.tex`, `.md`, `.html`, `.csv`, `.tsv`,
-  `.json`) use the generated text, so CSV keeps its CRLF line ends. Output
-  over a million characters shows only its beginning in the box, with a line
-  saying where it was cut; Copy, Download, and selecting the whole box and
-  copying still give all of it.
-- **Saved state.** The input and settings are kept in `localStorage` under
-  `quick-tools:table`. There is no share link, since tables are often
-  private.
+Needs Node 26 (see [`.nvmrc`](.nvmrc)).
 
-Spreadsheet files (`.xlsx`, `.ods`) cannot be opened: copy the cells and paste
-them. pdfLaTeX handles accented letters, but symbols outside Latin scripts
-(CJK, emoji, most Greek) need XeLaTeX or LuaLaTeX.
+```bash
+npm ci
+npm run dev
+```
+
+The dev server runs at <http://localhost:5173/quick-tools/>. Other commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Type-checks and builds the site into `dist/` |
+| `npm run preview` | Serves `dist/` at <http://localhost:4173/quick-tools/> |
+| `npm test` | Unit tests (Vitest), then a build and the page tests (Playwright) |
+| `npm run test:unit` | Unit tests only |
+| `npm run lint` | ESLint and a Prettier check |
+| `npm run format` | Formats the code with Prettier |
+
+The page tests need Playwright's Chromium, installed once with
+`npx playwright install chromium`. The other scripts in
+[`package.json`](package.json) run parts of the test suite or write test
+fixtures again.
+
+### Adding a tool
+
+1. Create `src/tools/<id>/meta.ts`. Its default export gives the tool's name,
+   path, description, filter keywords, the file types it opens, the hosts it
+   sends data to, and its group, position, icon and file types for the index
+   page (the `ToolMeta` type in
+   [`src/tools/types.ts`](src/tools/types.ts)).
+2. Put the logic in plain TypeScript modules with unit tests next to them
+   (`*.test.ts`), and the UI in Preact components.
+3. Add an HTML shell for the page under `pages/`. The shell loads the tool's
+   code with `<script type="module" src="/src/tools/<id>/main.tsx">`, which
+   also ties the page to its icon. The build picks up every `.html` file under
+   `pages/`, at any depth.
+4. Add the tool to the table under [Tools](#tools), with the description from
+   `meta.ts`, in the same order as the index page. A unit test fails when the
+   table and the registry differ. The index page lists every registered tool
+   on its own.
+
+URLs, `#hash` share links and `localStorage` keys (`quick-tools:<id>`) stay
+the same when a tool is rewritten. A tool that sends data to another site says
+so on the page and lists the hosts under `network` in its `meta.ts`. The page
+tests fail when a page contacts a host that isn't listed.
+
+## Tool details
 
 ### PDF Toolkit ([`pdf/`](https://ghaliomar.com/quick-tools/pdf/))
 
@@ -283,8 +205,8 @@ Page-level PDF editing in the browser. Files are not uploaded.
 - **Remembers** the split and image options in `localStorage` under
   `quick-tools:pdf`. Files are never stored.
 
-Removed pages really are gone. A PDF library copies everything a page refers
-to, and plenty can lead from one page to another: links, form buttons, page
+Pages removed from a document are not in the saved file. A PDF library copies
+everything a page refers to, and plenty can lead from one page to another: links, form buttons, page
 actions, comments and their replies, form-field groups, article threads, and
 resource lists shared by every page (which name each page's images). So a
 deleted page, or its images or form values, could otherwise travel along hidden
@@ -323,6 +245,159 @@ linked from both pages. The fonts of Fill & sign come from npm under the SIL
 Open Font License 1.1, with their notices in
 [`src/tools/pdf/sign/LICENSE-fonts.txt`](src/tools/pdf/sign/LICENSE-fonts.txt).
 The code is in [`src/tools/pdf/`](src/tools/pdf/).
+
+### Table Converter ([`table.html`](https://ghaliomar.com/quick-tools/table.html))
+
+For moving a table from a spreadsheet into a paper, a README or a web page
+without retyping it.
+
+- **Input.** Paste cells from Excel, Google Sheets or Numbers, paste CSV, a
+  Markdown table or a LaTeX table, or open or drop a `.csv`, `.tsv`, `.txt`,
+  `.md` or `.tex` file. A byte order mark at the start of a file is dropped.
+  The format (tab, semicolon, comma or pipe separated, Markdown or LaTeX) is
+  detected and can be set by hand. Quoted cells with line breaks, tabs or `""`
+  are read the way spreadsheets write them, and a stray quote stays as text.
+  Short rows are padded with empty cells. The Tab key types a tab.
+- **Merged cells.** A table pasted from a spreadsheet or a web page keeps its
+  merged cells: the page reads the clipboard's HTML as well as its text. The
+  HTML is parsed into an inert document and only the cell text is used. It is
+  laid out as a browser would: rowspans stop at the end of their `<thead>`,
+  `<tbody>` or `<tfoot>`, hidden rows are left out, and text that Excel lets
+  spill into empty cells is not a merge. The HTML is used only when the paste
+  replaces the whole input in Auto-detect and the clipboard's plain text holds
+  the same cells, either as spreadsheets write them or exactly as a browser
+  writes that HTML as text (a caption on the first lines is set aside). In
+  the second case the HTML must also lay out as a full rectangle: a rowspan
+  over a hidden row shifts later cells in a way the text cannot show. The
+  clipboard must hold one table and nothing else. Otherwise the text is used
+  and the info line says why. Editing the pasted
+  text drops the merges, and the info line says so until the next table
+  arrives. The merges are kept across reloads.
+- **LaTeX input.** `tabular`, `tabular*`, `tabularx`, `longtable` and `array`,
+  in a `table` float or not, are found by `\begin{…}` and the matching
+  `\end{…}`, also inside a group such as `{\small …}` or in math such as
+  `A = \left(\begin{array}…`. A table quoted in a cell of CSV or tab-separated
+  data is read as data. The column spec sets the alignments (`l c r`, `p{…}`,
+  `X`, `S`, `w{…}{…}`, `*{n}{…}`, `|`, `@{…}`). `\multicolumn` and `\multirow`
+  become merged cells; text written under a `\multirow`, where an empty cell
+  belongs, is kept and ends the `\multirow`. A `tabular` or `minipage` in a
+  cell stays in that cell. Rules and `%` comments are ignored. The usual
+  escapes (`\&`, `\_`, `\textbackslash{}`, `~` and so on) are undone, and other
+  commands stay as text and are listed in the info line. The rows above the
+  first `\midrule`, or above an `\hline` that only rules off the header, are
+  the header. The repeated head and the "continued" foot of a `longtable` are
+  left out. `\verb|&|` is not understood: its `&` still starts a new cell.
+- **Settings taken from the input.** Whether there is a header row, and a
+  LaTeX table's style, `siunitx`, float, caption and label (so the page's own
+  LaTeX output converts back unchanged), are set when a table arrives by
+  pasting over the whole input, opening a file or the Example button. After
+  that, each one is set again only when what the input says about it changes:
+  editing `\caption{…}` updates the caption and nothing else. When the input
+  becomes LaTeX by typing, by switching the format back to Auto-detect, or by
+  restoring an `\end{…}`, only the options the LaTeX states are taken. A
+  Markdown table in Auto-detect always has a header row. After a reload the
+  saved settings win.
+- **Limits.** Up to 16,384 columns and 2 million cells, or 4 million once
+  short rows are filled out; a merged cell spans at most 1,000 columns. A
+  bigger table gets a message instead of a conversion. A table too big for
+  the browser's storage is not saved, so a reload starts empty instead of
+  showing an older table.
+- **Preview** of the parsed table, merged cells included (the first 200 rows
+  and 200 columns; the output has all of them). Columns of numbers are
+  right-aligned. The button above each column cycles left, center and right.
+- **LaTeX output.** `booktabs` rules or a full `\hline` grid. Merged cells
+  become `\multicolumn` and `\multirow`, with `\cline` or `\cmidrule` where a
+  `\multirow` crosses a rule. Headings over several columns are centered, and
+  a header of several rows gets `\cmidrule(lr)` under its group headings.
+  Special characters (`& % $ # _ { } ~ ^ \ < > |`) are escaped; turn this off
+  when cells already hold LaTeX such as `$x^2$`. *Align numbers on the decimal
+  point* makes columns of plain numbers `siunitx` `S` columns with a matching
+  `table-format` and braces their header cells. An optional `table` float
+  takes a caption and a label; while escaping is on, the label drops
+  `\ { } % #`. A row starting with `[` or `*` gets `{}` first, so LaTeX does
+  not read it as an argument of the `\\` or rule before it. The note under the
+  output lists the packages to load.
+- **Markdown** (GitHub style) with alignment colons and padded columns. Pipes
+  are escaped, line breaks become `<br>`, and text that reads as a `<br>` tag
+  is written `\<br>`. Markdown needs a header row, so an empty one is added
+  when the table has none.
+- **HTML**: a `<table>` with `<thead>` (grown to every row its merged cells
+  reach), `colspan` and `rowspan`, `scope` on merged headings, and inline
+  `text-align` for centered and right-aligned columns.
+- **CSV** follows RFC 4180: CRLF line ends, and fields with a comma, quote or
+  line break quoted, with quotes doubled. **TSV** is quoted the way Excel and
+  Google Sheets copy, so it pastes back cleanly. **JSON** is an array of
+  objects keyed by the header row, with empty names as `Column N` and repeats
+  as `name (2)`, keys in column order even for names like `2024`; without a
+  header row it is an array of arrays. Values stay text, so `007` keeps its
+  zeros.
+- Markdown, CSV, TSV and JSON cannot merge cells: a merged cell's text goes in
+  its top-left cell and the cells it covered stay empty. JSON keys join header
+  rows, as in `Group / A`. The note under the output says so.
+- **Copy** and **Download** (`table.tex`, `.md`, `.html`, `.csv`, `.tsv`,
+  `.json`) use the generated text, so CSV keeps its CRLF line ends. Output
+  over a million characters shows only its beginning in the box, with a line
+  saying where it was cut; Copy, Download, and selecting the whole box and
+  copying still give all of it.
+- **Saved state.** The input and settings are kept in `localStorage` under
+  `quick-tools:table`. There is no share link, since tables are often
+  private.
+
+Spreadsheet files (`.xlsx`, `.ods`) cannot be opened: copy the cells and paste
+them. pdfLaTeX handles accented letters, but symbols outside Latin scripts
+(CJK, emoji, most Greek) need XeLaTeX or LuaLaTeX.
+
+### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
+
+For checking how an equation looks, or for getting an image of it to paste into
+slides, documents or chat.
+
+- **Live preview.** Renders about 0.7 s after typing stops.
+  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac)
+  renders at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
+  <kbd>Tab</kbd> moves to the next control.
+- **Options.** Size (`normal` through `\Huge`) and an *inline* toggle, which
+  renders in text style instead of display style. Sizes use the LaTeX factors
+  (`\Large` is 1.44 times normal), and so do size commands typed in the
+  equation.
+- **Export.**
+  - *Copy LaTeX*: the source.
+  - *Share link*: a link to this page with the equation in the URL
+    (`latex.html#tex=…`). Links typed by hand can contain a raw `&`, as in
+    matrices.
+  - *Download SVG* and *Download PNG*: a vector SVG, or a PNG at 300 dpi. Both
+    are black on a transparent background. Normal size is 10 pt text, the
+    LaTeX default, so the default `\Large` comes out at 14.4 pt. An equation
+    with a tag (`\tag` or a numbered environment) is cropped to the equation,
+    a gap and the tag. Tags need display style, so they are an error with
+    *inline* checked.
+- **Saved state.** The last equation, size and inline setting are kept in
+  `localStorage` under `quick-tools:latex`. A `#tex=` link replaces the saved
+  equation.
+- **Errors.** MathJax error messages show under the preview, and the last good
+  render stays on screen, dimmed. Nothing can be downloaded until the error is
+  fixed. Colors must be names, `#hex`, `rgb()` or the color package's models;
+  anything else, such as `\color{url(…)}`, is an error, since the browser
+  could fetch it.
+- **Dark mode.** The preview follows the system setting. Colors set in the
+  equation stay as they are, so `\color{black}` is hard to read on the dark
+  preview. Downloads always use black ink.
+
+Rendering uses [MathJax](https://www.mathjax.org/) 4 with the MathJax TeX font
+and its mhchem extension, all bundled into the page, so nothing is sent to or
+loaded from other sites. MathJax (about 720 KB compressed) loads after the page
+appears. Characters missing from the TeX font, such as accented letters in
+`\text{}` or Chinese and Japanese text, are drawn in the system serif font; in
+an SVG file they depend on the fonts of the computer that opens it.
+
+The TeX packages are base, ams, amscd, bbox, boldsymbol (with `\bm` as another
+name for `\boldsymbol`), braket, cancel, cases, centernot, color, colortbl,
+configmacros, empheq, enclose, extpfeil, fontsizev3, gensymb, mathtools,
+mhchem, newcommand, physics, textcomp, textmacros, unicode, units, upgreek and
+verb. MathJax has no siunitx, xfrac (`\sfrac`), `\intertext`,
+`\shortintertext` or TikZ. The packages that add links, CSS or raw HTML
+(`html`, `texhtml`) or load code at run time (`require`, `autoload`) are left
+out.
 
 ### OCR ([`ocr/`](https://ghaliomar.com/quick-tools/ocr/))
 
@@ -416,9 +491,8 @@ files. The code is in [`src/tools/ocr/`](src/tools/ocr/).
 
 ### Graph Paper ([`graphpaper.html`](https://ghaliomar.com/quick-tools/graphpaper.html))
 
-Printable paper drawn at its exact size, at the address of the old Graph Paper
-page so that old links work. The drawing code is written for this page and
-uses no library.
+Printable paper drawn at its exact size. The drawing code is written for this
+page and uses no library.
 
 - **Paper types.** Square grid with a heavier line every N cells; dot grid;
   hexagons (flat or pointed top) by side length; isometric triangles at 30, 90
@@ -511,7 +585,7 @@ no library.
   label list under `quick-tools:barcode:batch`. A list too long to save gets
   a warning.
 
-### QR Code Generator — [`qr/`](https://ghaliomar.com/quick-tools/qr/)
+### QR Code Generator ([`qr/`](https://ghaliomar.com/quick-tools/qr/))
 
 Makes QR codes in the browser. Code in [`src/tools/qr/`](src/tools/qr/).
 
@@ -543,7 +617,8 @@ Makes QR codes in the browser. Code in [`src/tools/qr/`](src/tools/qr/).
   have no link, so passwords and contact details stay out of browser history.
 
 Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library)
-(MIT), version 1.8.0, kept as the upstream `qrcodegen.ts` in
+(MIT), version 1.8.0. The author publishes no npm package for it, so the
+upstream `qrcodegen.ts` is kept in
 [`src/vendor/qrcodegen/`](src/vendor/qrcodegen/). The comment at the top of the
 file lists the three small changes. To update it, copy the new upstream file
 and make the same changes.
@@ -803,66 +878,6 @@ browser afterwards. It runs in a Web Worker, so the page stays responsive
 during long queries. `npm run fixtures:query` writes the test files in
 `tests/fixtures/query/`.
 
-## Running locally
-
-Needs Node 26 (see [`.nvmrc`](.nvmrc)).
-
-```bash
-npm ci
-npm run dev
-```
-
-The dev server runs at <http://localhost:5173/quick-tools/>. Other commands:
-
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Type-checks and builds the site into `dist/` |
-| `npm run preview` | Serves `dist/` at <http://localhost:4173/quick-tools/> |
-| `npm test` | Unit tests (Vitest), then a build and the page tests (Playwright) |
-| `npm run lint` | ESLint and a Prettier check |
-| `npm run format` | Formats the code with Prettier |
-
-The page tests need Playwright's Chromium, installed once with
-`npx playwright install chromium`.
-
-## Adding a tool
-
-1. Create `src/tools/<id>/meta.ts`. Its default export gives the tool's name,
-   path, description, filter keywords, the file types it opens, the hosts it
-   sends data to, and its group, position, icon and file types for the index
-   page (the `ToolMeta` type in
-   [`src/tools/types.ts`](src/tools/types.ts)). The registry in
-   [`src/tools/registry.ts`](src/tools/registry.ts) finds every `meta.ts`, so
-   there is no list to edit.
-2. Put the logic in plain TypeScript modules with unit tests next to them
-   (`*.test.ts`), and the UI in Preact components.
-3. Add an HTML shell for the page under `pages/`, which mirrors the site:
-   `pages/table.html` is served at `table.html` and `pages/qr/index.html` at
-   `qr/`. The shell loads the tool's code with
-   `<script type="module" src="/src/tools/<id>/main.tsx">`. The build picks up
-   every `.html` file under `pages/`, at any depth, and fails if the same page
-   is also in `public/`, so a ported tool's old files leave `public/` in the
-   same change.
-4. Add the tool to the table under [Tools](#tools), with the description from
-   `meta.ts`, in the same order as the index page. A unit test fails when the
-   table and the registry differ. The index page lists every registered tool
-   on its own.
-
-URLs, `#hash` share links and `localStorage` keys (`quick-tools:<id>`) stay
-the same when a tool is rewritten. A tool that sends data to another site says
-so on the page and lists the hosts under `network` in its `meta.ts`. The page
-tests fail when a page contacts a host that isn't listed.
-
-## Deployment
-
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) lints, builds
-and tests every pull request and every push to `main`. For `main` it then
-deploys `dist/` to GitHub Pages at <https://ghaliomar.com/quick-tools/>, which
-is why the Vite `base` is `/quick-tools/`.
-The index page ([`src/index/`](src/index/)) lists the tools from the registry
-in groups, with a filter box: <kbd>/</kbd> focuses it, <kbd>Enter</kbd> opens
-the first match and <kbd>Esc</kbd> clears it.
-
 ## License
 
 This repository is licensed under the GNU Affero General Public License
@@ -871,7 +886,7 @@ keeps its own license:
 
 | File | What it is | License | License text |
 | --- | --- | --- | --- |
-| [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
+| [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0, kept in the repository because there is no official npm package | MIT | file header |
 | `assets/pdf*.mjs` and the pdf.js chunks in the build, from npm | pdf.js 6.5.438 ([`pdfjs-dist`](https://github.com/mozilla/pdf.js)), used by the PDF Toolkit and OCR | Apache-2.0 | [`src/tools/pdf/LICENSE-pdfjs.txt`](src/tools/pdf/LICENSE-pdfjs.txt) |
 | `assets/writer.worker-*.js` and `assets/searchable.worker-*.js` in the build, from npm | [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1, used by the PDF Toolkit and OCR, with its copies of @pdf-lib/standard-fonts and UPNG.js, and with [fflate](https://github.com/101arrowz/fflate) 0.8.4, [culori](https://github.com/Evercoder/culori) 4.0.2, [node-html-better-parser](https://github.com/Sharcoux/node-html-parser) 1.5.9, [html-entities](https://github.com/mdevils/html-entities) 2.6.2 and [tslib](https://github.com/microsoft/tslib) 2.9.1 | MIT; tslib 0BSD; the standard font metrics come from Adobe's Core 14 AFM files | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
 | `assets/sign.worker-*.js` in the build, from npm | The same @cantoo/pdf-lib and libraries, with [@cantoo/fontkit](https://github.com/cantoo-scribe/fontkit) 2.0.12, [restructure](https://github.com/foliojs/restructure) 3.0.2, [dfa](https://github.com/foliojs/dfa) 1.2.0, [brotli.js](https://github.com/foliojs/brotli.js) 1.3.3 and [base64-js](https://github.com/beatgammit/base64-js) 1.5.1, used by the PDF Toolkit's Fill & sign | MIT; the Brotli decoder Apache-2.0 | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
@@ -895,5 +910,5 @@ keeps its own license:
 | `assets/convert-*.js` in the build, from npm | [yaml](https://eemeli.org/yaml/) 2.9.1, used by the Data Query | ISC | [`src/tools/query/LICENSE-yaml.txt`](src/tools/query/LICENSE-yaml.txt) |
 | `assets/convert-*.js` in the build, from npm | [smol-toml](https://github.com/squirrelchat/smol-toml) 1.9.1, used by the Data Query | BSD-3-Clause | [`src/tools/query/LICENSE-smol-toml.txt`](src/tools/query/LICENSE-smol-toml.txt) |
 
-The tool sections above describe how each one was converted or wrapped.
+Each section under Tool details names the libraries that tool uses.
 
