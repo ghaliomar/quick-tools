@@ -1,50 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goldenPath, readGoldenBytes } from './files.ts';
+import { goldenPath } from './files.ts';
 import { captureOutputs, downloadCount, takeDownload, goldenSpec } from './harness.ts';
-import {
-  arrangeCases,
-  describePdf,
-  fillCases,
-  pdfFixtures,
-  readZip,
-  type ArrangeStep,
-} from './pdf.ts';
+import { arrangeCases, describePdf, fillCases, pdfFixtures, readZip } from './pdf.ts';
 
 // Records what the PDF Toolkit saves for the operations in pdf.ts, run through its page on the
 // fixtures in tests/golden/pdf/fixtures/: the file name, and for each PDF its pages and form
 // fields (see describePdf).
+//
+// The Arrange records were made with the legacy page (public/pdf/index.html), which is gone:
+// they are frozen, and tests/pdf.spec.ts and src/tools/pdf/golden.test.ts compare the new page
+// with them. Fill & sign still runs the legacy code, on its own page (pdf/sign/), so its
+// records are still checked, and recorded again by `npm run golden`, here.
 
-const golden = goldenSpec('pdf', 'public/pdf/index.html', () => [
+const golden = goldenSpec('pdf', 'src/tools/pdf/sign/legacy/sign.js', () => [
   ...pdfFixtures.map((name) => `pdf/fixtures/${name}`),
   ...[...arrangeCases, ...fillCases].map((c) => `pdf/${c.id}.json`),
 ]);
 
 const fixture = (name: string) => goldenPath(`pdf/fixtures/${name}`);
-
-const buttons: Record<Extract<ArrangeStep, { action: string }>['action'], string> = {
-  rotateLeft: '#rotL',
-  rotateRight: '#rotR',
-  delete: '#delBtn',
-  moveEarlier: '#moveEarlier',
-  moveLater: '#moveLater',
-  moveFirst: '#moveFirst',
-  moveLast: '#moveLast',
-};
-
-/** Pages a fixture adds: its page count, or 1 for an image. */
-async function pagesIn(name: string): Promise<number> {
-  return name.endsWith('.pdf')
-    ? (await describePdf(readGoldenBytes(`pdf/fixtures/${name}`))).pageCount
-    : 1;
-}
-
-/** Selects exactly the pages at these positions (from 1). */
-async function select(page: Page, positions: number[]) {
-  await page.keyboard.press('Escape');
-  const cards = page.locator('#grid .card');
-  for (const at of positions) await cards.nth(at - 1).click({ modifiers: ['ControlOrMeta'] });
-  await expect(page.locator('#grid .card[aria-selected="true"]')).toHaveCount(positions.length);
-}
 
 /** The saved file: its name, and each PDF in it described. */
 async function saved(page: Page, before: number) {
@@ -58,45 +31,10 @@ async function saved(page: Page, before: number) {
   return { download: file.name, pdf: await describePdf(file.bytes) };
 }
 
-for (const c of arrangeCases) {
-  test(`PDF golden: ${c.id}`, async ({ page }) => {
-    await captureOutputs(page);
-    await page.goto('pdf/');
-    let total = 0;
-    for (const name of c.files) total += await pagesIn(name);
-    await page.setInputFiles('#file', c.files.map(fixture));
-    await expect(page.locator('#grid .card')).toHaveCount(total);
-    await expect(page.locator('#status')).toBeEmpty();
-    if (c.image) {
-      await page.selectOption('#imgSize', c.image.size);
-      await page.setChecked('#imgMargin', c.image.margin);
-    }
-    for (const step of c.steps) {
-      if ('select' in step) await select(page, step.select);
-      else await page.click(buttons[step.action]);
-    }
-    const order = await page
-      .locator('#grid .card')
-      .evaluateAll((cards) => cards.map((card) => card.getAttribute('title')));
-
-    const before = await downloadCount(page);
-    const out = c.output;
-    if ('save' in out) await page.click(out.save === 'all' ? '#saveAll' : '#saveSel');
-    else {
-      await page.selectOption('#splitMode', out.split);
-      if (out.split === 'every') await page.fill('#everyN', String(out.pages));
-      if (out.split === 'ranges') await page.fill('#ranges', out.ranges);
-      await page.click('#splitBtn');
-    }
-    golden.match(`pdf/${c.id}.json`, { case: c, shown: order, ...(await saved(page, before)) });
-  });
-}
-
 for (const c of fillCases) {
   test(`PDF golden: ${c.id}`, async ({ page }) => {
     await captureOutputs(page);
-    await page.goto('pdf/');
-    await page.click('#tabFill');
+    await page.goto('pdf/sign/');
     await page.setInputFiles('#fFile', fixture(c.file));
     await expect(page.locator('#fCount')).not.toBeEmpty();
     for (const [name, value] of Object.entries(c.values)) {

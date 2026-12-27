@@ -1,13 +1,11 @@
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { readZip } from '../golden/pdf.ts';
 
 // How the removed-pages tests drive a PDF Toolkit implementation. removal.spec.ts calls
 // removePagesAndSave on every adapter in `adapters` and checks what comes back; the checks do
-// not depend on the implementation. A new implementation of the page (issue #31) adds its own
-// adapter here and leaves the checks alone.
+// not depend on the implementation. A new implementation of the page adds its own adapter here
+// and leaves the checks alone.
 
 /**
  * Pages to drop, by their position in the original document (from 1). The kept pages stay in
@@ -58,52 +56,50 @@ async function savedPdfs(page: Page, click: () => Promise<void>): Promise<SavedP
   return readZip(bytes).map((entry) => ({ name: `${name}: ${entry.name}`, bytes: entry.bytes }));
 }
 
-const legacyFile = fileURLToPath(new URL('../../public/pdf/index.html', import.meta.url));
-
-/** The PDF Toolkit page in public/pdf/, Arrange pages tab. */
-export const legacyAdapter: RemovalAdapter = {
-  name: 'legacy page',
-  available: existsSync(legacyFile),
+/** The PDF Toolkit page (pages/pdf/index.html, code in src/tools/pdf/). */
+export const pageAdapter: RemovalAdapter = {
+  name: 'page',
+  available: true,
   async removePagesAndSave(page, fixture, removal) {
     await page.goto('pdf/');
-    await page.setInputFiles('#file', fixture.path);
-    const cards = page.locator('#grid .card');
+    await page.setInputFiles('#pdf-file', fixture.path);
+    const cards = page.locator('.pdf-grid .pdf-card');
     await expect(cards).toHaveCount(fixture.pageCount);
-    await expect(page.locator('#status')).toBeEmpty();
-    await expect(page.locator('#notices li')).toHaveCount(0);
+    await expect(page.locator('.pdf-status')).toBeEmpty();
+    await expect(page.locator('.pdf-notices li')).toHaveCount(0);
 
     const select = async (positions: number[]) => {
       await page.keyboard.press('Escape');
       for (const at of positions) await cards.nth(at - 1).click({ modifiers: ['ControlOrMeta'] });
-      await expect(page.locator('#grid .card[aria-selected="true"]')).toHaveCount(positions.length);
+      await expect(page.locator('.pdf-card[aria-selected="true"]')).toHaveCount(positions.length);
     };
 
     switch (removal.kind) {
       case 'delete':
         await select(removal.pages);
-        await page.click('#delBtn');
+        await page.click('#pdf-delete');
         await expect(cards).toHaveCount(fixture.pageCount - removal.pages.length);
-        return savedPdfs(page, () => page.click('#saveAll'));
+        return savedPdfs(page, () => page.click('#pdf-save-all'));
       case 'extract':
         await select(removal.pages);
-        return savedPdfs(page, () => page.click('#saveSel'));
+        return savedPdfs(page, () => page.click('#pdf-save-selected'));
       case 'split-each':
-        await page.selectOption('#splitMode', 'each');
-        return savedPdfs(page, () => page.click('#splitBtn'));
+        await page.selectOption('#pdf-split-mode', 'each');
+        return savedPdfs(page, () => page.click('#pdf-split-run'));
       case 'split-every':
-        await page.selectOption('#splitMode', 'every');
-        await page.fill('#everyN', String(removal.size));
-        return savedPdfs(page, () => page.click('#splitBtn'));
+        await page.selectOption('#pdf-split-mode', 'every');
+        await page.fill('#pdf-every', String(removal.size));
+        return savedPdfs(page, () => page.click('#pdf-split-run'));
       case 'split-ranges':
-        await page.selectOption('#splitMode', 'ranges');
+        await page.selectOption('#pdf-split-mode', 'ranges');
         await page.fill(
-          '#ranges',
+          '#pdf-ranges',
           removal.ranges.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(', '),
         );
-        return savedPdfs(page, () => page.click('#splitBtn'));
+        return savedPdfs(page, () => page.click('#pdf-split-run'));
     }
   },
 };
 
 /** Every implementation the tests run against. */
-export const adapters: RemovalAdapter[] = [legacyAdapter];
+export const adapters: RemovalAdapter[] = [pageAdapter];
