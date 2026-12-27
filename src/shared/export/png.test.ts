@@ -87,8 +87,31 @@ function fakeCanvas(blob: Blob | null = new Blob(['png'], { type: 'image/png' })
     set textBaseline(v: string) {
       calls.push(['textBaseline', v]);
     },
+    set strokeStyle(v: string) {
+      calls.push(['strokeStyle', v]);
+    },
+    set lineWidth(v: number) {
+      calls.push(['lineWidth', v]);
+    },
+    set lineCap(v: string) {
+      calls.push(['lineCap', v]);
+    },
+    set lineJoin(v: string) {
+      calls.push(['lineJoin', v]);
+    },
+    set miterLimit(v: number) {
+      calls.push(['miterLimit', v]);
+    },
     fillRect: (...a: number[]) => calls.push(['fillRect', ...a]),
     fillText: (...a: unknown[]) => calls.push(['fillText', ...a]),
+    setLineDash: (a: number[]) => calls.push(['setLineDash', a]),
+    beginPath: () => calls.push(['beginPath']),
+    moveTo: (...a: number[]) => calls.push(['moveTo', ...a]),
+    lineTo: (...a: number[]) => calls.push(['lineTo', ...a]),
+    arc: (...a: unknown[]) => calls.push(['arc', ...a]),
+    closePath: () => calls.push(['closePath']),
+    stroke: () => calls.push(['stroke']),
+    fill: () => calls.push(['fill']),
   };
   const canvas = {
     width: 0,
@@ -148,6 +171,207 @@ describe('drawRaster', () => {
       ['textAlign', 'right'],
     ]);
     expect(calls).toContainEqual(['font', '1px serif']);
+  });
+});
+
+describe('drawRaster with groups', () => {
+  const base: Drawing = { width: 10, height: 10, rects: [], fg: '#000000', bg: null };
+  const strokeCalls = (d: Drawing, scale = 3) => {
+    const { canvas, calls } = fakeCanvas();
+    drawRaster(d, { scale, canvas });
+    return calls.slice(1); // after the ink color for rectangles
+  };
+
+  it('snaps horizontal and vertical lines to pixel centers and butt ends to pixel edges', () => {
+    expect(
+      strokeCalls({
+        ...base,
+        groups: [
+          {
+            type: 'stroke',
+            color: '#c8c8c8',
+            width: 0.25,
+            path: [
+              ['M', 1.1, 2.2],
+              ['L', 9, 2.2],
+              ['M', 3.05, 0],
+              ['L', 3.05, 10],
+            ],
+          },
+        ],
+      }),
+    ).toEqual([
+      ['strokeStyle', '#c8c8c8'],
+      ['lineWidth', 1],
+      ['lineCap', 'butt'],
+      ['lineJoin', 'miter'],
+      ['miterLimit', 4],
+      ['setLineDash', []],
+      ['beginPath'],
+      ['moveTo', 3, 6.5],
+      ['lineTo', 27, 6.5],
+      ['moveTo', 9.5, 0],
+      ['lineTo', 9.5, 30],
+      ['stroke'],
+    ]);
+  });
+
+  it('rounds the width, snaps even widths to pixel edges and keeps edge lines inside', () => {
+    const calls = strokeCalls({
+      ...base,
+      groups: [
+        {
+          type: 'stroke',
+          color: '#000000',
+          width: 0.6,
+          cap: 'square',
+          dash: [1, 0.5],
+          path: [
+            ['M', 1.1, 2.2],
+            ['L', 9, 2.2],
+          ],
+        },
+        {
+          type: 'stroke',
+          color: '#000000',
+          width: 0.1,
+          path: [
+            ['M', 0, 0],
+            ['L', 10, 0],
+            ['M', 0, 10],
+            ['L', 10, 10],
+            ['M', 1, 1],
+            ['L', 9, 1],
+            ['L', 9, 9],
+            ['L', 1, 9],
+            ['Z'],
+          ],
+        },
+      ],
+    });
+    expect(calls.slice(0, 12)).toEqual([
+      ['strokeStyle', '#000000'],
+      ['lineWidth', 2],
+      ['lineCap', 'square'],
+      ['lineJoin', 'miter'],
+      ['miterLimit', 4],
+      ['setLineDash', [3, 1.5]],
+      ['beginPath'],
+      ['moveTo', 3, 7],
+      ['lineTo', 27, 7],
+      ['stroke'],
+      ['strokeStyle', '#000000'],
+      ['lineWidth', 1],
+    ]);
+    expect(calls.slice(16)).toEqual([
+      ['beginPath'],
+      ['moveTo', 0, 0.5],
+      ['lineTo', 30, 0.5],
+      ['moveTo', 0, 29.5],
+      ['lineTo', 30, 29.5],
+      ['moveTo', 3.5, 3.5],
+      ['lineTo', 27.5, 3.5],
+      ['lineTo', 27.5, 27.5],
+      ['lineTo', 3.5, 27.5],
+      ['closePath'],
+      ['stroke'],
+    ]);
+  });
+
+  it('draws slanted lines and arcs where they are, at least one pixel wide', () => {
+    expect(
+      strokeCalls({
+        ...base,
+        groups: [
+          {
+            type: 'stroke',
+            color: '#ff0000',
+            width: 0.5,
+            join: 'round',
+            path: [
+              ['M', 1, 1],
+              ['L', 2, 3],
+              ['A', 5, 5, 2, 0, 90],
+              ['A', 5, 5, 1, 90, 0],
+            ],
+          },
+          {
+            type: 'stroke',
+            color: '#0000ff',
+            width: 0,
+            path: [
+              ['M', 0, 0],
+              ['L', 1, 1],
+            ],
+          },
+        ],
+      }),
+    ).toEqual([
+      ['strokeStyle', '#ff0000'],
+      ['lineWidth', 1.5],
+      ['lineCap', 'butt'],
+      ['lineJoin', 'round'],
+      ['miterLimit', 4],
+      ['setLineDash', []],
+      ['beginPath'],
+      ['moveTo', 3, 3],
+      ['lineTo', 6, 9],
+      ['lineTo', 21, 15],
+      ['arc', 15, 15, 6, 0, Math.PI / 2, false],
+      ['lineTo', 15, 18],
+      ['arc', 15, 15, 3, Math.PI / 2, 0, true],
+      ['stroke'],
+      ['strokeStyle', '#0000ff'],
+      ['lineWidth', 1],
+      ['lineCap', 'butt'],
+      ['lineJoin', 'miter'],
+      ['miterLimit', 4],
+      ['setLineDash', []],
+      ['beginPath'],
+      ['moveTo', 0, 0],
+      ['lineTo', 3, 3],
+      ['stroke'],
+    ]);
+  });
+
+  it('fills circles, skips empty groups and sets the ink color again for text', () => {
+    expect(
+      strokeCalls({
+        ...base,
+        groups: [
+          {
+            type: 'circles',
+            color: '#336699',
+            circles: [
+              [2, 8, 0.5],
+              [1, 1, 0],
+            ],
+          },
+          { type: 'circles', color: '#ff0000', circles: [] },
+          {
+            type: 'stroke',
+            color: '#ff0000',
+            width: 1,
+            path: [
+              ['M', 1, 1],
+              ['L', 1, 1],
+            ],
+          },
+        ],
+        texts: [{ s: 'a', x: 0, y: 1, size: 1, anchor: 'start' }],
+      }),
+    ).toEqual([
+      ['fillStyle', '#336699'],
+      ['beginPath'],
+      ['moveTo', 7.5, 24],
+      ['arc', 6, 24, 1.5, 0, 2 * Math.PI],
+      ['fill'],
+      ['fillStyle', '#000000'],
+      ['font', '3px Helvetica, Arial, sans-serif'],
+      ['textAlign', 'left'],
+      ['textBaseline', 'alphabetic'],
+      ['fillText', 'a', 0, 3],
+    ]);
   });
 });
 

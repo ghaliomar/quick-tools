@@ -1,7 +1,16 @@
 // Encapsulated PostScript for a drawing.
 
-import { type Drawing, psString } from './drawing.ts';
+import { type Drawing, type DrawingGroup, psString } from './drawing.ts';
 import { num, rgbTriple } from './number.ts';
+import {
+  capIndex,
+  circleSubpaths,
+  joinIndex,
+  PS_PATH_OPS,
+  psPath,
+  strokeStyle,
+  subpaths,
+} from './paths.ts';
 
 export interface EpsOptions {
   /** The %%Creator comment. */
@@ -11,6 +20,40 @@ export interface EpsOptions {
   /** Bounding box size in points. Defaults to the drawing's size times the scale. */
   pageWidth?: number;
   pageHeight?: number;
+}
+
+/**
+ * PostScript for one group, or '' when it draws nothing. A stroke group sets
+ * every stroke setting it uses, so nothing carries over from earlier groups.
+ */
+export function epsGroupOps(g: DrawingGroup, height: number): string {
+  if (g.type === 'circles') {
+    const circles = circleSubpaths(g.circles);
+    if (!circles.length) return '';
+    return (
+      rgbTriple(g.color) +
+      ' setrgbcolor\nnewpath\n' +
+      psPath(circles, height, PS_PATH_OPS) +
+      'fill\n'
+    );
+  }
+  const style = strokeStyle(g);
+  const subs = subpaths(g.path);
+  if (!subs.length) return '';
+  return (
+    rgbTriple(g.color) +
+    ' setrgbcolor ' +
+    num(style.width) +
+    ' setlinewidth ' +
+    capIndex(style.cap) +
+    ' setlinecap ' +
+    joinIndex(style.join) +
+    ' setlinejoin 4 setmiterlimit [' +
+    style.dash.map(num).join(' ') +
+    '] 0 setdash\nnewpath\n' +
+    psPath(subs, height, PS_PATH_OPS) +
+    'stroke\n'
+  );
 }
 
 /** An EPS file as text. Text is set in Helvetica. */
@@ -45,10 +88,16 @@ export function drawingEps(d: Drawing, options: EpsOptions): string {
     out +=
       rgbTriple(d.bg) + ' setrgbcolor\n0 0 ' + num(d.width) + ' ' + num(d.height) + ' rectfill\n';
   }
-  out += rgbTriple(d.fg) + ' setrgbcolor\n';
-  for (const [x, y, w, h] of d.rects) {
-    out += num(x) + ' ' + num(d.height - y - h) + ' ' + num(w) + ' ' + num(h) + ' rectfill\n';
+  const groups = d.groups ?? [];
+  if (d.rects.length || !groups.length) {
+    out += rgbTriple(d.fg) + ' setrgbcolor\n';
+    for (const [x, y, w, h] of d.rects) {
+      out += num(x) + ' ' + num(d.height - y - h) + ' ' + num(w) + ' ' + num(h) + ' rectfill\n';
+    }
   }
+  for (const g of groups) out += epsGroupOps(g, d.height);
+  // Groups change the color that text is drawn with.
+  if (groups.length && texts.length) out += rgbTriple(d.fg) + ' setrgbcolor\n';
   for (const t of texts) {
     const shift =
       t.anchor === 'middle'

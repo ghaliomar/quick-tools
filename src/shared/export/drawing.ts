@@ -1,7 +1,7 @@
-// The picture the exporters write: filled rectangles and lines of text on an
-// optional background, in drawing units with y pointing down. A QR code is one
-// unit per module with each row's runs of dark modules as rectangles one unit
-// tall; a barcode is in bar modules.
+// The picture the exporters write: filled rectangles, stroked paths, filled
+// circles and lines of text on an optional background, in drawing units with y
+// pointing down. A QR code is one unit per module with each row's runs of dark
+// modules as rectangles one unit tall; a barcode is in bar modules.
 
 /** A filled rectangle: x, y (top left), width, height. */
 export type Rect = readonly [x: number, y: number, width: number, height: number];
@@ -17,13 +17,80 @@ export interface DrawingText {
   anchor: 'start' | 'middle' | 'end';
 }
 
+/**
+ * One command of a stroked path, in drawing units with y pointing down.
+ *
+ * - `M` starts a new subpath at x, y.
+ * - `L` draws a straight line to x, y. Without a current point it acts as `M`.
+ * - `A` draws a circular arc around cx, cy with radius r, from angle `start` to
+ *   angle `end` in degrees. Angle 0 points along +x and angles grow toward +y,
+ *   which is clockwise on the page. The arc runs in the direction of `end -
+ *   start`, at most one full turn. When there is a current point, a straight
+ *   line joins it to the start of the arc; otherwise the arc starts a subpath.
+ * - `Z` closes the subpath with a line back to its start, which becomes the
+ *   current point.
+ */
+export type PathCommand =
+  | readonly [op: 'M', x: number, y: number]
+  | readonly [op: 'L', x: number, y: number]
+  | readonly [op: 'A', cx: number, cy: number, r: number, start: number, end: number]
+  | readonly [op: 'Z'];
+
+/**
+ * Paths stroked with one color, width and dash pattern.
+ *
+ * Zero-length segments are left out, and so are subpaths that do not move
+ * (such as `M` then `L` to the same point), because PDF, PostScript, SVG and
+ * canvas disagree on whether those draw a dot. Use a `CircleGroup` for dots.
+ */
+export interface StrokeGroup {
+  type: 'stroke';
+  /** Line color, `#rrggbb`. */
+  color: string;
+  /**
+   * Line width in drawing units. 0 is a hairline: the thinnest line the
+   * device can show (PDF `0 w`, one CSS pixel in SVG, one pixel in PNG).
+   */
+  width: number;
+  /**
+   * Lengths of dashes and gaps in drawing units, starting with a dash. A list
+   * of odd length repeats, as in PDF and SVG. Empty, missing or all zero means
+   * a solid line.
+   */
+  dash?: readonly number[];
+  /** Line ends. Default 'butt'. */
+  cap?: 'butt' | 'round' | 'square';
+  /** Corners. Default 'miter', with a miter limit of 4 in every format. */
+  join?: 'miter' | 'round' | 'bevel';
+  path: readonly PathCommand[];
+}
+
+/** A filled circle: center x, y and radius. A radius of 0 or less draws nothing. */
+export type Circle = readonly [cx: number, cy: number, r: number];
+
+/** Filled circles in one color, such as the dots of a dot grid. */
+export interface CircleGroup {
+  type: 'circles';
+  /** Fill color, `#rrggbb`. */
+  color: string;
+  circles: readonly Circle[];
+}
+
+export type DrawingGroup = StrokeGroup | CircleGroup;
+
 export interface Drawing {
   /** Size in drawing units. */
   width: number;
   height: number;
   rects: readonly Rect[];
+  /**
+   * Stroked paths and filled circles, drawn in order after the rectangles and
+   * before the text. When there are groups and no rectangles, the empty
+   * rectangle path that drawings without groups write is left out.
+   */
+  groups?: readonly DrawingGroup[];
   texts?: readonly DrawingText[];
-  /** Ink color, `#rrggbb`. */
+  /** Ink color for the rectangles and the text, `#rrggbb`. */
   fg: string;
   /** Background color, `#rrggbb`, or null for none (transparent). */
   bg: string | null;

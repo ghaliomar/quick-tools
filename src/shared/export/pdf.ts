@@ -1,11 +1,56 @@
 // Small vector PDF files written by hand: one content stream per page, with
 // Helvetica available as /F1 when a page has text.
 
-import { canvasTextMeasure, type Drawing, type MeasureText, psString } from './drawing.ts';
+import {
+  canvasTextMeasure,
+  type Drawing,
+  type DrawingGroup,
+  type MeasureText,
+  psString,
+} from './drawing.ts';
 import { num, rgbTriple } from './number.ts';
+import {
+  capIndex,
+  circleSubpaths,
+  joinIndex,
+  PDF_PATH_OPS,
+  psPath,
+  strokeStyle,
+  subpaths,
+} from './paths.ts';
 
 // Measures text when no measure function is passed; made on first use.
 let defaultMeasure: MeasureText | null = null;
+
+/**
+ * PDF operators for one group, or '' when it draws nothing. A stroke group sets
+ * every stroke setting it uses (`RG`, `w`, `J`, `j`, `M`, `d`), so nothing
+ * carries over from earlier content; a circle group sets `rg`.
+ */
+export function pdfGroupOps(g: DrawingGroup, height: number): string {
+  if (g.type === 'circles') {
+    const circles = circleSubpaths(g.circles);
+    if (!circles.length) return '';
+    return rgbTriple(g.color) + ' rg\n' + psPath(circles, height, PDF_PATH_OPS) + 'f\n';
+  }
+  const style = strokeStyle(g);
+  const subs = subpaths(g.path);
+  if (!subs.length) return '';
+  return (
+    rgbTriple(g.color) +
+    ' RG ' +
+    num(style.width) +
+    ' w ' +
+    capIndex(style.cap) +
+    ' J ' +
+    joinIndex(style.join) +
+    ' j 4 M [' +
+    style.dash.map(num).join(' ') +
+    '] 0 d\n' +
+    psPath(subs, height, PDF_PATH_OPS) +
+    'S\n'
+  );
+}
 
 /**
  * PDF drawing operators for a drawing in its own units with y up (the caller
@@ -15,14 +60,20 @@ let defaultMeasure: MeasureText | null = null;
 export function pdfDrawingOps(d: Drawing, measure?: MeasureText): string {
   let body = '';
   if (d.bg) body += rgbTriple(d.bg) + ' rg\n0 0 ' + num(d.width) + ' ' + num(d.height) + ' re f\n';
-  body += rgbTriple(d.fg) + ' rg\n';
-  for (const [x, y, w, h] of d.rects) {
-    body += num(x) + ' ' + num(d.height - y - h) + ' ' + num(w) + ' ' + num(h) + ' re\n';
+  const groups = d.groups ?? [];
+  if (d.rects.length || !groups.length) {
+    body += rgbTriple(d.fg) + ' rg\n';
+    for (const [x, y, w, h] of d.rects) {
+      body += num(x) + ' ' + num(d.height - y - h) + ' ' + num(w) + ' ' + num(h) + ' re\n';
+    }
+    body += 'f\n';
   }
-  body += 'f\n';
+  for (const g of groups) body += pdfGroupOps(g, d.height);
   const texts = d.texts ?? [];
   if (texts.length) {
     const width = measure ?? (defaultMeasure ??= canvasTextMeasure());
+    // Circle groups change the fill color that text is drawn with.
+    if (groups.length) body += rgbTriple(d.fg) + ' rg\n';
     for (const t of texts) {
       const w = width(t.s, t.size);
       const tx = t.anchor === 'middle' ? t.x - w / 2 : t.anchor === 'end' ? t.x - w : t.x;

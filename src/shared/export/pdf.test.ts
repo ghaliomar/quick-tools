@@ -1,6 +1,7 @@
+import { PDFDocument, PDFRawStream } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { psString, type Drawing } from './drawing.ts';
-import { drawingPdf, pdfBlob, pdfDocument, pdfDrawingOps, pdfPlaced } from './pdf.ts';
+import { drawingPdf, pdfBlob, pdfDocument, pdfDrawingOps, pdfGroupOps, pdfPlaced } from './pdf.ts';
 
 const drawing: Drawing = {
   width: 4,
@@ -193,5 +194,113 @@ describe('drawingPdf', () => {
     expect(blob.type).toBe('application/pdf');
     expect(blob.size).toBe(pdf.length);
     expect(await blob.text()).toBe(pdf);
+  });
+});
+
+/** Two stroke groups, a hairline arc and a circle group, without rectangles. */
+const groups: Drawing = {
+  width: 10,
+  height: 10,
+  rects: [],
+  fg: '#000000',
+  bg: null,
+  groups: [
+    {
+      type: 'stroke',
+      color: '#c8c8c8',
+      width: 0.25,
+      path: [
+        ['M', 1, 2],
+        ['L', 9, 2],
+        ['M', 3, 0],
+        ['L', 3, 10],
+      ],
+    },
+    {
+      type: 'stroke',
+      color: '#ff0000',
+      width: 0.5,
+      dash: [1, 0.5],
+      cap: 'round',
+      join: 'bevel',
+      path: [['M', 1, 1], ['L', 4, 5], ['L', 7, 1], ['Z']],
+    },
+    { type: 'stroke', color: '#0000ff', width: 0, path: [['A', 5, 5, 2, 0, 90]] },
+    {
+      type: 'circles',
+      color: '#336699',
+      circles: [
+        [2, 8, 0.5],
+        [3, 8, 0],
+      ],
+    },
+  ],
+};
+
+const groupOps =
+  '0.7843 0.7843 0.7843 RG 0.25 w 0 J 0 j 4 M [] 0 d\n' +
+  '1 8 m\n9 8 l\n3 10 m\n3 0 l\nS\n' +
+  '1 0 0 RG 0.5 w 1 J 2 j 4 M [1 0.5] 0 d\n' +
+  '1 9 m\n4 5 l\n7 9 l\nh\nS\n' +
+  '0 0 1 RG 0 w 0 J 0 j 4 M [] 0 d\n' +
+  '7 5 m\n7 3.8954 6.1046 3 5 3 c\nS\n' +
+  '0.2 0.4 0.6 rg\n' +
+  '2.5 2 m\n' +
+  '2.5 1.7239 2.2761 1.5 2 1.5 c\n' +
+  '1.7239 1.5 1.5 1.7239 1.5 2 c\n' +
+  '1.5 2.2761 1.7239 2.5 2 2.5 c\n' +
+  '2.2761 2.5 2.5 2.2761 2.5 2 c\n' +
+  'h\nf\n';
+
+describe('pdfDrawingOps with groups', () => {
+  it('strokes each group with all its settings, arcs as curves, and fills circles', () => {
+    expect(pdfDrawingOps(groups)).toBe(groupOps);
+  });
+
+  it('keeps the rectangles first and sets the ink color again before text', () => {
+    const ops = pdfDrawingOps(
+      {
+        ...groups,
+        bg: '#ffffff',
+        rects: [[0, 0, 1, 1]],
+        texts: [{ s: 'x', x: 1, y: 9, size: 1, anchor: 'start' }],
+      },
+      () => 1,
+    );
+    expect(ops).toBe(
+      '1 1 1 rg\n0 0 10 10 re f\n0 0 0 rg\n0 9 1 1 re\nf\n' +
+        groupOps +
+        '0 0 0 rg\nBT /F1 1 Tf 1 0 0 1 1 1 Tm (x) Tj ET\n',
+    );
+  });
+
+  it('writes nothing for groups that draw nothing', () => {
+    expect(
+      pdfGroupOps({ type: 'stroke', color: '#000000', width: 1, path: [['M', 1, 1], ['Z']] }, 10),
+    ).toBe('');
+    expect(pdfGroupOps({ type: 'circles', color: '#000000', circles: [] }, 10)).toBe('');
+    expect(pdfDrawingOps({ ...groups, groups: [] })).toBe('0 0 0 rg\nf\n');
+  });
+
+  it('refuses a negative line width', () => {
+    expect(() =>
+      pdfGroupOps({ type: 'stroke', color: '#000000', width: -1, path: [['M', 0, 0]] }, 1),
+    ).toThrow(RangeError);
+  });
+
+  it('makes a file that pdf-lib reads, with the operators in the page content', async () => {
+    const pdf = drawingPdf(groups, { producer: 'p', scale: 72 / 25.4 });
+    checkStructure(pdf);
+    const doc = await PDFDocument.load(new TextEncoder().encode(pdf));
+    expect(doc.getPageCount()).toBe(1);
+    const page = doc.getPage(0);
+    expect(page.getWidth()).toBeCloseTo(28.3465, 4);
+    const stream = page.node.Contents();
+    expect(stream).toBeInstanceOf(PDFRawStream);
+    const content = new TextDecoder().decode((stream as PDFRawStream).getContents());
+    expect(content).toBe('q\n2.8346 0 0 2.8346 0 0 cm\n' + groupOps + 'Q\n');
+    for (const op of [' m\n', ' l\n', ' c\n', ' w ', ' d\n', ' RG ', ' rg\n', '\nS\n', '\nf\n']) {
+      expect(content, op).toContain(op);
+    }
   });
 });

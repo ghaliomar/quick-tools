@@ -1,7 +1,8 @@
 // SVG markup for a drawing.
 
-import { DEFAULT_FONT, type Drawing } from './drawing.ts';
+import { DEFAULT_FONT, type Drawing, type DrawingGroup } from './drawing.ts';
 import { num } from './number.ts';
+import { arcPoint, circleSubpaths, strokeStyle, subpaths, type Subpath } from './paths.ts';
 
 /**
  * Text escaped for XML content and attribute values. Control characters that
@@ -31,8 +32,71 @@ export interface SvgOptions {
 }
 
 /**
+ * Path data for subpaths. Lines along an axis use `H` and `V`; arcs use `A`,
+ * split into parts of at most 180 degrees so that a full circle is drawn.
+ */
+export function svgPathData(subs: readonly Subpath[], sep: ' ' | ',' = ' '): string {
+  let d = '';
+  for (const p of subs) {
+    d += 'M' + num(p.x) + sep + num(p.y);
+    let x = num(p.x);
+    let y = num(p.y);
+    for (const s of p.segments) {
+      const sx = num(s.x);
+      const sy = num(s.y);
+      if (s.kind === 'L') {
+        if (sy === y) d += 'H' + sx;
+        else if (sx === x) d += 'V' + sy;
+        else d += 'L' + sx + sep + sy;
+      } else {
+        const n = Math.max(1, Math.ceil(Math.abs(s.sweep) / 180 - 1e-9));
+        const r = num(s.r);
+        const flags = s.sweep > 0 ? ' 0 0 1 ' : ' 0 0 0 ';
+        for (let i = 1; i <= n; i++) {
+          const [ex, ey] =
+            i === n ? [s.x, s.y] : arcPoint(s.cx, s.cy, s.r, s.start + (s.sweep * i) / n);
+          d += 'A' + r + ' ' + r + flags + num(ex) + sep + num(ey);
+        }
+      }
+      x = sx;
+      y = sy;
+    }
+    if (p.closed) d += 'z';
+  }
+  return d;
+}
+
+/** One group as an SVG element, or '' when it draws nothing. */
+function svgGroup(g: DrawingGroup, sep: ' ' | ','): string {
+  if (g.type === 'circles') {
+    const circles = circleSubpaths(g.circles);
+    if (!circles.length) return '';
+    let out = '<g fill="' + g.color + '">';
+    for (const c of circles) {
+      const s = c.segments[0];
+      if (s?.kind !== 'A') continue;
+      out += '<circle cx="' + num(s.cx) + '" cy="' + num(s.cy) + '" r="' + num(s.r) + '"/>';
+    }
+    return out + '</g>';
+  }
+  const style = strokeStyle(g);
+  const subs = subpaths(g.path);
+  if (!subs.length) return '';
+  let out = '<path d="' + svgPathData(subs, sep) + '" fill="none" stroke="' + g.color + '"';
+  out +=
+    style.width === 0
+      ? ' stroke-width="1" vector-effect="non-scaling-stroke"'
+      : ' stroke-width="' + num(style.width) + '"';
+  if (style.dash.length) out += ' stroke-dasharray="' + style.dash.map(num).join(' ') + '"';
+  if (style.cap !== 'butt') out += ' stroke-linecap="' + style.cap + '"';
+  if (style.join !== 'miter') out += ' stroke-linejoin="' + style.join + '"';
+  return out + '/>';
+}
+
+/**
  * The drawing as one `<svg>` element: a background rectangle, one path with
- * every rectangle, then the texts.
+ * every rectangle, the groups (one `<path>` per stroke group, one `<g>` of
+ * `<circle>` elements per circle group), then the texts.
  */
 export function svgMarkup(d: Drawing, options: SvgOptions = {}): string {
   const sep = options.pathSeparator ?? ' ';
@@ -58,14 +122,18 @@ export function svgMarkup(d: Drawing, options: SvgOptions = {}): string {
     out +=
       '<rect width="' + num(d.width) + '" height="' + num(d.height) + '" fill="' + d.bg + '"/>';
   }
-  out +=
-    '<path d="' +
-    path +
-    '" fill="' +
-    d.fg +
-    '"' +
-    (crispOnRoot ? '' : ' shape-rendering="crispEdges"') +
-    '/>';
+  const groups = d.groups ?? [];
+  if (d.rects.length || !groups.length) {
+    out +=
+      '<path d="' +
+      path +
+      '" fill="' +
+      d.fg +
+      '"' +
+      (crispOnRoot ? '' : ' shape-rendering="crispEdges"') +
+      '/>';
+  }
+  for (const g of groups) out += svgGroup(g, sep);
   for (const t of d.texts ?? []) {
     out +=
       '<text x="' +
