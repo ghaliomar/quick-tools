@@ -180,6 +180,12 @@ export default defineConfig({
       // LaTeX page uses the MathJax TeX font; without the alias the build would
       // also bundle the larger New Computer Modern font, which is never used.
       { find: /^#default-font\//, replacement: '@mathjax/mathjax-tex-font/mjs/' },
+      // jsPDF's html() and addSvgAsImage() load html2canvas and canvg, which
+      // no page uses. Pointing both at a stub keeps them out of the build.
+      {
+        find: /^(html2canvas|canvg)$/,
+        replacement: resolve(import.meta.dirname, 'src/tools/diagram/jspdf-unused.ts'),
+      },
     ],
   },
   plugins: [

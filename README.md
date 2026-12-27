@@ -24,6 +24,8 @@ unchanged.
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
 | [Image Toolkit](https://ghaliomar.com/quick-tools/image/) | Compress, resize and convert images, remove metadata and open HEIC photos. | Works fully offline |
 | [Diff Checker](https://ghaliomar.com/quick-tools/diff/) | Compare two texts or files, with changed words highlighted. | Works fully offline |
+| [Diagram Scratchpad](https://ghaliomar.com/quick-tools/diagram/) | Type WaveDrom, Graphviz or Mermaid source, see the diagram, save it as SVG, PNG or PDF. | Works fully offline |
+| [Data Query](https://ghaliomar.com/quick-tools/query/) | Query CSV, JSON, Parquet and Excel files with SQL. Converts between JSON, YAML and TOML. | Works fully offline |
 
 ### LaTeX Scratchpad ([`latex.html`](https://ghaliomar.com/quick-tools/latex.html))
 
@@ -630,6 +632,154 @@ Compares two versions of a text, such as code, a config file or a draft.
 Diffs are computed with [jsdiff](https://github.com/kpdecker/jsdiff)
 (BSD-3-Clause), the `diff` package on npm.
 
+### Diagram Scratchpad ([`diagram/`](https://ghaliomar.com/quick-tools/diagram/))
+
+For timing diagrams, register layouts, state machines and flowcharts that end
+up in a document or on a slide.
+
+- **Languages.** WaveDrom (timing diagrams with `signal`, register and
+  bit-field diagrams with `reg`, logic diagrams with `assign`), Graphviz DOT,
+  and Mermaid 12 (flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
+  timeline, packet, block and the other types in 12.4.1). Each language keeps
+  its own source. The examples menu has a bus transfer, a 32-bit control
+  register, a full adder, a UART receiver state machine, a sequence diagram
+  and a flowchart.
+- **Live preview.** Draws about 0.5 s after typing stops.
+  <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac)
+  draws at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
+  <kbd>Tab</kbd> moves to the next control. The preview fits the panel or
+  shows the diagram at 100%.
+- **Settings.** WaveDrom skin (default, narrow or low key; a `config.skin` in
+  the source wins), Graphviz layout engine (dot, neato, fdp, sfdp, circo,
+  twopi, osage, patchwork) and Mermaid theme (default, neutral, forest, base).
+- **Errors** show under the preview, with the line number when the library
+  gives one, and the last good drawing stays on screen, dimmed. A Graphviz
+  layout that takes longer than 10 s is stopped.
+- **Export.** SVG keeps the library's size (px for WaveDrom and Mermaid, pt for
+  Graphviz) and is always transparent. PNG comes at 1x, 2x or 4x and records
+  96, 192 or 384 dpi. PDF is vector, one page the size of the diagram, at
+  1 px = 0.75 pt, drawn with the styles the browser works out for the SVG.
+  Its labels use the standard PDF fonts (Helvetica, Times or Courier, normal
+  or bold), so they can come out slightly wider or narrower than on screen.
+  PNG and PDF take a transparent or white background. *Copy SVG* copies the
+  SVG source and *Copy PNG* the image. Files are named `diagram.svg` and so
+  on, or after the opened file.
+- **Files.** Open or drop a `.json` or `.json5` (WaveDrom), `.dot` or `.gv`
+  (Graphviz), or `.mmd` or `.mermaid` (Mermaid) file of up to 200 KB.
+- **Share link**: `diagram/#lang=dot&z=…`, with the source compressed with
+  deflate-raw and written in base64url. A link replaces the saved source of
+  its language only.
+- **Saved state.** The language, each language's source and the settings are
+  kept in `localStorage` under `quick-tools:diagram`.
+- **Large Mermaid sources.** Mermaid runs on the page with no time limit, so a
+  source near 200 KB can stall the page for a few seconds. A saved Mermaid
+  source over 20 KB is therefore not drawn when the page opens; Ctrl+Enter or
+  an edit draws it.
+- **Dark mode.** The preview uses WaveDrom's dark skin (the narrow and low key
+  skins are shown with inverted colors), light lines and text for Graphviz
+  unless the source sets colors, and Mermaid's dark theme. Downloads always
+  use the light versions.
+
+A share link can carry any source, so the page treats what the libraries draw
+as untrusted:
+
+- WaveDrom sources are parsed as JSON5 and never run. WaveDrom's own loader
+  evaluates the text as JavaScript; the page does not use it, and a source
+  written as a program gets an error.
+- Mermaid runs with `securityLevel: 'strict'` and SVG text labels
+  (`htmlLabels: false`). A diagram's own settings cannot turn HTML labels back
+  on or add CSS or fonts. Layout uses dagre unless a diagram asks for
+  `layout: elk`.
+- Every SVG goes through DOMPurify and a second check before it is shown or
+  saved: no scripts, event attributes, `foreignObject` or images, and links and
+  CSS `url()` only to `#ids` inside the drawing. The preview shows that SVG as
+  an image.
+- The page's Content Security Policy refuses requests to other hosts, so
+  nothing in a diagram can load from elsewhere, even while Mermaid draws it in
+  the page to measure text.
+
+Drawing uses [WaveDrom](https://wavedrom.com/) 3.11.1 with bit-field,
+logidrom, onml, tspan and json5 (all MIT);
+[viz.js](https://github.com/mdaines/viz-js) 3.32.0 (MIT), which holds Graphviz
+16.1.3 (EPL-2.0) and Expat 2.11.0 (MIT) compiled to WebAssembly and runs in a
+web worker; and [Mermaid](https://mermaid.js.org/) 12.4.1 (MIT, with its
+dependencies under their own licenses, among them elkjs under EPL-2.0).
+[DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 cleans the SVG, and
+[jsPDF](https://github.com/parallax/jsPDF) 4.2.1 with
+[svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 writes the PDF.
+Everything is bundled; nothing loads from a CDN. The page and WaveDrom load
+about 84 KB compressed. Graphviz adds 473 KB on the first graph, Mermaid 183 KB
+on the first diagram plus 13 to 50 KB for each further diagram type, and the
+PDF writer 148 KB on the first PDF.
+
+### Data Query ([`query/`](https://ghaliomar.com/quick-tools/query/))
+
+For looking into data files with SQL, without a database server.
+
+- **Files.** Open or drop CSV, TSV, JSON (an array of objects, or one object
+  per line), NDJSON, Parquet and Excel `.xlsx` files, several at once. Each
+  becomes a table named after the file (`sales 2024.csv` becomes
+  `sales_2024`), and a workbook gives one table per sheet. Names can be
+  edited. `.xls` and `.ods` files are refused with a message.
+- **Tables.** The list shows each table's row and column counts and its
+  columns with their types. CSV files also have delimiter, header and "read
+  every column as text" settings, which override what DuckDB detects. CSV,
+  JSON and Parquet files stay where they are and DuckDB reads the parts a
+  query needs, so they are not copied into memory. Excel sheets are read with
+  read-excel-file and inserted as tables.
+- **Queries.** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd>
+  on a Mac) runs the SQL. A new file fills in `SELECT * FROM <table> LIMIT
+  100` when the editor is empty or still holds the previous such query.
+  Statements separated by `;` run in turn, and the last one's result is
+  shown: the first 1,000 rows, the total row count and the time taken.
+  Values appear as DuckDB prints them, under DuckDB's type names (`HUGEINT`,
+  `ENUM(...)`, `TIMESTAMP_NS` and so on). Numbers are right-aligned and NULL is
+  in italics. A statement that cannot be read as a subquery, such as `CALL`,
+  `PRAGMA`, `EXPLAIN` or `INSERT ... RETURNING`, runs whole and the page prints
+  its values.
+- **Cancel.** A query that takes longer than a moment gets a busy line with
+  *Cancel*. When DuckDB has not stopped 1.5 s later (some functions only check
+  at their end), the page starts DuckDB again and registers the opened files
+  again; tables made by queries are lost, and a message says so.
+- **Export.** *Download* CSV, JSON (an array of objects), NDJSON or Parquet,
+  or *Copy as TSV* for pasting into a spreadsheet. Exports hold the whole
+  result: DuckDB runs the last statement again and writes it with
+  `COPY ... TO`, as a subquery for `DESCRIBE`, `SHOW` and `SUMMARIZE`. Files
+  are named after the first table in the query, as in `people-result.csv`.
+- **Convert.** The second tab converts between JSON, YAML and TOML, pasted or
+  opened from a file, with *Copy* and *Download*. Notes say what cannot carry
+  over. TOML has no null (keys holding null are left out, and a null in a list
+  is an error) and needs a table at the top. YAML comments and anchors are not
+  kept. Dates stay dates between YAML and TOML and become text in JSON;
+  fractions of a second keep all their digits, and an impossible date such as
+  `2024-02-30` is an error in TOML and stays text in YAML. Large integers stay
+  exact. YAML tags with no meaning here (such as `!!python/object`) are dropped
+  with a note, and binary values become base64 text.
+- **Saved state.** The SQL and the Convert settings are kept in
+  `localStorage` under `quick-tools:query`. Files, results and converted text
+  are not saved, and there is no share link.
+
+The page loads scripts and data only from this site. Its content security
+policy sets `default-src 'self'`, `connect-src 'self'`, `worker-src 'self'
+blob:` and `script-src 'self' 'wasm-unsafe-eval'`, and DuckDB's worker starts
+from a `blob:` URL so the policy covers it too. A query that names an
+`https://` path, or that makes DuckDB try to download an extension (`ATTACH
+... (TYPE sqlite)` asks for `sqlite_scanner`), still makes the browser attempt
+the request; the policy refuses it and the query fails with a message.
+DuckDB's own extension loading is turned off, its settings are locked, and
+`INSTALL` and `LOAD` are refused before they reach DuckDB. The json and
+parquet readers are DuckDB extensions, so DuckDB's signed builds of both are
+kept in [`src/tools/query/extensions/`](src/tools/query/extensions/), with the
+download addresses and SHA-256 values in
+[`SOURCES.md`](src/tools/query/extensions/SOURCES.md). The site serves them,
+and they load when DuckDB starts. DuckDB's memory is limited to 2 GB.
+
+DuckDB-Wasm 1.32.0 (DuckDB 1.4.3, the `eh` build only) loads the first time a
+file is opened: about 8.8 MB compressed with the two extensions, cached by the
+browser afterwards. It runs in a Web Worker, so the page stays responsive
+during long queries. `npm run fixtures:query` writes the test files in
+`tests/fixtures/query/`.
+
 ## Running locally
 
 Needs Node 26 (see [`.nvmrc`](.nvmrc)).
@@ -705,10 +855,21 @@ keeps its own license:
 | `assets/worker.min-*.js`, `assets/tesseract-core-*-lstm-*.js` and `.wasm`, and the OCR chunks in the build, from npm | [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 7.0.0 (Tesseract, with Leptonica, libjpeg, libpng, libtiff, libwebp, giflib, zlib and OpenLibm compiled in), with the libraries tesseract.js bundles and [wasm-feature-detect](https://github.com/GoogleChromeLabs/wasm-feature-detect) 1.10.1, used by OCR | Apache-2.0; the compiled-in and bundled libraries under their own permissive licenses | [`src/tools/ocr/LICENSE-tesseract.txt`](src/tools/ocr/LICENSE-tesseract.txt) |
 | `ocr/lang/*.traineddata.gz` in the build, from npm | Tesseract language data (tessdata_best, integer version) for English, French and Arabic from `@tesseract.js-data/eng`, `fra` and `ara` 1.0.0, used by OCR | Apache-2.0 | [`src/tools/ocr/LICENSE-tessdata.txt`](src/tools/ocr/LICENSE-tessdata.txt) |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
-| `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
+| `assets/index-*.js` of the Diagram Scratchpad in the build, from npm | [WaveDrom](https://github.com/wavedrom/wavedrom) 3.11.1 with bit-field, logidrom, onml, tspan and json5 | MIT | [`src/tools/diagram/LICENSE-wavedrom.txt`](src/tools/diagram/LICENSE-wavedrom.txt) |
+| `assets/graphviz-worker-*.js` in the build, from npm | [viz.js](https://github.com/mdaines/viz-js) 3.32.0 (`@viz-js/viz`) with Graphviz 16.1.3 and Expat 2.11.0, used by the Diagram Scratchpad | MIT; Graphviz EPL-2.0 | [`src/tools/diagram/LICENSE-graphviz.txt`](src/tools/diagram/LICENSE-graphviz.txt) |
+| `assets/mermaid-render-*.js`, `assets/mermaid-parser.core-*.js` and the diagram chunks they load, in the build, from npm | [Mermaid](https://github.com/mermaid-js/mermaid) 12.4.1 and its dependencies, among them elkjs (`assets/elk-*.js`), used by the Diagram Scratchpad | MIT; dependencies under MIT, ISC, BSD-3-Clause, Apache-2.0 and EPL-2.0 (elkjs) | [`src/tools/diagram/LICENSE-mermaid.txt`](src/tools/diagram/LICENSE-mermaid.txt) |
+| `assets/jspdf.es.min-*.js` and `assets/svg2pdf.es.min-*.js` in the build, from npm | [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 with their dependencies, used by the Diagram Scratchpad | MIT | [`src/tools/diagram/LICENSE-jspdf.txt`](src/tools/diagram/LICENSE-jspdf.txt) |
+| `assets/purify.es-*.js` in the build, from npm, loaded by the Diagram Scratchpad and shared with Mermaid and jsPDF | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 | MPL-2.0 or Apache-2.0 | [`src/tools/diagram/LICENSE-dompurify.txt`](src/tools/diagram/LICENSE-dompurify.txt) |
 | The Image Toolkit's worker and `assets/*.wasm` codec files in the build, from npm | [jSquash](https://github.com/jamsinclair/jSquash) (`@jsquash/jpeg` 1.6.0, `@jsquash/png` 3.1.1, `@jsquash/oxipng` 2.3.0, `@jsquash/webp` 1.5.0, `@jsquash/avif` 2.1.1, `@jsquash/resize` 2.1.1) with MozJPEG, libwebp, libavif, libaom, OxiPNG and the Rust png and resize crates | Apache-2.0; the codecs BSD, IJG, zlib and MIT | [`src/tools/image/LICENSE-jsquash.txt`](src/tools/image/LICENSE-jsquash.txt) |
 | `assets/libheif-*.js` and `assets/libheif-*.wasm` in the build, unmodified from npm | [libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 1.0.15, as built by [libheif-js](https://github.com/catdad-experiments/libheif-js) 1.23.7, used by the Image Toolkit | LGPL-3.0 | [`src/tools/image/LICENSE-libheif.txt`](src/tools/image/LICENSE-libheif.txt) |
 | `assets/lite.esm-*.js` in the build, from npm | [exifr](https://github.com/MikeKovarik/exifr) 7.1.3 (lite build), used by the Image Toolkit | MIT | [`src/tools/image/LICENSE-exifr.txt`](src/tools/image/LICENSE-exifr.txt) |
+| `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
+| `assets/duckdb-*.wasm`, `assets/duckdb-browser-eh.worker-*.js` and `assets/engine-*.js` in the build, from npm | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) 1.32.0 (`@duckdb/duckdb-wasm`, DuckDB 1.4.3), used by the Data Query | MIT, with third-party code under its own licenses | [`src/tools/query/LICENSE-duckdb.txt`](src/tools/query/LICENSE-duckdb.txt), [`src/tools/query/LICENSE-duckdb-third-party.txt`](src/tools/query/LICENSE-duckdb-third-party.txt) |
+| `assets/json.duckdb_extension-*.wasm` and `assets/parquet.duckdb_extension-*.wasm` in the build, from [`src/tools/query/extensions/`](src/tools/query/extensions/) | DuckDB 1.4.3 json and parquet extensions (`wasm_eh`), as signed by DuckDB | MIT, with third-party code under its own licenses | [`src/tools/query/LICENSE-duckdb.txt`](src/tools/query/LICENSE-duckdb.txt), [`src/tools/query/LICENSE-duckdb-third-party.txt`](src/tools/query/LICENSE-duckdb-third-party.txt) |
+| `assets/recordbatch-*.js` and `assets/engine-*.js` in the build, from npm | [Apache Arrow](https://arrow.apache.org/docs/js/) 17.0.0 (`apache-arrow`) with FlatBuffers and tslib, used by the Data Query | Apache-2.0 (tslib: 0BSD) | [`src/tools/query/LICENSE-arrow.txt`](src/tools/query/LICENSE-arrow.txt) |
+| `assets/workbook-*.js` in the build, from npm | [read-excel-file](https://gitlab.com/catamphetamine/read-excel-file) 9.3.32 with fflate, worker-f and the XML parser of saxen, used by the Data Query | MIT | [`src/tools/query/LICENSE-read-excel-file.txt`](src/tools/query/LICENSE-read-excel-file.txt) |
+| `assets/convert-*.js` in the build, from npm | [yaml](https://eemeli.org/yaml/) 2.9.1, used by the Data Query | ISC | [`src/tools/query/LICENSE-yaml.txt`](src/tools/query/LICENSE-yaml.txt) |
+| `assets/convert-*.js` in the build, from npm | [smol-toml](https://github.com/squirrelchat/smol-toml) 1.9.1, used by the Data Query | BSD-3-Clause | [`src/tools/query/LICENSE-smol-toml.txt`](src/tools/query/LICENSE-smol-toml.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
 
