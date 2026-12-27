@@ -1,0 +1,123 @@
+# quick-tools
+
+Browser tools published at <https://ghaliomar.com/quick-tools/>. The site is a
+Vite multi-page build with strict TypeScript, Preact, Vitest and Playwright,
+deployed to GitHub Pages by GitHub Actions. Issue #20 tracks the move of every
+tool to this setup; until a tool is ported, its page is a static file in
+`public/`.
+
+## Conventions
+
+- Each tool lives in its own folder and registers itself with `meta.ts`. There
+  is no shared list to edit.
+- URLs, `#hash` share links and `localStorage` keys (`quick-tools:<tool>`) stay
+  compatible.
+- Everything runs in the browser. A tool that sends data anywhere says so on
+  the page.
+- Logic goes in plain TypeScript modules with unit tests; UI goes in Preact
+  components.
+- Text on pages and in the README is short, plain and factual, with no
+  marketing language, and is run through the humanizer skill.
+- Issues, pull requests and commit messages are public. They are declarative
+  and only track work.
+
+## Commands
+
+Node 26 (`.nvmrc`). Install with `npm ci`.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server at <http://localhost:5173/quick-tools/> |
+| `npm run build` | `npm run typecheck`, then `vite build` into `dist/` |
+| `npm run typecheck` | `tsc` with `tsconfig.json` (browser code in `src/`) and `tsconfig.node.json` (configs and `tests/`) |
+| `npm run preview` | Serves `dist/` at <http://localhost:4173/quick-tools/> |
+| `npm test` | `test:unit`, then `test:e2e` |
+| `npm run test:unit` | Vitest, once |
+| `npm run test:e2e` | Builds, then runs Playwright against `vite preview` |
+| `npm run lint` | ESLint, then `prettier --check` |
+| `npm run format` | `prettier --write` |
+
+Playwright needs Chromium: `npx playwright install chromium`.
+
+## Layout
+
+- `pages/`: HTML shells for the pages Vite builds. The folder mirrors the
+  site: `pages/table.html` is served at `table.html`, `pages/qr/index.html` at
+  `qr/`, and later `pages/index.html` at the root. It is the Vite `root`, and
+  the build takes every `pages/*.html` and `pages/*/index.html` as an entry,
+  so there is no list of pages to edit. The folder does not exist until the
+  first port.
+- `public/`: pages that are not ported yet, with their vendored libraries.
+  Vite copies this folder to `dist/` byte for byte, so each file keeps its URL
+  (`public/qr/index.html` is served at `/quick-tools/qr/`). These pages are
+  plain HTML with inline scripts and are not linted, formatted or type-checked.
+  Change them only to fix a bug before their port.
+- `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
+  its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
+  is the tool's id.
+- `src/tools/registry.ts`: collects every `meta.ts` with `import.meta.glob`
+  and exports `tools`, sorted by name.
+- `tests/`: Playwright page tests.
+- `vite.config.ts`: `root` is `pages/`, `publicDir` is `public/`, `outDir` is
+  `dist/`, and `base` is `/quick-tools/`. The config throws if a page exists in
+  both `pages/` and `public/`. While `pages/` has no HTML file, a placeholder
+  entry satisfies Rolldown and its output is dropped. `/src/` in a page shell
+  is an alias for the repository's `src/`. A small plugin makes the dev and
+  preview servers serve `folder/index.html` at `folder/` and redirect `folder`
+  to `folder/`, as GitHub Pages does, for folders in `pages/` and `public/`.
+- `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
+  pull requests and on `main`; upload and deploy to Pages on `main` only.
+
+## Adding or porting a tool
+
+1. Create `src/tools/<id>/meta.ts` with a default export that `satisfies
+   ToolMeta`. List every host the page contacts in `network` and the file types
+   it opens in `fileTypes`.
+2. Put logic in plain TypeScript modules with `*.test.ts` files next to them,
+   and UI in Preact components (`.tsx`), all under `src/tools/<id>/`.
+3. Add the HTML shell at the page's URL under `pages/`, for example
+   `pages/qr/index.html` for `qr/`. It loads the tool with
+   `<script type="module" src="/src/tools/<id>/main.tsx">`. The shell is the
+   only file a tool keeps outside `src/tools/<id>/`. Existing URLs
+   (`latex.html`, `table.html`, `qr/`, `barcode/`, `diff/`, `pdf/`) must not
+   change.
+4. Remove the tool's old files from `public/` in the same change. The build
+   fails while a page is in both folders.
+5. Until the index page is generated from the registry, keep the tool's card
+   in `public/index.html` in step with `meta.ts`. The smoke test checks that
+   the index links to every registered tool.
+
+Pages are served under `/quick-tools/`. Links and fetches in tool code use
+relative paths or `import.meta.env.BASE_URL`, never root paths such as `/qr/`.
+
+## Tests
+
+- Unit tests are `src/**/*.test.ts(x)`, run by Vitest from the repository
+  root.
+- Page tests are `tests/*.spec.ts`, run by Playwright in Chromium against
+  `dist/` served by `vite preview` on port 4173. Build first; `npm run
+  test:e2e` does.
+- `tests/smoke.spec.ts` opens the index and every registered tool's page. It
+  fails on console errors, uncaught exceptions, failed requests, HTTP errors
+  and a title that differs from the tool's name. It blocks requests to other
+  hosts, so it does not depend on outside services, and fails when a page
+  contacts a host missing from its tool's `network`. A separate test opens
+  `latex.html#tex=x` and expects exactly the hosts in LaTeX's `network`.
+- Playwright cannot run `import.meta.glob`, so the smoke test loads the
+  registry through Vite's `runnerImport`.
+- CI runs `npm run lint`, `npm run build`, `npm run test:unit` and
+  `npx playwright test`, in that order.
+
+## Dependencies
+
+- Versions are pinned exactly (`npm install --save-exact`), and
+  `package-lock.json` is committed.
+- TypeScript stays on 6.0 because typescript-eslint 8 supports `typescript`
+  below 6.1 only.
+- Prettier skips Markdown, `public/` and `dist/`. ESLint and Prettier also
+  skip `.claude/`.
+
+## License
+
+The repository is AGPL-3.0 (`LICENSE`). Vendored and npm code keeps its own
+license; the README's license section lists the vendored files.
