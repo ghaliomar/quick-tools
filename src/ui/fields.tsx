@@ -128,6 +128,7 @@ export interface TextEvents<E extends HTMLElement> {
 export interface TextAttributes {
   placeholder?: string;
   autoComplete?: string;
+  autoCapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
   inputMode?: 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   spellcheck?: boolean;
   required?: boolean;

@@ -395,51 +395,46 @@ Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io
 file lists the three small changes. To update it, copy the new upstream file
 and make the same changes.
 
-### Diff Checker — [`diff/`](https://ghaliomar.com/quick-tools/diff/)
+### Diff Checker ([`diff/`](https://ghaliomar.com/quick-tools/diff/))
 
-Compares two versions of a text, such as code, a config file or a draft,
-without uploading either one.
+Compares two versions of a text, such as code, a config file or a draft.
 
-- **Input.** Paste into the *Original* and *Changed* panes, or open or drop a
-  file onto each. Dropping two files at once fills both. *Swap* exchanges them.
-  The comparison updates as you type.
-- **Views.** *Side by side* or *Unified*. Changed lines are paired up and the
-  changed words (or characters) within them are highlighted; lines with little
-  in common are marked as a whole. Unchanged stretches fold away, keeping 3, 10
-  or 25 lines of context (or everything); click a fold to open it.
-- **Navigation.** *Previous* / *Next*, or <kbd>p</kbd> / <kbd>n</kbd>. The
-  summary counts changes and lines removed and added.
-- **Differences you can't see.** Lines are compared regardless of line-ending
-  style, and the page then says when the texts also differ in line endings
-  (CRLF, LF, CR), a byte order mark, or the line break at the end, or only in
-  those. An opened file's name shows its style when it isn't plain LF.
-- **Ignore options.** Whitespace (lines that differ only in spaces, tabs or
-  indentation), case, and added or removed blank lines.
-- **Patch.** *Copy patch* / *Download patch* give a unified diff of the exact
-  texts: every difference, even ones the ignore options hide, with an opened
-  file's own line endings and byte order mark kept (edits made in the page are
-  carried over in the file's style; a file that mixes styles takes its most
-  common one when edited). It applies cleanly with
-  `patch notes.txt < changes.patch`, and with `git apply` when both sides were
-  opened from files with the same name (headers `a/notes.txt` /
-  `b/notes.txt`).
-- **Large files.** The comparison runs in a background worker, so the page
-  stays responsive, with a *Cancel* button if it takes a while. Files of tens
-  of thousands of lines with scattered edits compare in well under a second;
-  heavily reordered files (a list against its sorted version, say) can take
-  several seconds or more. Highlighting inside lines has a time budget and
-  skips very long lines, which are then marked as a whole. If the browser
-  won't start the worker, the page compares on its own and gives up after 8
-  seconds on texts that are very hard to compare.
-- **Remembers** the view and options in `localStorage` under
-  `quick-tools:diff`. The texts themselves are not saved, and there's no share
-  link, since they're often private.
+- **Input.** Paste into *Original* and *Changed*, or open or drop a file on
+  either side. Dropping two files at once fills both sides, and *Swap*
+  exchanges them. Files are read as UTF-8, or as UTF-16 when they start with a
+  byte order mark. A binary file is rejected with a message. The comparison
+  updates while typing.
+- **Views.** *Side by side* or *Unified*. Changed lines are paired, and the
+  changed words or characters in each pair are highlighted; lines with little
+  in common are marked as a whole. Unchanged stretches fold away with 3, 10 or
+  25 lines of context, or every line is shown. Clicking a fold opens it.
+- **Navigation.** *Previous* and *Next*, or <kbd>p</kbd> and <kbd>n</kbd>. The
+  summary counts the changes and the lines removed and added.
+- **Ignore options.** *Ignore whitespace* leaves spaces, tabs and indentation
+  out of the comparison. *Ignore case* compares letters without regard to
+  case. *Ignore blank lines* does not count added or removed empty lines as
+  changes.
+- **Line endings.** Lines are compared regardless of line endings. The page
+  says when the texts also differ in line endings (CRLF, LF, CR), a byte order
+  mark or the final line break, or differ only in those. After an opened
+  file's name, the page shows its line endings when they are not LF, and its
+  byte order mark.
+- **Patch.** *Copy patch* and *Download patch* give a unified diff of the exact
+  texts, including differences the ignore options hide. An opened file keeps
+  its line endings and byte order mark; edits made in the page take the file's
+  style, or its most common line ending when it mixes them. The patch applies
+  with `patch notes.txt < changes.patch`, and with `git apply` when both sides
+  are files with the same name (headers `a/notes.txt` and `b/notes.txt`).
+- **Large files.** The comparison runs in a web worker. When it takes more than
+  half a second, a *Cancel* button appears. Highlighting within lines has a
+  time budget and skips very long lines, which are then marked as a whole. If
+  the browser cannot start the worker, the page compares on its own and stops
+  after 8 seconds on texts that are very hard to compare.
+- **Saved settings.** The view and options are kept in `localStorage` under
+  `quick-tools:diff`. The texts are not saved, and there is no share link.
 
-Diffing uses [jsdiff](https://github.com/kpdecker/jsdiff) 9.0.0 (BSD-3-Clause),
-stored as [`diff/jsdiff.js`](public/diff/jsdiff.js): the library's
-`dist/diff.js`, wrapped in one function so its source can also be handed to the
-worker. The header comment explains this; to update it, replace the function
-body with the new `dist/diff.js`.
+Diffs are computed with [jsdiff](https://github.com/kpdecker/jsdiff)
+(BSD-3-Clause), the `diff` package on npm.
 
 ## Running locally
 
@@ -510,9 +505,10 @@ keeps its own license:
 | File | What it is | License | License text |
 | --- | --- | --- | --- |
 | [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
-| [`public/diff/jsdiff.js`](public/diff/jsdiff.js) | jsdiff 9.0.0 | BSD-3-Clause | file header |
 | [`public/pdf/pdfjs.js`](public/pdf/pdfjs.js), [`public/pdf/pdfjs-worker.js`](public/pdf/pdfjs-worker.js) | pdf.js 6.5.438 | Apache-2.0 | [`public/pdf/LICENSE-pdfjs.txt`](public/pdf/LICENSE-pdfjs.txt) |
 | [`public/pdf/pdf-lib.js`](public/pdf/pdf-lib.js) | pdf-lib 1.17.1 | MIT (the libraries it bundles keep their own notices, inside the file) | file header |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
+| `assets/jsdiff-*.js` in the build, from npm | [jsdiff](https://github.com/kpdecker/jsdiff) 10.0.1 (`diff`), used by the Diff Checker | BSD-3-Clause | [`src/tools/diff/LICENSE-jsdiff.txt`](src/tools/diff/LICENSE-jsdiff.txt) |
 
 The tool sections above describe how each one was converted or wrapped.
+
