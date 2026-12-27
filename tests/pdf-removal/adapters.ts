@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
-import { readZip } from './inspect.ts';
+import { readZip } from '../golden/pdf.ts';
 
 // How the removed-pages tests drive a PDF Toolkit implementation. removal.spec.ts calls
 // removePagesAndSave on every adapter in `adapters` and checks what comes back; the checks do

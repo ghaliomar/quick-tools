@@ -19,9 +19,9 @@ import {
 // Reading saved PDFs for the removed-pages tests: searching every byte for marker strings,
 // finding the objects that belong to a page, and describing what a page draws.
 //
-// tests/golden/pdf.ts and tests/golden/pdf-content.ts (from issue #22) also read ZIP files and
-// content streams. Once both are on main, readZip and the content stream reader here can move
-// into one shared module.
+// tests/golden/pdf-content.ts also reads content streams, for text and image positions. The
+// reader here also reports the font of each string, the decoded data of each image and names
+// that resolve to no resource; the two could become one module.
 
 export const loadPdf = (bytes: Uint8Array) =>
   PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: true });
@@ -552,28 +552,4 @@ export function pageWidgets(doc: PDFDocument, pageIndex: number): Widget[] {
     out.push({ name: parts.join('.'), value, state, appearanceText: drawn.text });
   }
   return out;
-}
-
-// ---------- ZIP ----------
-
-/** The entries of a ZIP file, stored or deflated, in order. */
-export function readZip(bytes: Uint8Array): { name: string; bytes: Uint8Array }[] {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const entries: { name: string; bytes: Uint8Array }[] = [];
-  let at = 0;
-  while (at + 30 <= bytes.length && view.getUint32(at, true) === 0x04034b50) {
-    const method = view.getUint16(at + 8, true);
-    const size = view.getUint32(at + 18, true);
-    const nameLength = view.getUint16(at + 26, true);
-    const extra = view.getUint16(at + 28, true);
-    const start = at + 30 + nameLength + extra;
-    const data = bytes.subarray(start, start + size);
-    if (method !== 0 && method !== 8) throw new Error(`ZIP compression method ${method}`);
-    entries.push({
-      name: new TextDecoder().decode(bytes.subarray(at + 30, at + 30 + nameLength)),
-      bytes: method === 8 ? new Uint8Array(inflateRawSync(data)) : data.slice(),
-    });
-    at = start + size;
-  }
-  return entries;
 }
