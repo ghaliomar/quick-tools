@@ -114,7 +114,10 @@ and is not in the registry.
   `aria-invalid` and gives the control a `--danger` border. `TextField` and
   `TextAreaField` pass through common input attributes and events and take
   `inputRef`. `NumberField` with `nullable` allows an empty field, reported
-  as null, for settings such as "auto".
+  as null, for settings such as "auto". Constraints on a value belong in
+  `min`, `max` and `step`. When a parent adjusts a reported value (rounding
+  it, for example), the field shows the adjusted value when it loses focus or
+  on Enter; until then the typed text stays.
 - In `FileDrop` and in a tool's `fileTypes`, list extensions as well as MIME
   types. Browsers report no type for `.yaml` and video/mp2t for `.ts`.
 - Colors are CSS custom properties named after the tokens (`--bg`, `--fg`,
@@ -146,7 +149,12 @@ and is not in the registry.
   `QT_PREVIEW_PORT`. It starts its own server and fails when the port is
   taken, so that a run never tests another clone's build by mistake.
   `QT_REUSE_SERVER=1` lets it use a server that is already running. Parallel
-  runs in different clones each need their own port.
+  runs in different clones each need their own port. The host is fixed to
+  `127.0.0.1`.
+- Vite allows one preview server per project directory, so stop `npm run
+  preview` in the same clone before running Playwright. An error about a busy
+  port that mentions `reuseExistingServer` means a server is already running
+  there: stop it, or set `QT_REUSE_SERVER=1` to test it.
 - `tests/smoke.spec.ts` opens the index and every registered tool's page. It
   fails on console errors, uncaught exceptions, failed requests, HTTP errors
   and a title that differs from the tool's name. It blocks requests to other
