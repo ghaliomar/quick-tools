@@ -34,8 +34,14 @@ describe('parseHash', () => {
     expect(parseHash('#')).toEqual({});
   });
 
-  it('skips malformed percent-encoding and empty keys', () => {
-    expect(parseHash('#a=%E0%A4%A&b=ok&%zz=1&=x&&c=%')).toEqual({ b: 'ok' });
+  it('keeps text that is not valid percent-encoding as it is, and skips empty keys', () => {
+    expect(parseHash('#a=%E0%A4%A&b=ok&%zz=1&=x&&c=%')).toEqual({
+      a: '%E0%A4%A',
+      b: 'ok',
+      '%zz': '1',
+      c: '%',
+    });
+    expect(parseHash('#text=100%')).toEqual({ text: '100%' });
   });
 
   it('keeps the first value of a repeated key', () => {
@@ -52,6 +58,61 @@ describe('parseHash', () => {
   it('reads long values', () => {
     const long = 'x'.repeat(100_000) + ' & = #';
     expect(parseHash(formatHash({ text: long }))).toEqual({ text: long });
+  });
+});
+
+describe('parseHash with rest, as the legacy #text= and #tex= links', () => {
+  // The legacy pages matched /^#text=(.*)$/ and /^#tex=(.*)$/ and decoded the
+  // whole match, so a raw & belonged to the value. Where decoding failed they
+  // left the field as it was; the raw text is kept instead.
+  const legacy = (hash: string, key: string) => {
+    const raw = new RegExp('^#' + key + '=(.*)$').exec(hash)?.[1] ?? '';
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  };
+
+  const cases: [hash: string, key: string, value: string][] = [
+    [
+      '#tex=\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}',
+      'tex',
+      '\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}',
+    ],
+    ['#text=Tom&Jerry', 'text', 'Tom&Jerry'],
+    ['#text=a=b&c=d', 'text', 'a=b&c=d'],
+    ['#text=' + encodeURIComponent('Tom & Jerry'), 'text', 'Tom & Jerry'],
+    ['#tex=' + encodeURIComponent('a&b \\\\ c&d'), 'tex', 'a&b \\\\ c&d'],
+    ['#text=100%', 'text', '100%'],
+    ['#text=50%&more', 'text', '50%&more'],
+    ['#text=', 'text', ''],
+  ];
+
+  for (const [hash, key, value] of cases) {
+    it(hash, () => {
+      expect(parseHash(hash, { rest: key })).toEqual({ [key]: value });
+      expect(legacy(hash, key)).toBe(value);
+    });
+  }
+
+  it('reads keys before the rest key as usual', () => {
+    expect(parseHash('#v=2&text=a&b=c', { rest: 'text' })).toEqual({ v: '2', text: 'a&b=c' });
+  });
+
+  it('cuts at & without the option', () => {
+    expect(parseHash('#text=Tom&Jerry')).toEqual({ text: 'Tom', Jerry: '' });
+  });
+
+  it('round-trips through formatHash, which writes the rest key last', () => {
+    const state = { text: 'Tom & Jerry = 100%', v: '2' };
+    const hash = formatHash(state, { rest: 'text' });
+    expect(hash).toBe('#v=2&text=Tom%20%26%20Jerry%20%3D%20100%25');
+    expect(parseHash(hash, { rest: 'text' })).toEqual(state);
+  });
+
+  it('reads the hash of the current page', () => {
+    expect(readHash({ rest: 'tex' }, { hash: '#tex=a&b' })).toEqual({ tex: 'a&b' });
   });
 });
 
@@ -88,7 +149,7 @@ describe('readHash, writeHash and clearHash', () => {
   it('read the current hash', () => {
     history.replaceState(null, '', '/quick-tools/qr/?x=1#text=hi');
     expect(readHash()).toEqual({ text: 'hi' });
-    expect(readHash({ hash: '#a=b' })).toEqual({ a: 'b' });
+    expect(readHash({}, { hash: '#a=b' })).toEqual({ a: 'b' });
   });
 
   it('replace the history entry by default', () => {
@@ -105,6 +166,19 @@ describe('readHash, writeHash and clearHash', () => {
     writeHash({ a: '1' }, { push: true });
     expect(history.length).toBe(before + 1);
     expect(location.hash).toBe('#a=1');
+  });
+
+  it('keep history.state', () => {
+    history.replaceState({ scroll: 10 }, '', location.href);
+    writeHash({ a: '1' });
+    expect(history.state).toEqual({ scroll: 10 });
+    writeHash({ a: '2' }, { push: true });
+    expect(history.state).toEqual({ scroll: 10 });
+  });
+
+  it('write the rest key last', () => {
+    writeHash({ tex: 'a&b', v: '1' }, { rest: 'tex' });
+    expect(location.hash).toBe('#v=1&tex=a%26b');
   });
 
   it('remove the hash, # included', () => {
@@ -133,7 +207,7 @@ describe('shareUrl', () => {
       pathname: '/quick-tools/latex.html',
       search: '?a',
     };
-    expect(shareUrl({ tex: 'x^2' }, loc)).toBe(
+    expect(shareUrl({ tex: 'x^2' }, { rest: 'tex' }, loc)).toBe(
       'https://ghaliomar.com/quick-tools/latex.html#tex=x%5E2',
     );
   });
