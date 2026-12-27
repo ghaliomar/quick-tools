@@ -170,6 +170,10 @@ export function inlineUses(root: Element): void {
     const id = element.getAttribute('id');
     if (id !== null && !byId.has(id)) byId.set(id, element);
   }
+  // Copies are made from the parts as they were before any use was replaced,
+  // so the result does not depend on the order of the uses.
+  const originals = new Map<string, Element>();
+  for (const [id, element] of byId) originals.set(id, element.cloneNode(true) as Element);
   let added = 0;
 
   const replace = (use: Element, chain: readonly string[]) => {
@@ -190,7 +194,7 @@ export function inlineUses(root: Element): void {
       .filter(Boolean)
       .join(' ');
     if (transform) group.setAttribute('transform', transform);
-    const clone = target.cloneNode(true) as Element;
+    const clone = (originals.get(id) ?? target).cloneNode(true) as Element;
     added += 1 + clone.getElementsByTagName('*').length;
     if (added > MAX_INLINED) throw new Error(TOO_MANY_PARTS);
     // Uses inside the copy, with the ids on the way to them added to the chain.
@@ -205,8 +209,14 @@ export function inlineUses(root: Element): void {
     use.replaceWith(group);
   };
 
+  // Uses inside defs and symbols are not drawn where they are; the copies
+  // replace theirs. Markers, patterns, clip paths and masks are drawn from the
+  // tree itself, so uses inside them are replaced in place.
+  const drawnByReference = 'marker, pattern, clipPath, mask';
   for (const use of [...root.querySelectorAll('use')]) {
-    if (root.contains(use)) replace(use, idsUpTo(use, root));
+    if (!root.contains(use)) continue;
+    if (use.closest('defs, symbol') && !use.closest(drawnByReference)) continue;
+    replace(use, idsUpTo(use, root));
   }
 }
 
