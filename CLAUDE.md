@@ -505,8 +505,11 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
   `src/tools/pdf/sign/main.ts`) sets the globals the legacy page had
   (`pdfjsLib` from `pdfjs-dist`, `PDFLib` from `pdf-lib` 1.17.1) and runs
   `sign/legacy/sign.js`, the legacy scripts with the changes listed at its
-  top. `sign/legacy/` is not linted, formatted or type-checked. Change it only
-  to fix a bug before the rewrite.
+  top. The page's load event comes before that code has run, so a file chosen
+  sooner is ignored; `main.ts` sets `data-ready` on `#app` once it has run,
+  and page tests wait for it before choosing a file. `sign/legacy/` is not
+  linted, formatted or type-checked. Change it only to fix a bug before the
+  rewrite.
 
 ## Image Toolkit
 
