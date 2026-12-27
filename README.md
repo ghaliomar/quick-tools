@@ -18,6 +18,7 @@ unchanged.
 | [PDF Toolkit](https://ghaliomar.com/quick-tools/pdf/) | Merge, split, reorder, fill and sign PDFs. | Works fully offline |
 | [Table Converter](https://ghaliomar.com/quick-tools/table.html) | Turn spreadsheet cells, CSV, Markdown or LaTeX into any of the others. | Works fully offline |
 | [LaTeX Scratchpad](https://ghaliomar.com/quick-tools/latex.html) | Type an equation, see it rendered, save it as SVG or PNG. | Works fully offline |
+| [OCR](https://ghaliomar.com/quick-tools/ocr/) | Copy the text out of photos, screenshots and scanned PDFs, or save a searchable PDF. | Works fully offline |
 | [Graph Paper](https://ghaliomar.com/quick-tools/graphpaper.html) | Printable grid, dot, hex, isometric, polar, log and music paper as PDF, SVG or PNG. | Works fully offline |
 | [Barcode Generator](https://ghaliomar.com/quick-tools/barcode/) | EAN, UPC, Code 128 and ITF-14 at print-accurate sizes. | Works fully offline |
 | [QR Code Generator](https://ghaliomar.com/quick-tools/qr/) | Codes for links, Wi-Fi, contacts and more. | Works fully offline |
@@ -306,6 +307,96 @@ of the libraries they bundle are in
 [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt),
 linked from both pages. The code is in
 [`src/tools/pdf/`](src/tools/pdf/).
+
+### OCR ([`ocr/`](https://ghaliomar.com/quick-tools/ocr/))
+
+Copies the text out of photos, screenshots and scanned PDFs, and saves
+searchable PDFs. Tesseract reads the text in the browser; files are not
+uploaded.
+
+- **Input.** Open or drop images (PNG, JPEG, WebP, BMP, or the first frame of
+  a GIF) or one PDF, or paste an image with <kbd>Ctrl</kbd>+<kbd>V</kbd>
+  (<kbd>⌘</kbd>+<kbd>V</kbd> on a Mac). Several images make one run, a page
+  each. PDF pages are drawn at 300 dpi with pdf.js, and a page range such as
+  `1-3, 5` picks pages. Files can be up to 50 MB, and a run takes up to 500 PDF
+  pages. Images and pages larger than 10,000 px on a side, or 4096 × 4096 px in
+  area, are scaled down first. Images above 100 million pixels are refused
+  before they are decoded. Encrypted PDFs are refused.
+- **Languages.** English, French and Arabic, in any combination, such as
+  Arabic and English for a mixed page. Each language loads from this site the
+  first time it is used (English 3.0 MB, French 0.7 MB, Arabic 1.7 MB), and
+  Tesseract keeps it in the browser's IndexedDB.
+- **Layout.** Automatic, single column, single block, single line or sparse
+  text (Tesseract page segmentation modes 3, 4, 6, 7 and 11). On a page turned
+  a few degrees, the automatic layout can drop most lines and still report a
+  high confidence. So when it finds fewer than 150 words, the page is read
+  again as a single block, and the result that reads more text is kept. A
+  dense page that is skewed can still lose lines; *Single block* reads it
+  whole.
+- **Auto-rotate.** A page that reads poorly (mean confidence under 60%) is
+  also tried on a small copy turned 90, 180 and 270 degrees. When one of those
+  reads clearly better, the page is recognized again turned that way.
+- **Text.** Plain text, with a marker line such as `--- Page 2 ---` before
+  each page when there are several, and each page's mean confidence. *Copy*,
+  or *Download .txt* as `<name>.txt` (`ocr.txt` for several images). Arabic
+  stays in logical order, the order it is typed. In the text box each line
+  sets its own direction (`dir="auto"`), so Arabic lines read right to left
+  and others left to right. Copy and the `.txt` file have no direction marks
+  (Tesseract's marks around Arabic lines on mixed pages are removed). A page
+  with no text says so.
+- **Pages.** Each page as Tesseract read it, with a box around every word.
+  Words under 60% confidence have a dashed outline.
+- **Searchable PDF.** For images, Tesseract's own PDF of each image (the image
+  with invisible text over it), merged into `<name>-ocr.pdf`, or `ocr.pdf` for
+  several images. For a PDF, Tesseract's text-only page for each recognized
+  page is drawn over the original page with @cantoo/pdf-lib, and the original
+  page content stays as it was. *Skip pages that already have text* leaves out
+  pages where pdf.js finds at least 100 characters of text, and takes their
+  text from the PDF; a short footer such as "Scanned with PhoneScan" does not
+  count.
+- **Arabic in the PDF.** Tesseract writes each right-to-left word in logical
+  order with a mirrored text matrix, and pdf.js (Firefox) and PDFKit (macOS
+  Preview) copy such words with their letters reversed. Before saving, the
+  page rewrites those words in visual order with an ordinary matrix and draws
+  each line from left to right, as most PDF writers do
+  ([`rtl.ts`](src/tools/ocr/rtl.ts)). Each word keeps Tesseract's space, so
+  words stay apart where their boxes touch. On the test fixtures, PDFium
+  (Chrome), PDFKit and Poppler then extract the Arabic text in logical order;
+  pdf.js gives every word in logical order but lists the words of each line
+  from left to right. Acrobat Reader has not been checked.
+- **Progress.** "Page 3 of 12", with *Cancel*, which stops the workers at
+  once. Pages finished before Cancel stay. The workers also end 30 seconds
+  after a run, which frees their memory (about 100 MB); the next run starts
+  them again from the browser's cache.
+- **Saved settings.** Languages, layout, auto-rotate and the skip setting are
+  kept in `localStorage` under `quick-tools:ocr`. Files and text are not saved,
+  and there is no share link.
+
+On the test fixtures (a 12 pt paragraph at 300 dpi) the character error rate
+is 0% for English, 0% for French and 1% for Arabic; the tests allow 1%, 1% and
+5%. A page of mixed English and Arabic lines reads at 0%, and two pages turned
+2.5 to 3 degrees at under 1% (the tests allow 5% and 3%). A Letter page of dense 11 pt text takes about 3.3 s on an Apple M5 laptop
+once the files have loaded. Phones are several times slower.
+
+How it's built: [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0
+and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 7.0.0
+(Tesseract compiled to WebAssembly, Apache 2.0) run in web workers, two for
+runs of several pages on machines with four or more cores. The worker script,
+the core and the language data all come from this site rather than from
+jsDelivr, which tesseract.js uses by default. The build replaces those jsDelivr
+addresses with a scheme no browser loads, so a path left unset fails instead
+of reaching a CDN. The build copies the language
+files from the `@tesseract.js-data` packages (tessdata `4.0.0_best_int`,
+Apache 2.0) to `ocr/lang/`. Only the LSTM builds of the core ship, and the page
+picks the relaxed SIMD, SIMD or plain build by feature detection. The first
+English run loads about 4.1 MB: the 1.1 MB core, 3.0 MB of English data and
+about 70 KB of compressed scripts. License texts are in
+[`src/tools/ocr/LICENSE-tesseract.txt`](src/tools/ocr/LICENSE-tesseract.txt)
+(tesseract.js, the core, Tesseract, and the libraries compiled into the core
+or bundled with tesseract.js) and
+[`src/tools/ocr/LICENSE-tessdata.txt`](src/tools/ocr/LICENSE-tessdata.txt),
+both linked from the page; pdf.js and @cantoo/pdf-lib use the PDF Toolkit's
+files. The code is in [`src/tools/ocr/`](src/tools/ocr/).
 
 ### Graph Paper ([`graphpaper.html`](https://ghaliomar.com/quick-tools/graphpaper.html))
 
@@ -765,9 +856,11 @@ keeps its own license:
 | File | What it is | License | License text |
 | --- | --- | --- | --- |
 | [`src/vendor/qrcodegen/qrcodegen.ts`](src/vendor/qrcodegen/qrcodegen.ts) | Project Nayuki QR Code generator 1.8.0 | MIT | file header |
-| `assets/pdf*.mjs` and the PDF Toolkit's pdf.js chunks in the build, from npm | pdf.js 6.5.438 ([`pdfjs-dist`](https://github.com/mozilla/pdf.js)), used by the PDF Toolkit | Apache-2.0 | [`src/tools/pdf/LICENSE-pdfjs.txt`](src/tools/pdf/LICENSE-pdfjs.txt) |
-| `assets/writer.worker-*.js` in the build, from npm | [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1, used by the PDF Toolkit, with its copies of @pdf-lib/standard-fonts and UPNG.js, and with [fflate](https://github.com/101arrowz/fflate) 0.8.4, [culori](https://github.com/Evercoder/culori) 4.0.2, [node-html-better-parser](https://github.com/Sharcoux/node-html-parser) 1.5.9, [html-entities](https://github.com/mdevils/html-entities) 2.6.2 and [tslib](https://github.com/microsoft/tslib) 2.9.1 | MIT; tslib 0BSD; the standard font metrics come from Adobe's Core 14 AFM files | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
+| `assets/pdf*.mjs` and the pdf.js chunks in the build, from npm | pdf.js 6.5.438 ([`pdfjs-dist`](https://github.com/mozilla/pdf.js)), used by the PDF Toolkit and OCR | Apache-2.0 | [`src/tools/pdf/LICENSE-pdfjs.txt`](src/tools/pdf/LICENSE-pdfjs.txt) |
+| `assets/writer.worker-*.js` and `assets/searchable.worker-*.js` in the build, from npm | [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1, used by the PDF Toolkit and OCR, with its copies of @pdf-lib/standard-fonts and UPNG.js, and with [fflate](https://github.com/101arrowz/fflate) 0.8.4, [culori](https://github.com/Evercoder/culori) 4.0.2, [node-html-better-parser](https://github.com/Sharcoux/node-html-parser) 1.5.9, [html-entities](https://github.com/mdevils/html-entities) 2.6.2 and [tslib](https://github.com/microsoft/tslib) 2.9.1 | MIT; tslib 0BSD; the standard font metrics come from Adobe's Core 14 AFM files | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
 | The PDF Toolkit's Fill & sign chunk in the build, from npm | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 with @pdf-lib/standard-fonts 1.0.0, @pdf-lib/upng 1.0.1, [pako](https://github.com/nodeca/pako) 1.0.11 and tslib 1.14.1 | MIT; pako MIT and Zlib; tslib 0BSD; the same Adobe font metrics | [`src/tools/pdf/LICENSE-pdf-lib.txt`](src/tools/pdf/LICENSE-pdf-lib.txt) |
+| `assets/worker.min-*.js`, `assets/tesseract-core-*-lstm-*.js` and `.wasm`, and the OCR chunks in the build, from npm | [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 7.0.0 (Tesseract, with Leptonica, libjpeg, libpng, libtiff, libwebp, giflib, zlib and OpenLibm compiled in), with the libraries tesseract.js bundles and [wasm-feature-detect](https://github.com/GoogleChromeLabs/wasm-feature-detect) 1.10.1, used by OCR | Apache-2.0; the compiled-in and bundled libraries under their own permissive licenses | [`src/tools/ocr/LICENSE-tesseract.txt`](src/tools/ocr/LICENSE-tesseract.txt) |
+| `ocr/lang/*.traineddata.gz` in the build, from npm | Tesseract language data (tessdata_best, integer version) for English, French and Arabic from `@tesseract.js-data/eng`, `fra` and `ara` 1.0.0, used by OCR | Apache-2.0 | [`src/tools/ocr/LICENSE-tessdata.txt`](src/tools/ocr/LICENSE-tessdata.txt) |
 | `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/index-*.js` of the Diagram Scratchpad in the build, from npm | [WaveDrom](https://github.com/wavedrom/wavedrom) 3.11.1 with bit-field, logidrom, onml, tspan and json5 | MIT | [`src/tools/diagram/LICENSE-wavedrom.txt`](src/tools/diagram/LICENSE-wavedrom.txt) |
 | `assets/graphviz-worker-*.js` in the build, from npm | [viz.js](https://github.com/mdaines/viz-js) 3.32.0 (`@viz-js/viz`) with Graphviz 16.1.3 and Expat 2.11.0, used by the Diagram Scratchpad | MIT; Graphviz EPL-2.0 | [`src/tools/diagram/LICENSE-graphviz.txt`](src/tools/diagram/LICENSE-graphviz.txt) |

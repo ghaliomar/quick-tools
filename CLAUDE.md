@@ -85,6 +85,18 @@ Playwright needs Chromium: `npx playwright install chromium`.
   `folder/` and redirect `folder` to `folder/`, as GitHub Pages does, for
   folders in `pages/` and `public/`. Another, used only in the build, renders
   the index into its shell.
+  `npmFiles` serves files from npm packages at fixed paths: the build copies
+  them into `dist/`, and the dev and preview servers serve them from
+  `node_modules/`, a `.gz` file as `application/gzip` with no
+  `Content-Encoding`, as GitHub Pages does. OCR
+  uses it for its language data (`ocr/lang/<code>.traineddata.gz`, listed in
+  `src/tools/ocr/langs.ts`), which Tesseract fetches by name. `blockCdns`
+  replaces jsDelivr and unpkg addresses in the built JavaScript with a scheme
+  no browser loads (tesseract.js falls back to jsDelivr for unset paths);
+  `tests/ocr.spec.ts` fails if `dist/` names either. A script file imported
+  with `?url` that names a CDN is emitted by this plugin after the rewrite,
+  so its hashed name matches its contents; other `?url` files take Vite's
+  usual path.
 - `.github/workflows/deploy.yml`: lint, build, unit tests and page tests on
   pull requests and on `main`; upload and deploy to Pages on `main` only.
 
@@ -337,6 +349,13 @@ each module. Use these instead of writing new copies.
 - `files.ts`: `readBytes`, `readText` and `decodeText` (UTF-8, or UTF-16 with
   a byte order mark), and type checks such as `looksLikePdf`, `isPng`,
   `isJpeg`, `isPdfFile` and `isHeicFile`.
+- `lazy.ts`: `lazy()` loads code on first use and keeps it; a failed load is
+  not kept and rejects with `ReloadNeeded` ("The page was updated; reload it
+  to continue."). `needsReload` also recognizes the browsers' own messages.
+- `ranges.ts`: `parseRanges` reads page ranges such as `1-3, 7, 10-`.
+- `pdfjs.ts`: pdf.js from npm, set up once: `openPdf` with the one shared
+  `PDFWorker`, and `needsPassword`. The PDF Toolkit's `render/pdfjs.ts` and
+  OCR build on it.
 - `color.ts`: `validHex`, `normalizeHex` (also reads `#abc` and hex without
   `#`), `hexToRgb`, `luminance` and `contrastRatio` for `#rrggbb` colors.
   `src/ui/` uses these too and does not re-export them.
@@ -428,6 +447,12 @@ ported.
   `overrides` in `package.json`. `src/tools/pdf/LICENSE-pdf-lib.txt` holds
   the notices of both and of the libraries they bundle; update it with
   them.
+
+- `tesseract.js` and `tesseract.js-core` are pinned to the same version
+  (the npm `latest` tag of the core can lag behind), and the open-ended
+  dependency ranges of tesseract.js are pinned with `overrides`.
+  `src/tools/ocr/LICENSE-tesseract.txt` and `LICENSE-tessdata.txt` hold
+  their notices, including the libraries compiled into the core.
 
 ## License
 
@@ -552,6 +577,51 @@ The page is `pages/image/index.html` with its code in `src/tools/image/`.
   `npm run fixtures:image` (`make-fixtures.ts`). The HEIC, AVIF and Display P3
   files come from macOS `sips` and are left as they are elsewhere.
   `tests/image.spec.ts` is the page test.
+
+## OCR
+
+The page is `pages/ocr/index.html` with its code in `src/tools/ocr/`.
+
+- `langs.ts` (the shipped languages and their files), `settings.ts`
+  (`quick-tools:ocr`), `pages.ts` (page ranges, limits, image sizes),
+  `text.ts` (page markers, file names), `overlay.ts` (where a text-only page
+  goes on an original PDF page, for any /Rotate and CropBox) and `rtl.ts` are
+  plain modules with unit tests.
+- `engine.ts` runs tesseract.js 7 in a web worker with nothing from a CDN: the
+  worker script and the LSTM core builds are `?url` assets, and the language
+  data comes from `ocr/lang/`. The worker starts from a small blob script that
+  loads the core picked by `wasm-feature-detect`, points it at its `.wasm`
+  file and sends Tesseract's stderr to `console.debug`.
+- `run.ts` draws page images (images through `createImageBitmap`, PDF pages
+  at 300 dpi with pdf.js on the page's thread, since the pixels are needed)
+  and recognizes them with up to two workers. With the automatic layout, a
+  page with fewer than 150 words is read again as a single block (PSM 6), and
+  the result that reads more is kept, since a skewed page can lose lines.
+  Auto-rotate tries a small copy turned 90, 180 and 270 degrees when a page's
+  mean confidence is under 60. Cancel ends the workers, and they also end 30
+  seconds after a run. Images above `MAX_IMAGE_PIXELS` (100 million) are
+  refused after reading their size with an `<img>`, before anything is
+  decoded; others are decoded whole and scaled when drawn.
+  "Skip pages that already have text" needs `MIN_EXISTING_TEXT` (100)
+  characters on a page. `run.ts`, pdf.js and the writer load through
+  `lazy()`.
+- `searchable.ts` writes the searchable PDF with `@cantoo/pdf-lib` in
+  `searchable.worker.ts`: Tesseract's image PDFs merged, or Tesseract's
+  text-only pages drawn over the original pages as forms. Before that,
+  `rtl.ts` rewrites Tesseract's right-to-left words (logical order, mirrored
+  matrix) into visual order with an ordinary matrix, each word with its space
+  at its left end, each line left to right. PDFKit, PDFium and Poppler then
+  extract Arabic in logical order; pdf.js gives each word in logical order
+  but lists the words of a line from left to right.
+- `tests/ocr/` holds the known-answer fixtures (300 dpi PNGs of a paragraph in
+  each language, a page of English and Arabic lines, a two-page scanned PDF
+  with a CropBox and a /Rotate 90 page, the same with a text footer, a PDF
+  with a text page, and Tesseract's own PDFs for the unit tests). The two
+  skewed images are kept as they are; the script does not write them.
+  `npm run fixtures:ocr` writes them again with Chromium and tesseract.js in
+  Node. `tests/ocr.spec.ts` checks the character error rate per language,
+  reads the searchable PDF back with pdf.js, and fails on requests to other
+  hosts.
 
 ## Graph Paper
 
