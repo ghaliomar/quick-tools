@@ -35,7 +35,8 @@ const format = (value: number | null) => (value === null ? '' : String(value));
  * when they are set.
  */
 export function NumberField(props: NumberFieldProps) {
-  const { label, hint, error, id, min, max, step, unit, placeholder, disabled, name } = props;
+  const { label, hint, error, warning, id, min, max, step, unit, placeholder, disabled, name } =
+    props;
   const nullable = props.nullable === true;
   const onChange = props.onChange as (value: number | null) => void;
   const autoId = useId();
@@ -105,7 +106,7 @@ export function NumberField(props: NumberFieldProps) {
 
   const input = (
     <input
-      {...controlAria(inputId, hint, error)}
+      {...controlAria(inputId, hint, error, warning)}
       ref={inputRef}
       id={inputId}
       name={name}
@@ -137,7 +138,7 @@ export function NumberField(props: NumberFieldProps) {
   );
 
   return (
-    <FieldFrame id={inputId} label={label} hint={hint} error={error}>
+    <FieldFrame id={inputId} label={label} hint={hint} error={error} warning={warning}>
       {unit === undefined ? (
         input
       ) : (

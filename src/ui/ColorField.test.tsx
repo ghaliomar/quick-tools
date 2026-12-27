@@ -90,4 +90,19 @@ describe('ColorField', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toContain('-error');
   });
+
+  it('describes a warning without marking the field invalid', () => {
+    render(
+      <ColorField
+        label="Paper"
+        warning="Low contrast"
+        value="#eeeeee"
+        onChange={() => undefined}
+      />,
+    );
+    const input = screen.getByLabelText('Paper');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(input.getAttribute('aria-describedby')).toMatch(/-warning$/);
+    expect(screen.getByText('Low contrast').classList.contains('ui-warning')).toBe(true);
+  });
 });

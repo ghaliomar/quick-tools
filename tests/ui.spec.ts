@@ -180,6 +180,24 @@ test('an empty error line takes no space', async ({ page }) => {
   expect(gap).toBeLessThan(0.5);
 });
 
+test('a warning shows an icon and leaves the control valid', async ({ page }) => {
+  const problems = await openDemo(page);
+  const input = page.getByLabel('With warning', { exact: true });
+  const warning = page.locator('#' + (await input.getAttribute('id')) + '-warning');
+  await expect(warning).toHaveText('Longer than 20 characters.');
+  await expect(warning.locator('svg')).toBeVisible();
+  await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  expect(await input.getAttribute('aria-describedby')).toContain(await warning.getAttribute('id'));
+  await input.fill('Short');
+  await expect(warning).toHaveText('');
+  await expect(page.getByLabel('Color with warning', { exact: true })).not.toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expect(page.getByText('Low contrast on white.')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('mono fields use the mono font', async ({ page }) => {
   await openDemo(page);
   const fonts = await page.getByLabel('Monospace').evaluate((input) => ({

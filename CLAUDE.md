@@ -49,12 +49,15 @@ Playwright needs Chromium: `npx playwright install chromium`.
   UI components demo page.
 - `public/`: pages that are not ported yet, with their vendored libraries.
   Vite copies this folder to `dist/` byte for byte, so each file keeps its URL
-  (`public/qr/index.html` is served at `/quick-tools/qr/`). These pages are
+  (`public/pdf/index.html` is served at `/quick-tools/pdf/`). These pages are
   plain HTML with inline scripts and are not linted, formatted or type-checked.
   Change them only to fix a bug before their port.
 - `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
   its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
   is the tool's id.
+- `src/vendor/`: third-party source that is not on npm, copied from upstream
+  with as few changes as possible, each listed in a comment at the top of the
+  file. ESLint and Prettier skip it.
 - `src/ui/`: design tokens, base styles and shared Preact components. See
   "UI components and tokens" below.
 - `src/tools/registry.ts`: collects every `meta.ts` with `import.meta.glob`
@@ -138,9 +141,12 @@ and is not in the registry.
   `TabRow` with `TabPanel`, `PreviewPanel`, `FileDrop`, and `Toast` with
   `useToast`.
 - Fields are controlled: pass `value` and a callback. Every field takes
-  `label`, `hint`, `error`, `disabled`, `name` and `id`, and sets up its own
-  label, hint and ids. `error` shows a message under the control, sets
-  `aria-invalid` and gives the control a `--danger` border. `TextField` and
+  `label`, `hint`, `error`, `warning`, `disabled`, `name` and `id`, and sets up
+  its own label, hint and ids. `error` shows a message under the control, sets
+  `aria-invalid` and gives the control a `--danger` border. `warning` is for a
+  value that is allowed but may cause trouble, such as low contrast or a narrow
+  margin: the message shows under the control with a small icon, linked through
+  `aria-describedby`, without `aria-invalid` or the danger border. `TextField` and
   `TextAreaField` pass through common input attributes and events and take
   `inputRef`. `NumberField` with `nullable` allows an empty field, reported
   as null, for settings such as "auto". Constraints on a value belong in
@@ -351,3 +357,40 @@ ported.
 
 The repository is AGPL-3.0 (`LICENSE`). Vendored and npm code keeps its own
 license; the README's license section lists the vendored files.
+
+## PDF Toolkit: removed pages
+
+`tests/pdf-removal/` checks that pages removed from a document (deleted, or
+left out of a split or an extraction) are not in any saved file. Issue #31
+replaces the code these tests run against, and the new page has to pass them
+with the checks unchanged.
+
+- `fixtures.ts` lists the fixture PDFs and what each page shows. Every object
+  that belongs to one page carries a marker such as `QTMARK-P2-TEXT`.
+  `npm run fixtures:pdf-removal` rewrites the PDFs in `fixtures/` from
+  `make-fixtures.ts`, with the same bytes on every run.
+- `removal.spec.ts` drops pages through an adapter and checks each saved PDF.
+  No marker of a removed page may appear in the raw bytes, in inflated
+  streams, in parsed strings and names, or in the strings of any decoded
+  stream, and no object that belongs only to removed pages may remain. Each
+  kept page must still draw its text, fonts and images, keep its field values,
+  and keep its annotations other than links to other pages, with the data of
+  embedded files.
+- `adapters.ts` holds one adapter per implementation.
+  `removePagesAndSave(page, fixture, removal)` opens the fixture in the page,
+  carries out the `Removal` (delete, extract, or split by page, every n pages
+  or by ranges given as `[first, last]`) with the page's own controls, and
+  returns the saved PDFs.
+- To test a new page, add its adapter to `adapters` in `adapters.ts` and
+  leave the cases, fixtures and checks in `removal.spec.ts` as they are. Once
+  `public/pdf/index.html` is gone, `legacyAdapter` reports itself unavailable
+  and its tests are skipped; remove it then.
+- `knownFailures` in `removal.spec.ts` lists checks known to fail, with the
+  reason, keyed by adapter. A listed check that passes fails the run. The new
+  page's adapter gets no entries.
+- `inspect.ts` decodes streams with pdf-lib, which does not undo predictors,
+  and adds PNG predictors and the 8-bit TIFF predictor itself. A page that
+  writes images with another predictor or bit depth needs that decoding added
+  there, or the kept-image check fails although the image is intact.
+- `npm run test:pdf-removal` runs only these tests. CI runs them with the
+  other page tests.

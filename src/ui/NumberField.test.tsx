@@ -264,3 +264,20 @@ describe('NumberField with nullable', () => {
     expect(onChange).toHaveBeenLastCalledWith(1);
   });
 });
+
+describe('NumberField warning', () => {
+  it('describes a warning without marking the field invalid', () => {
+    render(
+      <NumberField
+        id="margin"
+        label="Margin"
+        value={2}
+        onChange={() => undefined}
+        warning="Under the standard 4."
+      />,
+    );
+    const input = screen.getByLabelText('Margin');
+    expect(input.getAttribute('aria-describedby')).toBe('margin-warning');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+  });
+});
