@@ -356,27 +356,32 @@ left out of a split or an extraction) are not in any saved file. Issue #31
 replaces the code these tests run against, and the new page has to pass them
 with the checks unchanged.
 
-- `fixtures.ts` lists the fixture PDFs and what each page draws. Every object
+- `fixtures.ts` lists the fixture PDFs and what each page shows. Every object
   that belongs to one page carries a marker such as `QTMARK-P2-TEXT`.
   `npm run fixtures:pdf-removal` rewrites the PDFs in `fixtures/` from
   `make-fixtures.ts`, with the same bytes on every run.
 - `removal.spec.ts` drops pages through an adapter and checks each saved PDF.
   No marker of a removed page may appear in the raw bytes, in inflated
-  streams or in parsed strings, and no object that belongs only to removed
-  pages may remain. Each kept page must still draw its text, fonts and images
-  and keep its field values.
+  streams, in parsed strings and names, or in the strings of any decoded
+  stream, and no object that belongs only to removed pages may remain. Each
+  kept page must still draw its text, fonts and images, keep its field values,
+  and keep its annotations other than links to other pages, with the data of
+  embedded files.
 - `adapters.ts` holds one adapter per implementation.
   `removePagesAndSave(page, fixture, removal)` opens the fixture in the page,
   carries out the `Removal` (delete, extract, or split by page, every n pages
-  or by ranges) with the page's own controls, and returns the saved PDFs.
+  or by ranges given as `[first, last]`) with the page's own controls, and
+  returns the saved PDFs.
 - To test a new page, add its adapter to `adapters` in `adapters.ts` and
   leave the cases, fixtures and checks in `removal.spec.ts` as they are. Once
   `public/pdf/index.html` is gone, `legacyAdapter` reports itself unavailable
   and its tests are skipped; remove it then.
 - `knownFailures` in `removal.spec.ts` lists checks known to fail, with the
-  reason, keyed by adapter. A listed check that passes fails the run. The
-  legacy page keeps a whole shared resource dictionary when a page draws a
-  form without its own `/Resources` (`inherited-forms.pdf`). The new page's
-  adapter gets no entries.
+  reason, keyed by adapter. A listed check that passes fails the run. The new
+  page's adapter gets no entries.
+- `inspect.ts` decodes streams with pdf-lib, which does not undo predictors,
+  and adds PNG predictors and the 8-bit TIFF predictor itself. A page that
+  writes images with another predictor or bit depth needs that decoding added
+  there, or the kept-image check fails although the image is intact.
 - `npm run test:pdf-removal` runs only these tests. CI runs them with the
   other page tests.
