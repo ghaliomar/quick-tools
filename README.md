@@ -43,15 +43,17 @@ slides, documents or chat.
   - *Download SVG* and *Download PNG*: a vector SVG, or a PNG at 300 dpi. Both
     are black on a transparent background. Normal size is 10 pt text, the
     LaTeX default, so the default `\Large` comes out at 14.4 pt. An equation
-    with a tag (`\tag` or a numbered environment) is centered with the tag at
-    its right edge.
+    with a tag (`\tag` or a numbered environment) is cropped to the equation,
+    a gap and the tag. Tags need display style, so they are an error with
+    *inline* checked.
 - **Saved state.** The last equation, size and inline setting are kept in
   `localStorage` under `quick-tools:latex`. A `#tex=` link replaces the saved
   equation.
 - **Errors.** MathJax error messages show under the preview, and the last good
   render stays on screen, dimmed. Nothing can be downloaded until the error is
-  fixed. A color given as a URL, as in `\color{url(…)}`, is an error, since the
-  browser would fetch it.
+  fixed. Colors must be names, `#hex`, `rgb()` or the color package's models;
+  anything else, such as `\color{url(…)}`, is an error, since the browser
+  could fetch it.
 - **Dark mode.** The preview follows the system setting. Colors set in the
   equation stay as they are, so `\color{black}` is hard to read on the dark
   preview. Downloads always use black ink.
@@ -65,9 +67,10 @@ an SVG file they depend on the fonts of the computer that opens it.
 
 The TeX packages are base, ams, amscd, bbox, boldsymbol (with `\bm` as another
 name for `\boldsymbol`), braket, cancel, cases, centernot, color, colortbl,
-empheq, enclose, extpfeil, gensymb, mathtools, mhchem, newcommand, physics,
-textcomp, textmacros, unicode, units, upgreek and verb. MathJax has no siunitx,
-xfrac (`\sfrac`) or TikZ. The packages that add links, CSS or raw HTML
+configmacros, empheq, enclose, extpfeil, fontsizev3, gensymb, mathtools,
+mhchem, newcommand, physics, textcomp, textmacros, unicode, units, upgreek and
+verb. MathJax has no siunitx, xfrac (`\sfrac`), `\intertext`,
+`\shortintertext` or TikZ. The packages that add links, CSS or raw HTML
 (`html`, `texhtml`) or load code at run time (`require`, `autoload`) are left
 out.
 
