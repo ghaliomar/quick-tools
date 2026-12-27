@@ -31,6 +31,11 @@ export interface ToolMeta {
    * 1.6 px round-capped line in the accent color, no fill.
    */
   icon: string;
+  /**
+   * Path data for the page's favicon, on the same grid, when `icon` has detail
+   * that merges at 16 px. The index keeps using `icon`.
+   */
+  favicon?: string;
   /** File types shown next to the tool on the index, as short lowercase names such as `pdf`. */
   formats: string[];
 }

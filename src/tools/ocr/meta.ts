@@ -42,5 +42,7 @@ export default {
   group: 'documents',
   order: 4,
   icon: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 9h8 M8 12h8 M8 15h5',
+  // Simpler drawing for the 16 px favicon.
+  favicon: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8.5 8.5h7 M12 8.5v7',
   formats: ['png', 'jpg', 'pdf'],
 } satisfies ToolMeta;

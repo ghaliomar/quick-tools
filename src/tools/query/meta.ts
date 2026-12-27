@@ -48,5 +48,7 @@ export default {
   group: 'text-data',
   order: 3,
   icon: 'M3 5h12v12H3z M3 9h12 M7 5v12 M17 15a3 3 0 1 0 0.01 0 M19.2 17.2L22 20',
+  // Simpler drawing for the 16 px favicon.
+  favicon: 'M10 3a7 7 0 1 0 0.01 0 M15 15l5.5 5.5',
   formats: ['csv', 'parquet', 'json'],
 } satisfies ToolMeta;
