@@ -379,6 +379,94 @@ test('keeps the split and image options', async ({ page }) => {
   await expect(page.locator('#pdf-img-margin')).not.toBeChecked();
 });
 
+test('many open PDFs share one pdf.js worker and few renderer workers', async ({ page }) => {
+  // Counts the workers the page starts and those still running.
+  await page.addInitScript(() => {
+    const counts = { started: [] as string[], live: 0 };
+    (window as unknown as { __workers: typeof counts }).__workers = counts;
+    const Original = window.Worker;
+    window.Worker = class extends Original {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        counts.started.push(String(url));
+        counts.live++;
+      }
+      override terminate() {
+        counts.live--;
+        super.terminate();
+      }
+    };
+  });
+  const problems = await open(page);
+  const files = [];
+  for (let i = 1; i <= 12; i++) {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (let k = 0; k < 2; k++)
+      doc.addPage([300, 400]).drawText(`F${i}P${k}`, { x: 20, y: 350, font });
+    files.push({
+      name: `f${i}.pdf`,
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(await doc.save()),
+    });
+  }
+  await page.setInputFiles('#pdf-file', files);
+  await expect(cards(page)).toHaveCount(24);
+  await expect(page.locator('.pdf-status')).toBeEmpty();
+  await page.mouse.wheel(0, 5000);
+  await expect(page.locator('.pdf-thumb canvas')).toHaveCount(24);
+  const counts = await page.evaluate(
+    () => (window as unknown as { __workers: { started: string[]; live: number } }).__workers,
+  );
+  expect(counts.started.filter((url) => url.includes('pdf.worker'))).toHaveLength(1);
+  expect(counts.started.filter((url) => url.includes('writer.worker'))).toHaveLength(1);
+  // The pdf.js worker, the writer and at most three renderer workers.
+  expect(counts.live).toBeLessThanOrEqual(5);
+  expect(problems).toEqual([]);
+});
+
+test('asks for a reload when code from the old version is gone', async ({ page }) => {
+  await page.route(/\/assets\/client-[^/]*\.js$/, (route) => route.abort());
+  await open(page);
+  await page.setInputFiles('#pdf-file', [fixture('a.pdf'), fixture('b.pdf')]);
+  await expect(page.locator('.pdf-notices li')).toHaveText([
+    /^The page was updated; reload it to continue\./,
+  ]);
+  await expect(cards(page)).toHaveCount(0);
+});
+
+test('asks for a reload when the writer worker cannot start', async ({ page }) => {
+  await page.route(/\/assets\/writer\.worker-[^/]*\.js$/, (route) => route.abort());
+  await open(page);
+  await page.setInputFiles('#pdf-file', fixture('a.pdf'));
+  await expect(page.locator('.pdf-notices li')).toHaveText([
+    /^The page was updated; reload it to continue\./,
+  ]);
+});
+
+test('links the license notices', async ({ page }) => {
+  await open(page);
+  for (const [name, start] of [
+    ['Apache License 2.0', 'Apache License'],
+    ['MIT, with the notices of the libraries it uses', 'License notices for the PDF writing'],
+  ] as const) {
+    const href = await page.getByRole('link', { name }).getAttribute('href');
+    const response = await page.request.get(new URL(href ?? '', page.url()).href);
+    expect(response.status()).toBe(200);
+    expect((await response.text()).trim().startsWith(start)).toBe(true);
+  }
+  await page.goto('pdf/sign/');
+  for (const name of ['Apache-2.0', 'MIT']) {
+    const href = await page
+      .locator('#fFoot')
+      .getByRole('link', { name, exact: true })
+      .getAttribute('href');
+    expect(href).toMatch(/\/assets\/LICENSE-/);
+    expect((await page.request.get(new URL(href ?? '', page.url()).href)).status()).toBe(200);
+  }
+  await expect(page.locator('main')).toHaveCount(1);
+});
+
 test('pdf/#sign opens Fill & sign, which works on its own page', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (msg) => {

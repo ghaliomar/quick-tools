@@ -1,5 +1,6 @@
 // Resource pruning before pages are copied: what a kept page draws with stays, including what
-// borrows its resources (Type 3 glyphs and soft mask groups without /Resources), and what only
+// borrows its resources (Type 3 glyphs, soft mask groups and tiling patterns without
+// /Resources), and what only
 // other pages use goes. tests/pdf-removal/ checks whole files through the page.
 import { PDFArray, PDFDict, PDFDocument, PDFName, type PDFRef } from '@cantoo/pdf-lib';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,10 @@ import { LibWriter } from './build';
 
 const N = PDFName.of;
 
-/** Two pages sharing one resource dictionary. Page 1 shows Type 3 text through a soft mask. */
+/**
+ * Two pages sharing one resource dictionary. Page 1 shows Type 3 text through a soft mask and
+ * fills with a tiling pattern.
+ */
 async function fixture(type3HasResources: boolean) {
   const doc = await PDFDocument.create();
   const ctx = doc.context;
@@ -25,7 +29,12 @@ async function fixture(type3HasResources: boolean) {
       }),
     );
   const shared = ctx.nextRef();
-  const fonts = { F1: font('FontOne'), F2: font('FontTwo'), FG: font('FontGroup') };
+  const fonts = {
+    F1: font('FontOne'),
+    F2: font('FontTwo'),
+    FG: font('FontGroup'),
+    FP: font('FontPattern'),
+  };
   const images = { Im1: image(1), Im2: image(2) };
   // A d0 glyph may draw images; this one draws Im1 from the resources it borrows.
   const t3 = ctx.register(
@@ -51,16 +60,29 @@ async function fixture(type3HasResources: boolean) {
       Group: { S: 'Transparency', CS: 'DeviceGray' },
     }),
   );
+  // A tiling pattern without resources of its own whose cell shows FontPattern text.
+  const pattern = ctx.register(
+    ctx.flateStream('BT /FP 6 Tf (p) Tj ET', {
+      Type: 'Pattern',
+      PatternType: 1,
+      PaintType: 1,
+      TilingType: 1,
+      BBox: [0, 0, 10, 10],
+      XStep: 10,
+      YStep: 10,
+    }),
+  );
   ctx.assign(
     shared,
     ctx.obj({
+      Pattern: { P1: pattern },
       Font: { T3: t3, ...fonts },
       XObject: images,
       ExtGState: { GS1: { SMask: { S: 'Luminosity', G: group } }, GS2: { CA: 0.5 } },
     }),
   );
   const contents = [
-    '/GS1 gs BT /T3 12 Tf (a) Tj /F1 12 Tf (one) Tj ET',
+    '/Pattern cs /P1 scn 0 0 100 100 re f /GS1 gs BT /T3 12 Tf (a) Tj /F1 12 Tf (one) Tj ET',
     '/GS2 gs BT /F2 12 Tf (two) Tj ET q /Im2 Do Q',
   ];
   for (const text of contents) {
@@ -78,7 +100,11 @@ async function resources(bytes: Uint8Array) {
     const out: Record<string, string[]> = {};
     for (const [kind, sub] of res?.entries() ?? []) {
       const d = doc.context.lookup(sub);
-      if (d instanceof PDFDict) out[kind.decodeText()] = d.keys().map((k) => k.decodeText());
+      if (d instanceof PDFDict)
+        out[kind.decodeText()] = d
+          .keys()
+          .map((k) => k.decodeText())
+          .sort();
     }
     return out;
   };
@@ -100,10 +126,11 @@ async function keepFirst(bytes: Uint8Array) {
 }
 
 describe('pruning resources', () => {
-  it('keeps what Type 3 glyphs and soft mask groups without resources use', async () => {
+  it('keeps what Type 3 glyphs, soft mask groups and tiling patterns without resources use', async () => {
     const out = await resources(await keepFirst(await fixture(false)));
     expect(out.page).toEqual({
-      Font: ['T3', 'F1', 'FG'],
+      Pattern: ['P1'],
+      Font: ['F1', 'FG', 'FP', 'T3'],
       XObject: ['Im1'],
       ExtGState: ['GS1'],
     });
@@ -112,8 +139,13 @@ describe('pruning resources', () => {
 
   it("cuts a Type 3 font's own resources down to what its glyphs use", async () => {
     const out = await resources(await keepFirst(await fixture(true)));
-    expect(out.page).toEqual({ Font: ['T3', 'F1', 'FG'], XObject: [], ExtGState: ['GS1'] });
-    expect(out.type3).toEqual({ Font: [], XObject: ['Im1'], ExtGState: [] });
+    expect(out.page).toEqual({
+      Pattern: ['P1'],
+      Font: ['F1', 'FG', 'FP', 'T3'],
+      XObject: [],
+      ExtGState: ['GS1'],
+    });
+    expect(out.type3).toEqual({ Pattern: [], Font: [], XObject: ['Im1'], ExtGState: [] });
   });
 });
 
