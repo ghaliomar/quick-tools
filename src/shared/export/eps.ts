@@ -5,6 +5,7 @@ import { num, rgbTriple } from './number.ts';
 import {
   capIndex,
   circleSubpaths,
+  evenDash,
   joinIndex,
   PS_PATH_OPS,
   psPath,
@@ -56,7 +57,7 @@ export function epsGroupOps(g: DrawingGroup, height: number): string {
     ' setlinecap ' +
     joinIndex(style.join) +
     ' setlinejoin 4 setmiterlimit [' +
-    style.dash.map(num).join(' ') +
+    evenDash(style.dash).map(num).join(' ') +
     '] ' +
     num(style.dashOffset) +
     ' setdash\nnewpath\n' +

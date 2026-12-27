@@ -103,7 +103,7 @@ function tracePath(g: CanvasRenderingContext2D, subs: readonly Subpath[], s: num
  * 0) is one pixel. A stroke group whose lines are all horizontal or vertical
  * gets a whole-pixel width and its points moved to keep the lines sharp. A
  * fill subpath made of horizontal and vertical lines has its corners rounded
- * to whole pixels, as rectangles do.
+ * to whole pixels on both axes.
  */
 function rasterGroup(g: CanvasRenderingContext2D, group: DrawingGroup, f: Frame): void {
   const s = f.scale;

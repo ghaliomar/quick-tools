@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { StrokeGroup } from './drawing.ts';
 import {
   arcBeziers,
+  evenDash,
   arcPoint,
   circleSubpaths,
   cosDeg,
@@ -234,5 +235,14 @@ describe('circleSubpaths and psPath', () => {
         'h\n',
     );
     expect(() => circleSubpaths([[0, NaN, 1]])).toThrow(RangeError);
+  });
+});
+
+describe('evenDash', () => {
+  it('doubles an odd list and leaves an even list as it is', () => {
+    expect(evenDash([2])).toEqual([2, 2]);
+    expect(evenDash([2, 1, 0.5])).toEqual([2, 1, 0.5, 2, 1, 0.5]);
+    expect(evenDash([2, 1])).toEqual([2, 1]);
+    expect(evenDash([])).toEqual([]);
   });
 });

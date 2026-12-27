@@ -273,3 +273,13 @@ export function psPath(subs: readonly Subpath[], height: number, ops: PathOperat
   }
   return out;
 }
+
+/**
+ * A dash list with an even number of entries. PDF and PostScript repeat an
+ * odd list twice, so writing it doubled draws the same lines, and some
+ * renderers (poppler) get the on and off parity wrong for odd lists with an
+ * offset.
+ */
+export function evenDash(dash: readonly number[]): readonly number[] {
+  return dash.length % 2 ? [...dash, ...dash] : dash;
+}

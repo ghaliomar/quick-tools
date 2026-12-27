@@ -12,6 +12,7 @@ import { num, rgbTriple } from './number.ts';
 import {
   capIndex,
   circleSubpaths,
+  evenDash,
   joinIndex,
   PDF_PATH_OPS,
   psPath,
@@ -50,7 +51,7 @@ export function pdfGroupOps(g: DrawingGroup, height: number): string {
     ' J ' +
     joinIndex(style.join) +
     ' j 4 M [' +
-    style.dash.map(num).join(' ') +
+    evenDash(style.dash).map(num).join(' ') +
     '] ' +
     num(style.dashOffset) +
     ' d\n' +

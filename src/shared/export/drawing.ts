@@ -1,7 +1,7 @@
 // The picture the exporters write: filled rectangles, stroked and filled
 // paths, filled circles and lines of text on an optional background, in drawing
-// units with y pointing down. A QR code is one unit per module with each row's runs of dark
-// modules as rectangles one unit tall; a barcode is in bar modules.
+// units with y pointing down. A QR code is one unit per module with each row's
+// runs of dark modules as rectangles one unit tall; a barcode is in bar modules.
 
 /** A filled rectangle: x, y (top left), width, height. */
 export type Rect = readonly [x: number, y: number, width: number, height: number];

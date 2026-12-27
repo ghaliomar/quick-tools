@@ -92,7 +92,7 @@ describe('drawingEps', () => {
         '0.7843 0.7843 0.7843 setrgbcolor 0.25 setlinewidth 0 setlinecap 0 setlinejoin' +
         ' 4 setmiterlimit [] 0 setdash\nnewpath\n1 1.5 moveto\n3 1.5 lineto\nstroke\n' +
         '1 0 0 setrgbcolor 0.05 setlinewidth 2 setlinecap 1 setlinejoin' +
-        ' 4 setmiterlimit [0.5 0.25 0.1] 0 setdash\nnewpath\n' +
+        ' 4 setmiterlimit [0.5 0.25 0.1 0.5 0.25 0.1] 0 setdash\nnewpath\n' +
         '1.5 1 moveto\n1.5 1.2761 1.7239 1.5 2 1.5 curveto\nclosepath\nstroke\n' +
         '0 0 0 setrgbcolor\nnewpath\n1.25 1 moveto\n' +
         '1.25 0.8619 1.1381 0.75 1 0.75 curveto\n' +
@@ -149,7 +149,7 @@ describe('drawingEps', () => {
         2,
       ),
     ).toBe(
-      '0 0 0 setrgbcolor 0.1 setlinewidth 0 setlinecap 0 setlinejoin 4 setmiterlimit [0.5] 0.75 setdash\n' +
+      '0 0 0 setrgbcolor 0.1 setlinewidth 0 setlinecap 0 setlinejoin 4 setmiterlimit [0.5 0.5] 0.75 setdash\n' +
         'newpath\n0 1 moveto\n4 1 lineto\nstroke\n',
     );
     expect(() =>
