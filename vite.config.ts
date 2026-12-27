@@ -1,7 +1,8 @@
 import { existsSync, globSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import preact from '@preact/preset-vite';
-import { defineConfig, type Connect, type Plugin } from 'vite';
+import { defineConfig, runnerImport, type Connect, type Plugin } from 'vite';
+import { fillApp } from './src/index/shell';
 
 const base = '/quick-tools/';
 const pagesDir = resolve(import.meta.dirname, 'pages');
@@ -35,6 +36,28 @@ function placeholderEntry(): Plugin {
         // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
         if (output.type === 'chunk' && output.facadeModuleId === id) delete bundle[file];
       }
+    },
+  };
+}
+
+// The index page is rendered to HTML at build time, so its tool list is in
+// the page before any script runs; src/index/main.tsx then hydrates it.
+function prerenderIndex(): Plugin {
+  return {
+    name: 'quick-tools:prerender-index',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'pre',
+      async handler(html, ctx) {
+        if (ctx.path !== '/index.html') return html;
+        const { module } = await runnerImport<{ html: string }>('/src/index/prerender.tsx', {
+          root: import.meta.dirname,
+          configFile: false,
+          logLevel: 'silent',
+          plugins: [preact()],
+        });
+        return fillApp(html, module.html);
+      },
     },
   };
 }
@@ -84,7 +107,12 @@ export default defineConfig({
   resolve: {
     alias: [{ find: /^\/src\//, replacement: `${resolve(import.meta.dirname, 'src')}/` }],
   },
-  plugins: [preact(), folderIndexes(), ...(pages.length > 0 ? [] : [placeholderEntry()])],
+  plugins: [
+    preact(),
+    prerenderIndex(),
+    folderIndexes(),
+    ...(pages.length > 0 ? [] : [placeholderEntry()]),
+  ],
   build: {
     outDir,
     emptyOutDir: true,
