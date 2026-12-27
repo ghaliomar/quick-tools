@@ -47,11 +47,8 @@ Playwright needs Chromium: `npx playwright install chromium`.
   the build takes every `.html` file under `pages/` as an entry, at any
   depth, so there is no list of pages to edit. `pages/ui/index.html` is the
   UI components demo page.
-- `public/`: pages that are not ported yet, with their vendored libraries.
-  Vite copies this folder to `dist/` byte for byte, so each file keeps its URL
-  (`public/pdf/index.html` is served at `/quick-tools/pdf/`). These pages are
-  plain HTML with inline scripts and are not linted, formatted or type-checked.
-  Change them only to fix a bug before their port.
+- `public/`: static files Vite copies as is (empty now; unported pages used to
+  live here).
 - `src/tools/<id>/`: everything else that belongs to a tool. `meta.ts` holds
   its metadata, typed as `ToolMeta` from `src/tools/types.ts`; the folder name
   is the tool's id.
@@ -261,6 +258,13 @@ Once a tool is ported and its page leaves `public/`, its spec is skipped and
 its golden files are frozen. The port compares against them in its own tests
 and never records them again.
 
+The PDF Arrange records are frozen: `src/tools/pdf/golden.test.ts` (page model
+and writer) and `tests/pdf.spec.ts` (through the page) compare the new page
+with them. Fill & sign still runs the legacy code on `pdf/sign/`, so
+`tests/golden/pdf.spec.ts` keeps checking, and `npm run golden` keeps
+recording, the Fill & sign records there, for as long as
+`src/tools/pdf/sign/legacy/sign.js` exists.
+
 Some recorded text belongs to the old interface (info lines, notes, messages,
 file names) and will change. Each tool module has a helper that picks what a
 port must reproduce:
@@ -408,7 +412,13 @@ ported.
 - TypeScript stays on 6.0 because typescript-eslint 8 supports `typescript`
   below 6.1 only.
 - Prettier skips Markdown, `public/` and `dist/`. ESLint and Prettier also
-  skip `.claude/`.
+  skip `.claude/` and `src/tools/pdf/sign/legacy/`.
+- `pdf-lib` 1.17.1 is a dependency only for the legacy Fill & sign code and
+  for the PDF tests, which read files with it. The PDF Toolkit writes with
+  `@cantoo/pdf-lib`, whose open-ended dependency ranges are pinned with
+  `overrides` in `package.json`. `src/tools/pdf/LICENSE-pdf-lib.txt` holds
+  the notices of both and of the libraries they bundle; update it with
+  them.
 
 ## License
 
@@ -418,9 +428,9 @@ license; the README's license section lists the vendored files.
 ## PDF Toolkit: removed pages
 
 `tests/pdf-removal/` checks that pages removed from a document (deleted, or
-left out of a split or an extraction) are not in any saved file. Issue #31
-replaces the code these tests run against, and the new page has to pass them
-with the checks unchanged.
+left out of a split or an extraction) are not in any saved file. The page
+passes them with the checks unchanged, and a change to the page or the writer
+must keep it that way.
 
 - `fixtures.ts` lists the fixture PDFs and what each page shows. Every object
   that belongs to one page carries a marker such as `QTMARK-P2-TEXT`.
@@ -438,16 +448,60 @@ with the checks unchanged.
   carries out the `Removal` (delete, extract, or split by page, every n pages
   or by ranges given as `[first, last]`) with the page's own controls, and
   returns the saved PDFs.
-- To test a new page, add its adapter to `adapters` in `adapters.ts` and
-  leave the cases, fixtures and checks in `removal.spec.ts` as they are. Once
-  `public/pdf/index.html` is gone, `legacyAdapter` reports itself unavailable
-  and its tests are skipped; remove it then.
+- `pageAdapter` drives `pages/pdf/index.html`. To test another
+  implementation, add its adapter to `adapters` in `adapters.ts` and leave the
+  cases, fixtures and checks in `removal.spec.ts` as they are.
 - `knownFailures` in `removal.spec.ts` lists checks known to fail, with the
-  reason, keyed by adapter. A listed check that passes fails the run. The new
-  page's adapter gets no entries.
+  reason, keyed by adapter. A listed check that passes fails the run. The
+  page's adapter has no entries.
 - `inspect.ts` decodes streams with pdf-lib, which does not undo predictors,
   and adds PNG predictors and the 8-bit TIFF predictor itself. A page that
   writes images with another predictor or bit depth needs that decoding added
   there, or the kept-image check fails although the image is intact.
 - `npm run test:pdf-removal` runs only these tests. CI runs them with the
   other page tests.
+
+## PDF Toolkit
+
+The Arrange page is `pages/pdf/index.html` with its code in `src/tools/pdf/`.
+Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
+
+- `model.ts` (the page list, every change a new list, kept for undo),
+  `reorder.ts`, `ranges.ts`, `names.ts` (file names and page labels),
+  `images.ts` (image placement, EXIF orientation), `zip.ts` and `settings.ts`
+  (`quick-tools:pdf`, in the legacy page's shape) are plain modules with unit
+  tests.
+- `writer/types.ts` is the interface the page writes PDFs through:
+  `open`, `close`, `addImage` and `build`. `writer/build.ts` implements it with
+  `@cantoo/pdf-lib`; the page runs it in `writer/writer.worker.ts` through
+  `writer/client.ts`, and unit tests call it directly. Forms and signing (#32,
+  #33) are meant to add their operations to this interface.
+- `writer/strip.ts` cleans a document before its pages are copied, so removed
+  pages cannot come along (see "PDF Toolkit: removed pages" above). It prunes
+  the resources of pages, forms, tiling patterns and Type 3 fonts to the names
+  their content uses, plus the names used by what borrows those resources
+  (forms, Type 3 glyphs, soft mask groups and tiling patterns without
+  `/Resources`), and drops GoTo actions and internal links. Its unit tests
+  cover the cases the removal fixtures do not.
+- `render/pdfjs.ts` sets up pdf.js from npm with its module worker and its
+  renderer worker, so previews are drawn off the page's thread. Every
+  document shares one `PDFWorker`. pdf.js starts a renderer worker for each
+  open document, so `DisplayDocs` keeps at most `OPEN_LIMIT` documents open
+  and opens others again from their bytes when their previews are drawn.
+  `render/thumbs.ts` draws previews as cards come near the screen, one at a
+  time.
+- pdf.js and the writer load with the first file, through `lazy()` in
+  `lazy.ts`. A failed load (a chunk gone after a deploy) is not kept, and the
+  page says "The page was updated; reload it to continue." until a later load
+  succeeds. The writer's worker posts `ready` when it starts: an error before
+  that gets the same notice, and the next try starts a new worker if nothing
+  was given to the failed one; an error after it says "The PDF writer
+  stopped; reload the page."
+- `Grid.tsx` is the page list with mouse, touch and keyboard moves;
+  `PdfPage.tsx` holds the state and the rest of the page.
+- `pdf/#sign` redirects to `pdf/sign/`. That page (`pages/pdf/sign/index.html`,
+  `src/tools/pdf/sign/main.ts`) sets the globals the legacy page had
+  (`pdfjsLib` from `pdfjs-dist`, `PDFLib` from `pdf-lib` 1.17.1) and runs
+  `sign/legacy/sign.js`, the legacy scripts with the changes listed at its
+  top. `sign/legacy/` is not linted, formatted or type-checked. Change it only
+  to fix a bug before the rewrite.
