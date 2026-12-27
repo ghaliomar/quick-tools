@@ -501,8 +501,9 @@ The page tests need Playwright's Chromium, installed once with
    is also in `public/`, so a ported tool's old files leave `public/` in the
    same change.
 4. Add the tool to the table under [Tools](#tools), with the description from
-   `meta.ts`. A unit test fails when the table and the registry differ. The
-   index page lists every registered tool on its own.
+   `meta.ts`, in the same order as the index page. A unit test fails when the
+   table and the registry differ. The index page lists every registered tool
+   on its own.
 
 URLs, `#hash` share links and `localStorage` keys (`quick-tools:<id>`) stay
 the same when a tool is rewritten. A tool that sends data to another site says
