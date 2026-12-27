@@ -29,6 +29,10 @@ describe('parseDelimited', () => {
     ]);
   });
 
+  it('reads a quoted start followed by more text as literal text', () => {
+    expect(rows('"a" b\tc', '\t')).toEqual([['"a" b', 'c']]);
+  });
+
   it('reads Excel quoting in tab-separated text', () => {
     expect(rows('a\t"line 1\nline 2"\t"say ""x"""\n', '\t')).toEqual([
       ['a', 'line 1\nline 2', 'say "x"'],

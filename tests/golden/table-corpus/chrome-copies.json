@@ -1,0 +1,53 @@
+{
+  "browser": "Chromium 161.0.8219.4",
+  "copies": [
+    {
+      "name": "web-blocks",
+      "source": "<table><tr><th rowspan=\"2\">A</th><th colspan=\"2\">Group</th></tr><tr><th>x</th><th>y</th></tr><tr><td></td><td><p>para</p></td><td>1</td></tr><tr><td>r<br>2</td><td></td><td><div>d</div></td></tr></table>",
+      "text": "A\tGroup\nx\ty\npara\n\n1\nr\n2\t\t\nd",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><th rowspan=\"2\">A</th><th colspan=\"2\">Group</th></tr><tr><th>x</th><th>y</th></tr><tr><td></td><td><p>para</p></td><td>1</td></tr><tr><td>r<br>2</td><td></td><td><div>d</div></td></tr></tbody></table>"
+    },
+    {
+      "name": "caption",
+      "source": "<table><caption>My caption</caption><thead><tr><th colspan=\"2\">H</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>",
+      "text": "My caption\nH\na\tb",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><caption>My caption</caption><thead><tr><th colspan=\"2\">H</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>"
+    },
+    {
+      "name": "section-end",
+      "source": "<table><thead><tr><th rowspan=\"3\">Tall head</th><th>h2</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+      "text": "Tall head\th2\na\tb\nc\td",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><thead><tr><th rowspan=\"3\">Tall head</th><th>h2</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>"
+    },
+    {
+      "name": "hidden-row",
+      "source": "<table><tr><td rowspan=\"3\">M</td><td>1</td></tr><tr style=\"display:none\"><td>hidden</td></tr><tr><td>3</td></tr><tr><td>x</td><td>y</td></tr></table>",
+      "text": "M\t1\n3\nx\ty",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td rowspan=\"3\">M</td><td>1</td></tr><tr><td>3</td></tr><tr><td>x</td><td>y</td></tr></tbody></table>"
+    },
+    {
+      "name": "empty-lead",
+      "source": "<table><tr><td></td><td></td><td colspan=\"2\">top</td></tr><tr><td>a</td><td>b</td><td>c</td><td>d</td></tr></table>",
+      "text": "top\na\tb\tc\td",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td></td><td></td><td colspan=\"2\">top</td></tr><tr><td>a</td><td>b</td><td>c</td><td>d</td></tr></tbody></table>"
+    },
+    {
+      "name": "rowspan-zero",
+      "source": "<table><tbody><tr><td rowspan=\"0\">all</td><td>1</td></tr><tr><td>2</td></tr></tbody><tbody><tr><td>n</td><td>3</td></tr></tbody></table>",
+      "text": "all\t1\n2\nn\t3",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td rowspan=\"0\">all</td><td>1</td></tr><tr><td>2</td></tr></tbody><tbody><tr><td>n</td><td>3</td></tr></tbody></table>"
+    },
+    {
+      "name": "merged-scores",
+      "source": "<table><thead><tr><th rowspan=\"2\">Name</th><th colspan=\"2\">Scores</th></tr><tr><th>Test 1</th><th>Test 2</th></tr></thead><tbody><tr><td>Ada</td><td>90</td><td>95</td></tr><tr><td>Alan</td><td>85</td><td>88</td></tr></tbody></table>",
+      "text": "Name\tScores\nTest 1\tTest 2\nAda\t90\t95\nAlan\t85\t88",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><thead><tr><th rowspan=\"2\">Name</th><th colspan=\"2\">Scores</th></tr><tr><th>Test 1</th><th>Test 2</th></tr></thead><tbody><tr><td>Ada</td><td>90</td><td>95</td></tr><tr><td>Alan</td><td>85</td><td>88</td></tr></tbody></table>"
+    },
+    {
+      "name": "lists-and-pre",
+      "source": "<table><tr><td colspan=\"2\"><ul><li>one</li><li>two</li></ul></td></tr><tr><td><pre>a  b\nc</pre></td><td>x&nbsp;y</td></tr></table>",
+      "text": "one\ntwo\na  b\nc\nx y",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td colspan=\"2\"><ul><li>one</li><li>two</li></ul></td></tr><tr><td><pre>a  b\nc</pre></td><td>x&nbsp;y</td></tr></tbody></table>"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { memo } from 'preact/compat';
 import { aligns, siFormat } from './columns';
 import { headRows, spanGrid, type Align, type TableModel } from './grid';
 
@@ -40,8 +41,12 @@ export function hiddenNote(hiddenRows: number, hiddenCols: number): string | nul
   return `${parts.join(' and ')} not shown in the preview. The output includes ${all}.`;
 }
 
-/** The parsed table, merged cells included, with a button above each column for its alignment. */
-export function Preview({ model, showSi, onAlign }: PreviewProps) {
+/**
+ * The parsed table, merged cells included, with a button above each column for its alignment.
+ * Memoized: typing changes only the text, so the preview renders again only when the input is
+ * read again or a setting it shows changes.
+ */
+export const Preview = memo(function Preview({ model, showSi, onAlign }: PreviewProps) {
   if (!model.rows.length) {
     return (
       <p class="table-preview-empty">
@@ -137,4 +142,4 @@ export function Preview({ model, showSi, onAlign }: PreviewProps) {
       {more && <p class="table-preview-more">{more}</p>}
     </>
   );
-}
+});

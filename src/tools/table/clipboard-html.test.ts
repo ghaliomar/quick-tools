@@ -186,6 +186,27 @@ describe('sameContent', () => {
     expect(sameContent(g, 'Cap\na\t\n1\t2', cells.caption)).toBe(true);
   });
 
+  it('refuses a grid that is not a full rectangle, even when its web text matches', () => {
+    // The rowspan stretches over a hidden row, which pushes "3" into the first column.
+    const html =
+      '<table><tr><td rowspan="3">M</td><td>1</td></tr><tr style="display:none"><td>h</td></tr>' +
+      '<tr><td>2</td></tr><tr><td>3</td></tr><tr><td>x</td><td>y</td></tr></table>';
+    const { cells, grid: g } = grid(html);
+    expect(g.ragged).toBe(true);
+    expect(g.merges).toEqual([{ r: 0, c: 0, rs: 2, cs: 1 }]);
+    const text = webText(g);
+    expect(text).toBe('M\t1\n2\n3\t\nx\ty');
+    expect(sameContent(g, text, cells.caption)).toBe(false);
+    expect(readPaste({ plain: text, html, whole: true, mode: 'auto' }).note).toMatch(
+      /did not match/,
+    );
+  });
+
+  it('does not set aside a caption that is all of the plain text', () => {
+    const { cells, grid: g } = grid('<table><caption>a</caption><tr><td>a</td></tr></table>');
+    expect(sameContent(g, 'a', cells.caption)).toBe(true);
+  });
+
   it('refuses text that differs from the table', () => {
     const { cells, grid: g } = grid(WEB.html);
     expect(sameContent(g, 'Name\tScores\nTest 1\tTest 2\nAda\t90\t96', cells.caption)).toBe(false);
@@ -212,6 +233,27 @@ describe('readPaste', () => {
     const mismatch = readPaste({ ...base, plain: 'other\ttext', html: EXCEL.html });
     expect(mismatch.note).toMatch(/did not match/);
     expect(mismatch.rich).toBeNull();
+  });
+
+  it('says why HTML that is not one table was not used, when it had merged cells', () => {
+    const merged = '<table><tr><td colspan="2">a</td></tr><tr><td>1</td><td>2</td></tr></table>';
+    const plain = 'a\t\n1\t2';
+    expect(readPaste({ ...base, plain, html: merged + merged }).note).toBe(
+      'The clipboard held more than one table, so the merged cells were not used.',
+    );
+    expect(readPaste({ ...base, plain, html: '<p>Intro</p>' + merged }).note).toBe(
+      'The clipboard held other text along with the table, so the merged cells were not used.',
+    );
+    expect(
+      readPaste({
+        ...base,
+        plain,
+        html: '<table><tr><td rowspan="2"><table><tr><td>n</td></tr></table></td></tr></table>',
+      }).note,
+    ).toBe('The clipboard held a table inside a table, so the merged cells were not used.');
+    // Without merged cells there is nothing to explain.
+    const plainTable = '<table><tr><td>a</td></tr></table>';
+    expect(readPaste({ ...base, plain: 'a', html: plainTable + plainTable }).note).toBe('');
   });
 
   it('says nothing for a table without merged cells', () => {

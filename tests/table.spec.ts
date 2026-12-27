@@ -88,6 +88,59 @@ test('editing the pasted text drops the merged cells and says so', async ({ page
   await expect(info(page)).toContainText('Detected: Tab-separated');
 });
 
+test('a paste without clipboard data over the whole input counts as a new table', async ({
+  page,
+}) => {
+  const toEnd = () =>
+    input(page).evaluate((el: HTMLTextAreaElement) =>
+      el.setSelectionRange(el.value.length, el.value.length),
+    );
+  await page.goto('table.html');
+  await pasteFromClipboard(page, MERGED_TEXT, MERGED_HTML);
+  await expect(info(page)).toContainText('3 merged cells');
+  await toEnd();
+  await page.keyboard.type('x');
+  await expect(info(page)).toContainText('were dropped because the text was edited');
+  // A paste that inserts nothing means nothing: the next edit is an ordinary edit, and the
+  // note about the dropped merged cells stays.
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.evaluate(() =>
+    document.activeElement?.dispatchEvent(
+      new ClipboardEvent('paste', { bubbles: true, cancelable: true }),
+    ),
+  );
+  await page.waitForTimeout(50);
+  await toEnd();
+  await page.keyboard.type('y');
+  await page.waitForTimeout(300); // the page reads the input 80 ms after the last change
+  await expect(info(page)).toContainText('were dropped because the text was edited');
+  // One that replaces the whole input is a new table, so the note goes.
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.evaluate(() => {
+    const box = document.activeElement as HTMLTextAreaElement;
+    // Some browsers fire paste events with no clipboardData; the text still arrives.
+    box.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
+    box.setRangeText('p,q\n1,2', 0, box.value.length, 'end');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(info(page)).toHaveText('Detected: Comma-separated · 2 rows × 2 columns');
+});
+
+test('the input comes before its settings, in the page and in keyboard order', async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('table.html');
+    const box = await input(page).boundingBox();
+    const format = await page.getByLabel('Input format').boundingBox();
+    if (!box || !format) throw new Error('not laid out');
+    if (width === 1280) expect(format.x).toBeGreaterThan(box.x + box.width);
+    else expect(format.y).toBeGreaterThan(box.y + box.height);
+    await input(page).focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('link', { name: 'Quick tools' })).toBeFocused();
+  }
+});
+
 test('a paste that does not replace the whole input keeps the text and explains why', async ({
   page,
 }) => {

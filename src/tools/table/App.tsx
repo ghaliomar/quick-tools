@@ -1,5 +1,5 @@
 import type { TargetedClipboardEvent, TargetedDragEvent, TargetedKeyboardEvent } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { copyText } from '../../shared/clipboard';
 import { downloadText } from '../../shared/download';
 import { looksBinary, readText, stripBom } from '../../shared/files';
@@ -17,7 +17,6 @@ import {
   TextAreaField,
   TextField,
   Toast,
-  ToolColumns,
   useToast,
   type SelectOption,
 } from '../../ui';
@@ -125,11 +124,11 @@ export function App() {
   const [dragging, setDragging] = useState(false);
 
   /** Keeps a session that needs no new reading of the input (settings for the output). */
-  const keep = (next: Session) => {
+  const keep = useCallback((next: Session) => {
     sessionRef.current = next;
     setSession(next);
     save(next);
-  };
+  }, []);
 
   /** Reads the input again and shows the result. */
   const refresh = (next: Session = sessionRef.current) => {
@@ -194,19 +193,18 @@ export function App() {
     const whole =
       el.value === '' || (el.selectionStart === 0 && el.selectionEnd === el.value.length);
     const cd = event.clipboardData;
-    if (!cd) {
-      pending.current = { note: '', rich: null, insert: null, whole };
-      return;
-    }
-    const decision: Pending = {
-      ...readPaste({
-        plain: cd.getData('text/plain'),
-        html: cd.getData('text/html'),
-        whole,
-        mode: sessionRef.current.mode,
-      }),
-      whole,
-    };
+    // Without clipboard data the paste still counts: one over the whole input is a new table.
+    const decision: Pending = cd
+      ? {
+          ...readPaste({
+            plain: cd.getData('text/plain'),
+            html: cd.getData('text/html'),
+            whole,
+            mode: sessionRef.current.mode,
+          }),
+          whole,
+        }
+      : { note: '', rich: null, insert: null, whole };
     pending.current = decision;
     // Nothing was inserted: the paste means nothing.
     setTimeout(() => {
@@ -296,8 +294,15 @@ export function App() {
   const setTex = (change: Partial<TexSettings>) =>
     keep({ ...sessionRef.current, tex: { ...sessionRef.current.tex, ...change } });
 
-  const onAlign = (c: number, current: Align) =>
-    keep({ ...sessionRef.current, override: cycleAlign(sessionRef.current.override, c, current) });
+  // Stable, so the memoized preview does not render again while the text is typed.
+  const onAlign = useCallback(
+    (c: number, current: Align) =>
+      keep({
+        ...sessionRef.current,
+        override: cycleAlign(sessionRef.current.override, c, current),
+      }),
+    [keep],
+  );
 
   const tex = session.tex;
   const tab = tabInfo(session.tab);
@@ -308,80 +313,79 @@ export function App() {
         <h2 id="table-input-heading" class="ui-visually-hidden">
           Input
         </h2>
-        <ToolColumns
-          settingsLabel="Input settings"
-          settings={
-            <>
-              <SelectField
-                label="Input format"
-                value={session.mode}
-                options={MODE_OPTIONS}
-                onChange={(mode) => refresh({ ...sessionRef.current, mode, pasteNote: '' })}
+        {/* The input comes first, also for keyboard order and on narrow screens. */}
+        <div class="table-input-grid">
+          <div class="table-input-main">
+            <div
+              class={dragging ? 'table-input table-input-drag' : 'table-input'}
+              onDragOver={onDragOver}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+            >
+              <TextAreaField
+                label="Table"
+                hint="Cells from a spreadsheet, or a CSV, Markdown or LaTeX table. The Tab key types a tab."
+                value={session.text}
+                onInput={onInput}
+                onPaste={onPaste}
+                onKeyDown={onKeyDown}
+                inputRef={inputRef}
+                rows={10}
+                wrap="off"
+                mono
+                spellcheck={false}
+                autoComplete="off"
               />
-              <CheckboxField
-                label="First row is a header"
-                checked={session.header}
-                onChange={(header) => refresh({ ...sessionRef.current, header })}
-              />
-              <FileDrop accept={ACCEPT} onFiles={onFiles} onReject={onReject}>
-                or drop a .csv, .tsv, .txt, .md or .tex file here
-              </FileDrop>
-              <div class="ui-actions">
-                <Button
-                  onClick={() =>
-                    refresh({
-                      ...newTable(sessionRef.current),
-                      text: EXAMPLE,
-                      mode: 'auto',
-                      header: true,
-                    })
-                  }
-                >
-                  Example
-                </Button>
-                <Button
-                  variant="text"
-                  onClick={() => {
-                    refresh({ ...newTable(sessionRef.current), text: '' });
-                    inputRef.current?.focus();
-                  }}
-                >
-                  Clear
-                </Button>
-              </div>
-            </>
-          }
-        >
-          <div
-            class={dragging ? 'table-input table-input-drag' : 'table-input'}
-            onDragOver={onDragOver}
-            onDragLeave={() => setDragging(false)}
-            onDrop={onDrop}
-          >
-            <TextAreaField
-              label="Table"
-              hint="Cells from a spreadsheet, or a CSV, Markdown or LaTeX table. The Tab key types a tab."
-              value={session.text}
-              onInput={onInput}
-              onPaste={onPaste}
-              onKeyDown={onKeyDown}
-              inputRef={inputRef}
-              rows={10}
-              wrap="off"
-              mono
-              spellcheck={false}
-              autoComplete="off"
-            />
+            </div>
+            <p class="table-info" aria-live="polite">
+              {view.info.map((part, i) => (
+                <span key={i} class={part.warn ? 'table-warn' : undefined}>
+                  {i > 0 ? ' · ' : ''}
+                  {part.text}
+                </span>
+              ))}
+            </p>
           </div>
-          <p class="table-info" aria-live="polite">
-            {view.info.map((part, i) => (
-              <span key={i} class={part.warn ? 'table-warn' : undefined}>
-                {i > 0 ? ' · ' : ''}
-                {part.text}
-              </span>
-            ))}
-          </p>
-        </ToolColumns>
+          <section class="table-input-settings" aria-label="Input settings">
+            <SelectField
+              label="Input format"
+              value={session.mode}
+              options={MODE_OPTIONS}
+              onChange={(mode) => refresh({ ...sessionRef.current, mode, pasteNote: '' })}
+            />
+            <CheckboxField
+              label="First row is a header"
+              checked={session.header}
+              onChange={(header) => refresh({ ...sessionRef.current, header })}
+            />
+            <FileDrop accept={ACCEPT} onFiles={onFiles} onReject={onReject}>
+              or drop a .csv, .tsv, .txt, .md or .tex file here
+            </FileDrop>
+            <div class="ui-actions">
+              <Button
+                onClick={() =>
+                  refresh({
+                    ...newTable(sessionRef.current),
+                    text: EXAMPLE,
+                    mode: 'auto',
+                    header: true,
+                  })
+                }
+              >
+                Example
+              </Button>
+              <Button
+                variant="text"
+                onClick={() => {
+                  refresh({ ...newTable(sessionRef.current), text: '' });
+                  inputRef.current?.focus();
+                }}
+              >
+                Clear
+              </Button>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="table-section" aria-labelledby="table-preview-heading">

@@ -30,6 +30,16 @@ describe('looksLikeLatex', () => {
     expect(looksLikeLatex('"\\begin{tabular}{l} a \\end{tabular}",2')).toBe(false);
   });
 
+  it('reads fields after the \\end as data when at least half the other lines match', () => {
+    const table = '\\begin{tabular}{l} x \\end{tabular},1';
+    // Two of four other lines hold one comma: exactly half, so it is data.
+    expect(looksLikeLatex([table, 'b,2', 'c,3', 'plain', 'text'].join('\n'))).toBe(false);
+    // Two of five: less than half, so it is LaTeX.
+    expect(looksLikeLatex([table, 'b,2', 'c,3', 'plain', 'text', 'more'].join('\n'))).toBe(true);
+    // One matching line is never enough.
+    expect(looksLikeLatex([table, 'b,2'].join('\n'))).toBe(true);
+  });
+
   it('reads a cheat sheet of snippets with fields after each as data', () => {
     const sheet = ['a,\\begin{tabular}{l} x \\end{tabular},1', 'b,c,2', 'd,e,3'].join('\n');
     expect(looksLikeLatex(sheet)).toBe(false);

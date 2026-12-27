@@ -153,6 +153,20 @@ function tableRows(table: Element): Element[] {
  * Numbers, LibreOffice and web pages put there; otherwise null.
  */
 export function htmlTableCells(html: string): HtmlCells | null {
+  const read = readHtmlTable(html);
+  return read && 'cells' in read ? read.cells : null;
+}
+
+/** Why clipboard HTML with a table was not read as one grid. */
+export type HtmlRefusal = 'tables' | 'nested' | 'text';
+
+/**
+ * The cells of clipboard HTML that holds exactly one simple table, or why it was refused, with
+ * whether any cell spans rows or columns; null when there is no table at all.
+ */
+export function readHtmlTable(
+  html: string,
+): { cells: HtmlCells } | { refused: HtmlRefusal; merged: boolean } | null {
   if (!html || !/<table[\s>]/i.test(html) || typeof DOMParser === 'undefined') return null;
   let doc: Document;
   try {
@@ -166,11 +180,19 @@ export function htmlTableCells(html: string): HtmlCells | null {
     (t) => !t.parentElement?.closest('table'),
   );
   const table = tables[0];
+  if (!table) return null;
+  const refuse = (refused: HtmlRefusal) => ({
+    refused,
+    merged: [...doc.querySelectorAll('td, th')].some(
+      (td) => colSpanOf(td) > 1 || rowSpanOf(td) !== 1,
+    ),
+  });
   // Several tables, or a nested one: not one grid.
-  if (tables.length !== 1 || !table || table.querySelector('table')) return null;
+  if (tables.length !== 1) return refuse('tables');
+  if (table.querySelector('table')) return refuse('nested');
   const rest = doc.body.cloneNode(true) as HTMLElement;
   for (const t of rest.querySelectorAll('table')) t.remove();
-  if ((rest.textContent ?? '').replace(/\s+/g, '')) return null; // other text came with the table
+  if ((rest.textContent ?? '').replace(/\s+/g, '')) return refuse('text'); // other text came with the table
   const tHead = childrenNamed(table, 'THEAD')[0];
   const rows: HtmlCell[][] = [];
   const groups: number[] = [];
@@ -210,8 +232,14 @@ export function htmlTableCells(html: string): HtmlCells | null {
   const header = headCount > 0 || (visible.length > 0 && visible.every((c) => c.th)) || null;
   const captionEl = childrenNamed(table, 'CAPTION')[0];
   const caption = captionEl && !isHidden(captionEl) ? cellText(captionEl) : '';
-  return { rows, header, caption, opts: { groups, hidden, headCount } };
+  return { cells: { rows, header, caption, opts: { groups, hidden, headCount } } };
 }
+
+const REFUSAL_NOTES: Record<HtmlRefusal, string> = {
+  tables: 'The clipboard held more than one table, so the merged cells were not used.',
+  nested: 'The clipboard held a table inside a table, so the merged cells were not used.',
+  text: 'The clipboard held other text along with the table, so the merged cells were not used.',
+};
 
 /** Lays out the cells read by `htmlTableCells`. Throws `TableTooBig` past the limits. */
 export function fromCells(cells: HtmlCells): HtmlGrid {
@@ -357,7 +385,13 @@ export interface PasteDecision {
 /** What a paste means for the page: merged cells to keep, a note, or text to insert. */
 export function readPaste({ plain, html, whole, mode }: PasteInput): PasteDecision {
   const decision: PasteDecision = { note: '', rich: null, insert: null };
-  const parsed = htmlTableCells(html);
+  const read = readHtmlTable(html);
+  if (read && 'refused' in read) {
+    // Only worth a note when the refused HTML had merged cells.
+    if (read.merged) decision.note = REFUSAL_NOTES[read.refused];
+    return decision;
+  }
+  const parsed = read?.cells ?? null;
   let grid: HtmlGrid | null = null;
   if (parsed) {
     try {

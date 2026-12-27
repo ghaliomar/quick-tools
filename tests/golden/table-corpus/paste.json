@@ -1,0 +1,798 @@
+{
+  "legacyCommit": "8c0145030dedec2e3c9b28f8ba11b38bdcdd25f7",
+  "cases": [
+    {
+      "name": "chrome: web-blocks",
+      "plain": "A\tGroup\nx\ty\npara\n\n1\nr\n2\t\t\nd",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><th rowspan=\"2\">A</th><th colspan=\"2\">Group</th></tr><tr><th>x</th><th>y</th></tr><tr><td></td><td><p>para</p></td><td>1</td></tr><tr><td>r<br>2</td><td></td><td><div>d</div></td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["A", "Group", ""], ["", "x", "y"], ["", "para", "1"], ["r\n2", "", "d"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 2, "cs": 1 }, { "r": 0, "c": 1, "rs": 1, "cs": 2 }],
+          "header": true,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "chrome, HTML only: web-blocks",
+      "plain": "",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><th rowspan=\"2\">A</th><th colspan=\"2\">Group</th></tr><tr><th>x</th><th>y</th></tr><tr><td></td><td><p>para</p></td><td>1</td></tr><tr><td>r<br>2</td><td></td><td><div>d</div></td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["A", "Group", ""], ["", "x", "y"], ["", "para", "1"], ["r\n2", "", "d"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 2, "cs": 1 }, { "r": 0, "c": 1, "rs": 1, "cs": 2 }],
+          "header": true,
+          "headCount": 0
+        },
+        "insert": "A\tGroup\t\n\tx\ty\n\tpara\t1\n\"r\n2\"\t\td"
+      }
+    },
+    {
+      "name": "chrome: caption",
+      "plain": "My caption\nH\na\tb",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><caption>My caption</caption><thead><tr><th colspan=\"2\">H</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["H", ""], ["a", "b"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 1, "cs": 2 }],
+          "header": true,
+          "headCount": 1
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "chrome, HTML only: caption",
+      "plain": "",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><caption>My caption</caption><thead><tr><th colspan=\"2\">H</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["H", ""], ["a", "b"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 1, "cs": 2 }],
+          "header": true,
+          "headCount": 1
+        },
+        "insert": "H\t\na\tb"
+      }
+    },
+    {
+      "name": "chrome: section-end",
+      "plain": "Tall head\th2\na\tb\nc\td",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><thead><tr><th rowspan=\"3\">Tall head</th><th>h2</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "", "rich": null, "insert": null }
+    },
+    {
+      "name": "chrome, HTML only: section-end",
+      "plain": "",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><thead><tr><th rowspan=\"3\">Tall head</th><th>h2</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "", "rich": null, "insert": "Tall head\th2\na\tb\nc\td" }
+    },
+    {
+      "name": "chrome: hidden-row",
+      "plain": "M\t1\n3\nx\ty",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td rowspan=\"3\">M</td><td>1</td></tr><tr><td>3</td></tr><tr><td>x</td><td>y</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "chrome, HTML only: hidden-row",
+      "plain": "",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td rowspan=\"3\">M</td><td>1</td></tr><tr><td>3</td></tr><tr><td>x</td><td>y</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["M", "1", ""], ["", "3", ""], ["", "x", "y"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 3, "cs": 1 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": "M\t1\t\n\t3\t\n\tx\ty"
+      }
+    },
+    {
+      "name": "chrome: empty-lead",
+      "plain": "top\na\tb\tc\td",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td></td><td></td><td colspan=\"2\">top</td></tr><tr><td>a</td><td>b</td><td>c</td><td>d</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["", "", "top", ""], ["a", "b", "c", "d"]],
+          "merges": [{ "r": 0, "c": 2, "rs": 1, "cs": 2 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "chrome, HTML only: empty-lead",
+      "plain": "",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td></td><td></td><td colspan=\"2\">top</td></tr><tr><td>a</td><td>b</td><td>c</td><td>d</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["", "", "top", ""], ["a", "b", "c", "d"]],
+          "merges": [{ "r": 0, "c": 2, "rs": 1, "cs": 2 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": "\t\ttop\t\na\tb\tc\td"
+      }
+    },
+    {
+      "name": "chrome: rowspan-zero",
+      "plain": "all\t1\n2\nn\t3",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td rowspan=\"0\">all</td><td>1</td></tr><tr><td>2</td></tr></tbody><tbody><tr><td>n</td><td>3</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["all", "1"], ["", "2"], ["n", "3"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 2, "cs": 1 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "chrome, HTML only: rowspan-zero",
+      "plain": "",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td rowspan=\"0\">all</td><td>1</td></tr><tr><td>2</td></tr></tbody><tbody><tr><td>n</td><td>3</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["all", "1"], ["", "2"], ["n", "3"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 2, "cs": 1 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": "all\t1\n\t2\nn\t3"
+      }
+    },
+    {
+      "name": "chrome: merged-scores",
+      "plain": "Name\tScores\nTest 1\tTest 2\nAda\t90\t95\nAlan\t85\t88",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><thead><tr><th rowspan=\"2\">Name</th><th colspan=\"2\">Scores</th></tr><tr><th>Test 1</th><th>Test 2</th></tr></thead><tbody><tr><td>Ada</td><td>90</td><td>95</td></tr><tr><td>Alan</td><td>85</td><td>88</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["Name", "Scores", ""],
+            ["", "Test 1", "Test 2"],
+            ["Ada", "90", "95"],
+            ["Alan", "85", "88"]
+          ],
+          "merges": [{ "r": 0, "c": 0, "rs": 2, "cs": 1 }, { "r": 0, "c": 1, "rs": 1, "cs": 2 }],
+          "header": true,
+          "headCount": 2
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "chrome, HTML only: merged-scores",
+      "plain": "",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><thead><tr><th rowspan=\"2\">Name</th><th colspan=\"2\">Scores</th></tr><tr><th>Test 1</th><th>Test 2</th></tr></thead><tbody><tr><td>Ada</td><td>90</td><td>95</td></tr><tr><td>Alan</td><td>85</td><td>88</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["Name", "Scores", ""],
+            ["", "Test 1", "Test 2"],
+            ["Ada", "90", "95"],
+            ["Alan", "85", "88"]
+          ],
+          "merges": [{ "r": 0, "c": 0, "rs": 2, "cs": 1 }, { "r": 0, "c": 1, "rs": 1, "cs": 2 }],
+          "header": true,
+          "headCount": 2
+        },
+        "insert": "Name\tScores\t\n\tTest 1\tTest 2\nAda\t90\t95\nAlan\t85\t88"
+      }
+    },
+    {
+      "name": "chrome: lists-and-pre",
+      "plain": "one\ntwo\na  b\nc\nx y",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td colspan=\"2\"><ul><li>one</li><li>two</li></ul></td></tr><tr><td><pre>a  b\nc</pre></td><td>x&nbsp;y</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["one\ntwo", ""], ["a b\nc", "x y"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 1, "cs": 2 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "chrome, HTML only: lists-and-pre",
+      "plain": "",
+      "html": "<table style=\"color: rgb(0, 0, 0); font-family: Times; font-size: medium; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;\"><tbody><tr><td colspan=\"2\"><ul><li>one</li><li>two</li></ul></td></tr><tr><td><pre>a  b\nc</pre></td><td>x&nbsp;y</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["one\ntwo", ""], ["a b\nc", "x y"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 1, "cs": 2 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": "\"one\ntwo\"\t\n\"a b\nc\"\tx y"
+      }
+    },
+    {
+      "name": "spreadsheet",
+      "plain": "Region\tSales\t\n\tQ1\tQ2\nNorth\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5\n",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["Region", "Sales", ""],
+            ["", "Q1", "Q2"],
+            ["North", "10", "12.5"],
+            ["South", "8", "9"],
+            ["Total", "", "39.5"]
+          ],
+          "merges": [
+            { "r": 0, "c": 0, "rs": 2, "cs": 1 },
+            { "r": 0, "c": 1, "rs": 1, "cs": 2 },
+            { "r": 4, "c": 0, "rs": 1, "cs": 2 }
+          ],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "spreadsheet, CRLF",
+      "plain": "Region\tSales\t\r\n\tQ1\tQ2\r\nNorth\t10\t12.5\r\nSouth\t8\t9\r\nTotal\t\t39.5\r\n",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["Region", "Sales", ""],
+            ["", "Q1", "Q2"],
+            ["North", "10", "12.5"],
+            ["South", "8", "9"],
+            ["Total", "", "39.5"]
+          ],
+          "merges": [
+            { "r": 0, "c": 0, "rs": 2, "cs": 1 },
+            { "r": 0, "c": 1, "rs": 1, "cs": 2 },
+            { "r": 4, "c": 0, "rs": 1, "cs": 2 }
+          ],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "spreadsheet, partial paste",
+      "plain": "Region\tSales\t\n\tQ1\tQ2\nNorth\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5\n",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>",
+      "whole": false,
+      "mode": "auto",
+      "decision": { "note": "partial", "rich": null, "insert": null }
+    },
+    {
+      "name": "spreadsheet, tab mode",
+      "plain": "Region\tSales\t\n\tQ1\tQ2\nNorth\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5\n",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "tab",
+      "decision": { "note": "mode", "rich": null, "insert": null }
+    },
+    {
+      "name": "spreadsheet, text differs",
+      "plain": "Region\tSales\t\n\tQ1\tQ2\nNord\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5\n",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "HTML only",
+      "plain": "",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["Region", "Sales", ""],
+            ["", "Q1", "Q2"],
+            ["North", "10", "12.5"],
+            ["South", "8", "9"],
+            ["Total", "", "39.5"]
+          ],
+          "merges": [
+            { "r": 0, "c": 0, "rs": 2, "cs": 1 },
+            { "r": 0, "c": 1, "rs": 1, "cs": 2 },
+            { "r": 4, "c": 0, "rs": 1, "cs": 2 }
+          ],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": "Region\tSales\t\n\tQ1\tQ2\nNorth\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5"
+      }
+    },
+    {
+      "name": "HTML only, partial",
+      "plain": "",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>",
+      "whole": false,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": null,
+        "insert": "Region\tSales\t\n\tQ1\tQ2\nNorth\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5"
+      }
+    },
+    {
+      "name": "two tables",
+      "plain": "Region\tSales\t\n\tQ1\tQ2\nNorth\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5\n",
+      "html": "<meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table><table><tr><td>2</td></tr></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "", "rich": null, "insert": null }
+    },
+    {
+      "name": "table and text",
+      "plain": "Region\tSales\t\n\tQ1\tQ2\nNorth\t10\t12.5\nSouth\t8\t9\nTotal\t\t39.5\n",
+      "html": "<p>hello</p><meta charset=\"utf-8\"><table><tbody><tr><td rowspan=\"2\">Region</td><td colspan=\"2\">Sales</td></tr><tr><td>Q1</td><td>Q2</td></tr><tr><td>North</td><td>10</td><td>12.5</td></tr><tr><td>South</td><td>8</td><td>9</td></tr><tr><td colspan=\"2\">Total</td><td>39.5</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "", "rich": null, "insert": null }
+    },
+    {
+      "name": "excel spill and merge",
+      "plain": "Long\t\t\nA\tB\tC\nM\t\tz\n",
+      "html": "<table><tr><td colspan=\"3\" style=\"mso-ignore:colspan\">Long</td></tr><tr><td>A</td><td>B</td><td>C</td></tr><tr><td colspan=\"2\">M</td><td>z</td></tr></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["Long", "", ""], ["A", "B", "C"], ["M", "", "z"]],
+          "merges": [{ "r": 2, "c": 0, "rs": 1, "cs": 2 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "too many columns",
+      "plain": "a\tb\n",
+      "html": "<table><tr><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td><td colspan=\"1000\">w</td></tr><tr><td colspan=\"2\">m</td></tr></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "too-big: This table has 17,000 columns or more; the most this page handles is 16,384, as many as a spreadsheet.",
+        "rich": null,
+        "insert": null
+      }
+    },
+    {
+      "name": "random 0 (tsv)",
+      "plain": "lead\t\t\t\t\t\t\t\nd\t\t\t\t\t\t\t\nd\t\t\tb c\t\tlead\t\t\n",
+      "html": "<table><caption>Cap</caption><tbody><tr><th colspan=\" 2\"><br>lead</th></tr><tr><td colspan=\" 2\"><div>d</div></td></tr><tr><td colspan=\"2\"><div>d</div></td><td>&nbsp;</td><td colspan=\"2\" rowspan=\"-1\">b c</td><td colspan=\"3\"><br>lead</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["lead", "", "", "", "", "", "", ""],
+            ["d", "", "", "", "", "", "", ""],
+            ["d", "", "", "b c", "", "lead", "", ""]
+          ],
+          "merges": [
+            { "r": 0, "c": 0, "rs": 1, "cs": 2 },
+            { "r": 1, "c": 0, "rs": 1, "cs": 2 },
+            { "r": 2, "c": 0, "rs": 1, "cs": 2 },
+            { "r": 2, "c": 3, "rs": 1, "cs": 2 },
+            { "r": 2, "c": 5, "rs": 1, "cs": 3 }
+          ],
+          "header": true,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "random 1 (mutated)",
+      "plain": "traillead\t\t\t\t\t\t\t\n\t\t\t\t\t\t\t\t\n\t\t\t\tlead\tb c\t\t\t\n\t\t\t\tpara\td\t\t\t\n",
+      "html": "<table><thead><tr><th style=\"mso-ignore:colspan\">trail<br></th><th><br>lead</th></tr></thead><tbody><tr><td colspan=\"3\" rowspan=\"0\"></td><td rowspan=\"3\">&nbsp;</td></tr><tr><th rowspan=\"-1\"><br>lead</th><td colspan=\"0\">b c</td><td colspan=\" 2\">&nbsp;</td></tr><tr><td><p>para</p></td><td><div>d</div></td><td></td><td colspan=\"2\"></td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 2 (empty)",
+      "plain": "",
+      "html": "<table><tbody><tr><td colspan=\" 2\" style=\"mso-ignore:colspan\"> </td><td>A</td><td colspan=\"3\">&nbsp;</td></tr><tr><td>é</td></tr><tr><td><div>d</div></td><td colspan=\"x\" rowspan=\"-1\"> </td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["", "", "A", "", "", ""], ["é", "", "", "", "", ""], ["d", "", "", "", "", ""]],
+          "merges": [{ "r": 0, "c": 3, "rs": 1, "cs": 3 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": "\t\tA\t\t\t\né\t\t\t\t\t\nd\t\t\t\t\t"
+      }
+    },
+    {
+      "name": "random 3 (mutated)",
+      "plain": "12\t\n\tbold\tb c\n",
+      "html": "<table><thead><tr><th style=\"mso-ignore:colspan\">12</th></tr></thead><tbody><tr><td></td><td><b>bold</b></td><td>b c</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 4 (tsv)",
+      "plain": "trail\t\td\n\té\t12\n",
+      "html": "<table><tbody><tr><td>trail<br></td><td> </td><td><div>d</div></td></tr><tr><td>&nbsp;</td><td rowspan=\"2\">é</td><th rowspan=\"3\">12</th></tr></tbody></table>",
+      "whole": true,
+      "mode": "tab",
+      "decision": { "note": "", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 5 (web)",
+      "plain": "\nd\né\t\t\nlead\nx\ny\t",
+      "html": "<table><thead><tr><th><div>d</div></th><th>é</th><th rowspan=\"0\">&nbsp;</th><th><br>lead</th></tr></thead><tbody><tr><td>&nbsp;</td><td></td><td colspan=\"0\">x<br>y</td><td>&nbsp;</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 6 (web)",
+      "plain": "bold\nx\ny\t\t\t\n\nlead\t12\tA\t\nbold\t\t\t",
+      "html": "<table><thead><tr><th colspan=\"0\" style=\"mso-ignore:colspan\"> </th><th colspan=\"3\"><b>bold</b></th></tr></thead><tbody><tr><td>x<br>y</td></tr><tr><td><br>lead</td><td rowspan=\"-1\">12</td><td colspan=\"x\">A</td></tr><tr><td style=\"mso-ignore:colspan\"><b>bold</b></td></tr><tr style=\"display:none\"><td>12</td><th colspan=\" 2\" rowspan=\"0\"><br>lead</th><td rowspan=\"3\">é</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 7 (web)",
+      "plain": "\nd\n\nd\né\t\t\t\t\t\nA\t\tbold\tA\t\t\nbold\ttrail\ntrail\n\ntrail\né\tA",
+      "html": "<table><tbody><tr><th rowspan=\"3\"><div>d</div></th><td rowspan=\"-1\"><div>d</div></td><td colspan=\"x\" rowspan=\"3\">é</td></tr><tr><td colspan=\"3\">A</td><td><b>bold</b></td><td rowspan=\"0\">A</td></tr><tr><td colspan=\"0\"><b>bold</b></td><td colspan=\"0\" rowspan=\"3\" style=\"mso-ignore:colspan\">trail<br></td><td rowspan=\"3\">trail<br></td><td rowspan=\"0\">&nbsp;</td></tr><tr><td colspan=\"x\"> </td><td>trail<br></td><td>é</td><td>A</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 8 (tsv)",
+      "plain": "para\tlead\t\t\t\t\"x\ny\"\nb c\tpara\t\t\t\t\nb c\t12\tb c\tpara\t\t\n",
+      "html": "<table><tbody><tr><td><p>para</p></td><th colspan=\"3\"><br>lead</th><td colspan=\"x\"> </td><td rowspan=\"3\">x<br>y</td></tr><tr><td style=\"mso-ignore:colspan\">b c</td><td><p>para</p></td></tr><tr><td>b c</td><td>12</td><th>b c</th><td rowspan=\"0\"><p>para</p></td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["para", "lead", "", "", "", "x\ny"],
+            ["b c", "para", "", "", "", ""],
+            ["b c", "12", "b c", "para", "", ""]
+          ],
+          "merges": [{ "r": 0, "c": 1, "rs": 1, "cs": 3 }, { "r": 0, "c": 5, "rs": 3, "cs": 1 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "random 9 (empty)",
+      "plain": "",
+      "html": "<table><caption>Cap</caption><tbody><tr><td colspan=\"3\"></td><td rowspan=\"-1\">A</td></tr><tr><td>&nbsp;</td><td colspan=\"2\"><p>para</p></td><td></td><td rowspan=\"2\">é</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [["", "", "", "A", ""], ["", "para", "", "", "é"]],
+          "merges": [{ "r": 0, "c": 0, "rs": 1, "cs": 3 }, { "r": 1, "c": 1, "rs": 1, "cs": 2 }],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": "\t\t\tA\t\n\tpara\t\t\té"
+      }
+    },
+    {
+      "name": "random 10 (mutated)",
+      "plain": "12\t\t\t\t\t\nd\té\t\t\t\t\t\n\tb c\t\tpara\t\t\tbold\n\tlead\ttrail\td\t\t\t\n",
+      "html": "<table><thead><tr><th rowspan=\"2\">12</th><th>&nbsp;</th><th rowspan=\"-1\"></th></tr></thead><tbody><tr><th rowspan=\"0\" style=\"mso-ignore:colspan\"><div>d</div></th><td rowspan=\"-1\">é</td></tr><tr style=\"display:none\"><td>b c</td></tr><tr><td colspan=\" 2\">b c</td><td colspan=\"3\"><p>para</p></td><td rowspan=\"3\"><b>bold</b></td></tr><tr><td rowspan=\"3\"><br>lead</td><td>trail<br></td><td colspan=\"x\"><div>d</div></td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["12", "", "", "", "", "", ""],
+            ["d", "é", "", "", "", "", ""],
+            ["", "b c", "", "para", "", "", "bold"],
+            ["", "lead", "trail", "d", "", "", ""]
+          ],
+          "merges": [
+            { "r": 1, "c": 0, "rs": 3, "cs": 1 },
+            { "r": 2, "c": 1, "rs": 1, "cs": 2 },
+            { "r": 2, "c": 3, "rs": 1, "cs": 3 },
+            { "r": 2, "c": 6, "rs": 2, "cs": 1 }
+          ],
+          "header": true,
+          "headCount": 1
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "random 11 (mutated)",
+      "plain": "b c\t\t\t\t\t\t\n",
+      "html": "<table><thead><tr><th rowspan=\"2\"> </th><th colspan=\"3\" rowspan=\"0\">b c</th></tr><tr style=\"display:none\"><th rowspan=\"2\"><br>lead</th><th rowspan=\"0\"><b>bold</b></th><th rowspan=\"-1\" style=\"mso-ignore:colspan\">&nbsp;</th><th rowspan=\"-1\">12</th></tr></thead><tbody><tr style=\"display:none\"><td> </td><td><br>lead</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 12 (tsv)",
+      "plain": "b c\t\tbold\t\ttrail\t\t\t\nlead\t12\t\"x\ny\"\t12\t\t\t\t\nlead\tlead\t\t\t\t\t\t\n\t\tA\té\t\t\t\t\n",
+      "html": "<table><thead><tr><th colspan=\" 2\">b c</th><th colspan=\"0\"><b>bold</b></th><th></th><th rowspan=\"0\">trail<br></th></tr></thead><tbody><tr><td><br>lead</td><td>12</td><td>x<br>y</td><th>12</th></tr><tr><td rowspan=\"2\"><br>lead</td><td rowspan=\"0\"><br>lead</td></tr><tr><th colspan=\"x\">A</th><td rowspan=\"2\">é</td><td rowspan=\"0\">&nbsp;</td><td colspan=\"3\">&nbsp;</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["b c", "", "bold", "", "trail", "", "", ""],
+            ["lead", "12", "x\ny", "12", "", "", "", ""],
+            ["lead", "lead", "", "", "", "", "", ""],
+            ["", "", "A", "é", "", "", "", ""]
+          ],
+          "merges": [
+            { "r": 0, "c": 0, "rs": 1, "cs": 2 },
+            { "r": 2, "c": 0, "rs": 2, "cs": 1 },
+            { "r": 2, "c": 1, "rs": 2, "cs": 1 },
+            { "r": 3, "c": 5, "rs": 1, "cs": 3 }
+          ],
+          "header": true,
+          "headCount": 1
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "random 13 (tsv)",
+      "plain": "b c\t\t\t\t\ttrail\né\t\td\t\t12\t\n\t\t\tpara\t\t\ntrail\tlead\ttrail\t\t\t\n",
+      "html": "<table><tbody><tr><td>b c</td><td></td><td colspan=\"3\" style=\"mso-ignore:colspan\"></td><td colspan=\"0\">trail<br></td></tr><tr><th colspan=\"x\">é</th><td colspan=\"x\"></td><td colspan=\" 2\"><div>d</div></td><td>12</td></tr><tr><td colspan=\"x\"> </td><td style=\"mso-ignore:colspan\"> </td><td>&nbsp;</td><th rowspan=\"0\"><p>para</p></th></tr><tr><td style=\"mso-ignore:colspan\">trail<br></td><td colspan=\"x\"><br>lead</td><td colspan=\"2\">trail<br></td><td>&nbsp;</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "tab",
+      "decision": { "note": "mode", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 14 (web)",
+      "plain": "\npara\n\nd\n\n\nlead\n\nd\nA\tbold",
+      "html": "<table><caption>Cap</caption><tbody><tr><td colspan=\" 2\"><p>para</p></td><td rowspan=\"2\"><div>d</div></td><td></td></tr><tr><td colspan=\"3\"> </td><td rowspan=\"2\"><br>lead</td></tr><tr><th><div>d</div></th><td rowspan=\"-1\">A</td><th colspan=\"x\"><b>bold</b></th></tr></tbody></table>",
+      "whole": true,
+      "mode": "tab",
+      "decision": { "note": "mode", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 15 (empty)",
+      "plain": "",
+      "html": "<table><tbody><tr><td rowspan=\"2\"><br>lead</td></tr><tr><td colspan=\"2\">trail<br></td><td>A</td><th rowspan=\"0\"><b>bold</b></th><th></th></tr><tr><td rowspan=\"0\">trail<br></td><td>b c</td><td colspan=\"x\">trail<br></td></tr><tr><td rowspan=\"-1\">A</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["lead", "", "", "", "", ""],
+            ["", "trail", "", "A", "bold", ""],
+            ["trail", "b c", "trail", "", "", ""],
+            ["", "A", "", "", "", ""]
+          ],
+          "merges": [
+            { "r": 0, "c": 0, "rs": 2, "cs": 1 },
+            { "r": 1, "c": 1, "rs": 1, "cs": 2 },
+            { "r": 1, "c": 4, "rs": 3, "cs": 1 },
+            { "r": 2, "c": 0, "rs": 2, "cs": 1 }
+          ],
+          "header": null,
+          "headCount": 0
+        },
+        "insert": "lead\t\t\t\t\t\n\ttrail\t\tA\tbold\t\ntrail\tb c\ttrail\t\t\t\n\tA\t\t\t\t"
+      }
+    },
+    {
+      "name": "random 16 (web)",
+      "plain": "b c\t\npara\nb c\nx\ny\t\t\t",
+      "html": "<table><thead><tr><th colspan=\"0\">b c</th><th><p>para</p></th><th rowspan=\"3\">&nbsp;</th><th colspan=\" 2\">b c</th></tr></thead><tbody><tr><th rowspan=\"-1\"></th><td rowspan=\"-1\">x<br>y</td><td></td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 17 (mutated)",
+      "plain": "12\"x\ny\"\t\t\t\nd\t\t\tbold\t12\n\t\tbold\t\t\n\t\t12\tb c\tlead\n\t\tbold\t\t\n",
+      "html": "<table><thead><tr><th>12</th><th>x<br>y</th></tr><tr><th colspan=\"3\" rowspan=\"0\"><div>d</div></th><th colspan=\"x\" rowspan=\"-1\"><b>bold</b></th><th colspan=\"0\">12</th></tr></thead><tbody><tr><td colspan=\" 2\" rowspan=\"3\"> </td><td colspan=\"2\"><b>bold</b></td></tr><tr><td>12</td><td>b c</td><td><br>lead</td></tr><tr><th colspan=\"x\"><b>bold</b></th><td rowspan=\"-1\">&nbsp;</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 18 (tsv)",
+      "plain": "d\tlead\t\t\t\n\tlead\t\t\t\nbold\td\t\t\t\n\td\t\t\td\nlead\té\t12\t\t\n",
+      "html": "<table><thead><tr><th><div>d</div></th><th colspan=\"3\"><br>lead</th></tr><tr style=\"display:none\"><th colspan=\"0\">12</th><th>b c</th><th rowspan=\"0\">&nbsp;</th></tr></thead><tbody><tr><td>&nbsp;</td><th><br>lead</th><td colspan=\"2\" rowspan=\"3\"></td><td></td></tr><tr><td style=\"mso-ignore:colspan\"><b>bold</b></td><td><div>d</div></td></tr><tr><td>&nbsp;</td><td><div>d</div></td><td rowspan=\"2\"><div>d</div></td></tr><tr><td><br>lead</td><td colspan=\"0\">é</td><td>12</td><td>&nbsp;</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["d", "lead", "", "", ""],
+            ["", "lead", "", "", ""],
+            ["bold", "d", "", "", ""],
+            ["", "d", "", "", "d"],
+            ["lead", "é", "12", "", ""]
+          ],
+          "merges": [
+            { "r": 0, "c": 1, "rs": 1, "cs": 3 },
+            { "r": 1, "c": 2, "rs": 3, "cs": 2 },
+            { "r": 3, "c": 4, "rs": 2, "cs": 1 }
+          ],
+          "header": true,
+          "headCount": 1
+        },
+        "insert": null
+      }
+    },
+    {
+      "name": "random 19 (mutated)",
+      "plain": "A\t\t\n\t\"x\ny\"\tb c\t\n\té\t\t\"x\ny\"\n",
+      "html": "<table><tbody><tr><td rowspan=\"3\">A</td></tr><tr><td colspan=\"x\">x<br>y</td><td colspan=\"x\">b c</td></tr><tr><td>é</td><td rowspan=\"3\">&nbsp;</td><td>x<br>y</td></tr></tbody></table>",
+      "whole": false,
+      "mode": "auto",
+      "decision": { "note": "partial", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 20 (tsv)",
+      "plain": "12\t\t\t\t\t\nlead\ttrail\t\t\t\t\n\t\t12\t\ttrail\t\n12\t\tlead\t\td\td\n",
+      "html": "<table><thead><tr><th rowspan=\"3\">12</th><th colspan=\"0\" rowspan=\"3\" style=\"mso-ignore:colspan\"></th></tr></thead><tbody><tr><td><br>lead</td><td rowspan=\"0\" style=\"mso-ignore:colspan\">trail<br></td></tr><tr><td></td><td>12</td><td rowspan=\"3\">&nbsp;</td><td colspan=\"2\">trail<br></td></tr><tr><td style=\"mso-ignore:colspan\">12</td><th><br>lead</th><td colspan=\"x\" rowspan=\"2\"><div>d</div></td><td><div>d</div></td></tr></tbody></table>",
+      "whole": false,
+      "mode": "auto",
+      "decision": { "note": "partial", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 21 (mutated)",
+      "plain": "bold\t\n",
+      "html": "<table><tbody><tr style=\"display:none\"><td><div>d</div></td><td></td><td>b c</td></tr><tr><th><b>bold</b></th></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 22 (mutated)",
+      "plain": "\t\n12\t\t\nb c\t\t\nd\t\t\n",
+      "html": "<table><tbody><tr><td></td></tr><tr><td>12</td><td>&nbsp;</td></tr><tr><td>b c</td><td> </td></tr><tr><td colspan=\"3\"><div>d</div></td></tr></tbody></table>",
+      "whole": false,
+      "mode": "auto",
+      "decision": { "note": "partial", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 23 (web)",
+      "plain": "\npara\n12\t\t\nb c\t\nlead\t\tx\ny\n12\t\nlead\t\npara\n\nlead",
+      "html": "<table><tbody><tr><td><p>para</p></td><td>12</td></tr><tr><td>b c</td><td><br>lead</td><td>&nbsp;</td><td>x<br>y</td></tr><tr><th rowspan=\"-1\">12</th><th style=\"mso-ignore:colspan\"><br>lead</th><th rowspan=\"-1\"><p>para</p></th><td><br>lead</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 24 (empty)",
+      "plain": "",
+      "html": "<table><tbody><tr><td rowspan=\"2\"><b>bold</b></td><td></td><td><b>bold</b></td></tr><tr><td colspan=\"x\">12</td><td rowspan=\"-1\" style=\"mso-ignore:colspan\"> </td><td>x<br>y</td></tr><tr><td></td><td colspan=\"0\"><br>lead</td><th rowspan=\"-1\"><div>d</div></th></tr></tbody></table>",
+      "whole": false,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": null,
+        "insert": "bold\t\tbold\t\n\t12\t\t\"x\ny\"\n\tlead\td\t"
+      }
+    },
+    {
+      "name": "random 25 (empty)",
+      "plain": "",
+      "html": "<table><thead><tr><th colspan=\" 2\"><b>bold</b></th><th>x<br>y</th><th>&nbsp;</th></tr><tr><th>trail<br></th></tr></thead><tbody><tr><td>x<br>y</td></tr><tr><td colspan=\"0\" rowspan=\"3\">A</td></tr><tr style=\"display:none\"><td>x<br>y</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": {
+        "note": "",
+        "rich": {
+          "rows": [
+            ["bold", "", "x\ny", ""],
+            ["trail", "", "", ""],
+            ["x\ny", "", "", ""],
+            ["A", "", "", ""]
+          ],
+          "merges": [{ "r": 0, "c": 0, "rs": 1, "cs": 2 }],
+          "header": true,
+          "headCount": 2
+        },
+        "insert": "bold\t\t\"x\ny\"\t\ntrail\t\t\t\n\"x\ny\"\t\t\t\nA\t\t\t"
+      }
+    },
+    {
+      "name": "random 26 (mutated)",
+      "plain": "12trail\t\nA\t\t\n",
+      "html": "<table><caption>Cap</caption><tbody><tr><td rowspan=\"-1\">12</td><td colspan=\"2\" rowspan=\"-1\">trail<br></td></tr><tr><td colspan=\"0\">A</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 27 (mutated)",
+      "plain": "é\tpara\tA\t\t\t\t\né\t\t\tA\t\t\t\t\n\t\t\t\"x\ny\"\t\tbold\tpara\td\nbold\t\tbold\t\t\t\t\t\n",
+      "html": "<table><tbody><tr><td colspan=\"2\">é</td><th><p>para</p></th><td>A</td></tr><tr><td colspan=\"3\" rowspan=\"2\">é</td><td rowspan=\"-1\">A</td><td>&nbsp;</td></tr><tr><th colspan=\" 2\">x<br>y</th><td colspan=\"0\" rowspan=\"2\"><b>bold</b></td><td><p>para</p></td><td><div>d</div></td></tr><tr><td colspan=\" 2\"><b>bold</b></td><td><b>bold</b></td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    },
+    {
+      "name": "random 28 (web)",
+      "plain": "trail\nx\ny\t\t\t\n12\t\t12\ntrail\nx\ny",
+      "html": "<table><thead><tr><th>trail<br></th><th rowspan=\"0\">x<br>y</th></tr></thead><tbody><tr><td>12</td><td>&nbsp;</td><td colspan=\"3\">12</td></tr><tr><td colspan=\"3\">&nbsp;</td><td>trail<br></td><td>x<br>y</td></tr></tbody></table>",
+      "whole": true,
+      "mode": "auto",
+      "decision": { "note": "mismatch", "rich": null, "insert": null }
+    }
+  ]
+}

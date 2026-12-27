@@ -94,8 +94,11 @@ without retyping it.
   spill into empty cells is not a merge. The HTML is used only when the paste
   replaces the whole input in Auto-detect and the clipboard's plain text holds
   the same cells, either as spreadsheets write them or exactly as a browser
-  writes that HTML as text (a caption on the first lines is set aside).
-  Otherwise the text is used and the info line says why. Editing the pasted
+  writes that HTML as text (a caption on the first lines is set aside). In
+  the second case the HTML must also lay out as a full rectangle: a rowspan
+  over a hidden row shifts later cells in a way the text cannot show. The
+  clipboard must hold one table and nothing else. Otherwise the text is used
+  and the info line says why. Editing the pasted
   text drops the merges, and the info line says so until the next table
   arrives. The merges are kept across reloads.
 - **LaTeX input.** `tabular`, `tabular*`, `tabularx`, `longtable` and `array`,
