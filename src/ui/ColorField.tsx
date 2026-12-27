@@ -1,0 +1,67 @@
+import type { ComponentChildren } from 'preact';
+import { useId } from 'preact/hooks';
+import { useDraft } from './draft';
+import { controlAria, FieldFrame, type BaseFieldProps } from './fields';
+import { normalizeHex } from './values';
+
+interface ColorFieldBase extends Omit<BaseFieldProps, 'label'> {
+  /** Lowercase `#rrggbb`. */
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** A text label names the swatch too; any other label needs `swatchLabel`. */
+type ColorFieldLabel =
+  { label: string; swatchLabel?: string } | { label: ComponentChildren; swatchLabel: string };
+
+export type ColorFieldProps = ColorFieldBase & ColorFieldLabel;
+
+const same = (text: string) => text;
+
+/** Color swatch that opens the system picker, next to a hex text field. */
+export function ColorField(props: ColorFieldProps) {
+  const { label, hint, error, id, value, onChange, disabled, name } = props;
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const draft = useDraft(value, same, onChange);
+  const swatchLabel =
+    props.swatchLabel ?? (typeof label === 'string' ? `${label}, color picker` : '');
+
+  return (
+    <FieldFrame id={inputId} label={label} hint={hint} error={error}>
+      <span class="ui-color">
+        <input
+          class="ui-color-swatch"
+          type="color"
+          value={value}
+          disabled={disabled}
+          aria-label={swatchLabel}
+          onInput={(event) => {
+            const next = event.currentTarget.value.toLowerCase();
+            draft.setText(next);
+            draft.report(next);
+          }}
+        />
+        <input
+          {...controlAria(inputId, hint, error)}
+          id={inputId}
+          class="ui-input"
+          type="text"
+          name={name}
+          value={draft.text}
+          disabled={disabled}
+          autoComplete="off"
+          spellcheck={false}
+          maxLength={7}
+          onInput={(event) => {
+            const text = event.currentTarget.value;
+            draft.setText(text);
+            const next = normalizeHex(text);
+            if (next !== null) draft.report(next);
+          }}
+          onBlur={(event) => draft.setText(draft.latest(), event.currentTarget)}
+        />
+      </span>
+    </FieldFrame>
+  );
+}

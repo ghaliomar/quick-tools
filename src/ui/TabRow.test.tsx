@@ -13,8 +13,11 @@ describe('nextTabIndex', () => {
     expect(nextTabIndex(0, 'ArrowRight', none)).toBe(1);
     expect(nextTabIndex(2, 'ArrowRight', none)).toBe(0);
     expect(nextTabIndex(0, 'ArrowLeft', none)).toBe(2);
-    expect(nextTabIndex(1, 'ArrowDown', none)).toBe(2);
-    expect(nextTabIndex(1, 'ArrowUp', none)).toBe(0);
+  });
+
+  it('ignores Up and Down, since the row is horizontal', () => {
+    expect(nextTabIndex(1, 'ArrowDown', none)).toBeNull();
+    expect(nextTabIndex(1, 'ArrowUp', none)).toBeNull();
   });
 
   it('goes to the ends with Home and End', () => {
@@ -57,7 +60,34 @@ function Example() {
   );
 }
 
+function render2(value: string) {
+  return render(
+    <TabRow
+      label="Mode"
+      tabs={[
+        { value: 'a', label: 'Alpha', disabled: true },
+        { value: 'b', label: 'Beta' },
+        { value: 'c', label: 'Gamma' },
+      ]}
+      value={value}
+      onChange={() => undefined}
+    />,
+  );
+}
+
 describe('TabRow', () => {
+  it('gives the tab stop to the first enabled tab when no enabled tab matches', () => {
+    render2('missing');
+    expect(screen.getByRole('tab', { name: 'Beta' }).tabIndex).toBe(0);
+    expect(screen.getByRole('tab', { name: 'Gamma' }).tabIndex).toBe(-1);
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab.getAttribute('aria-selected')).toBe('false');
+    }
+    cleanup();
+    render2('a');
+    expect(screen.getByRole('tab', { name: 'Beta' }).tabIndex).toBe(0);
+  });
+
   it('renders an ARIA tablist tied to its panel', () => {
     render(<Example />);
     expect(screen.getByRole('tablist', { name: 'Mode' })).toBeTruthy();

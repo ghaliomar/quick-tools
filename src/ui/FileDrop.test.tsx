@@ -14,9 +14,20 @@ function fileInput(container: Element): HTMLInputElement {
   return input;
 }
 
-/** A drag event carrying files, as a browser sends it. */
-function drag(files: File[]) {
-  return { dataTransfer: { types: ['Files'], files, dropEffect: 'none' } };
+/** A drag event carrying files, as a browser sends it. Names in `folders` are dropped folders. */
+function drag(files: File[], folders: string[] = []) {
+  const items = files.map((file) => ({
+    kind: 'file',
+    getAsFile: () => file,
+    webkitGetAsEntry: () => ({ isDirectory: folders.includes(file.name) }),
+  }));
+  return { dataTransfer: { types: ['Files'], files, items, dropEffect: 'none' } };
+}
+
+function dropArea(container: Element): Element {
+  const area = container.querySelector('.ui-drop');
+  if (!area) throw new Error('no drop area');
+  return area;
 }
 
 describe('FileDrop', () => {
@@ -42,23 +53,56 @@ describe('FileDrop', () => {
 
   it('takes dropped files and shows the drag state', () => {
     const onFiles = vi.fn();
-    const { container } = render(<FileDrop onFiles={onFiles} />);
-    const area = container.querySelector('.ui-drop');
-    if (!area) throw new Error('no drop area');
+    const onReject = vi.fn();
+    const { container } = render(<FileDrop onFiles={onFiles} onReject={onReject} />);
+    const area = dropArea(container);
     fireEvent.dragEnter(area, drag([text]));
     expect(area.classList.contains('ui-drop-active')).toBe(true);
     fireEvent.drop(area, drag([text, image]));
     expect(area.classList.contains('ui-drop-active')).toBe(false);
-    // Without `multiple`, only the first file is used.
+    // Without `multiple`, the first accepted file is used and the rest are rejected.
     expect(onFiles).toHaveBeenCalledWith([text]);
+    expect(onReject).toHaveBeenCalledWith([image]);
+  });
+
+  it('keeps the first accepted file in single-file mode', () => {
+    const onFiles = vi.fn();
+    const onReject = vi.fn();
+    const other = new File(['c'], 'more.csv', { type: 'text/csv' });
+    const { container } = render(
+      <FileDrop accept={['.csv']} onFiles={onFiles} onReject={onReject} />,
+    );
+    fireEvent.drop(dropArea(container), drag([image, text, other]));
+    expect(onFiles).toHaveBeenCalledWith([text]);
+    expect(onReject).toHaveBeenCalledWith([other, image]);
+  });
+
+  it('rejects dropped folders', () => {
+    const onFiles = vi.fn();
+    const onReject = vi.fn();
+    const folder = new File([], 'photos', { type: '' });
+    const { container } = render(<FileDrop multiple onFiles={onFiles} onReject={onReject} />);
+    fireEvent.drop(dropArea(container), drag([text, folder], ['photos']));
+    expect(onFiles).toHaveBeenCalledWith([text]);
+    expect(onReject).toHaveBeenCalledWith([folder]);
+  });
+
+  it('stays active while the pointer crosses child elements', () => {
+    const { container } = render(<FileDrop onFiles={() => undefined} />);
+    const area = dropArea(container);
+    const button = screen.getByRole('button');
+    fireEvent.dragEnter(area, drag([text]));
+    fireEvent.dragEnter(button, drag([text]));
+    fireEvent.dragLeave(area);
+    expect(area.classList.contains('ui-drop-active')).toBe(true);
+    fireEvent.dragLeave(button);
+    expect(area.classList.contains('ui-drop-active')).toBe(false);
   });
 
   it('ignores drops while disabled', () => {
     const onFiles = vi.fn();
     const { container } = render(<FileDrop onFiles={onFiles} disabled />);
-    const area = container.querySelector('.ui-drop');
-    if (!area) throw new Error('no drop area');
-    fireEvent.drop(area, drag([text]));
+    fireEvent.drop(dropArea(container), drag([text]));
     expect(onFiles).not.toHaveBeenCalled();
   });
 });

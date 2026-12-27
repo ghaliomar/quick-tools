@@ -10,6 +10,8 @@
   --accent-soft: #e3f1ea;
   --panel: #ffffff;
   --on-accent: #ffffff;
+  --control-border: #86908b;
+  --danger: #b42318;
 
   --font-serif:
     'Iowan Old Style', 'Palatino Linotype', Palatino, Charter, 'Bitstream Charter', Georgia, serif;
@@ -32,5 +34,7 @@
     --accent-soft: #17291f;
     --panel: #161b18;
     --on-accent: #111513;
+    --control-border: #626c67;
+    --danger: #f28b82;
   }
 }

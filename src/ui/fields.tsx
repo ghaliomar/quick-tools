@@ -1,134 +1,199 @@
-import type { ComponentChildren, TargetedKeyboardEvent } from 'preact';
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import { fitNumber, normalizeHex, parseNumber, type NumberLimits } from './values';
+import type {
+  ComponentChildren,
+  Ref,
+  TargetedClipboardEvent,
+  TargetedFocusEvent,
+  TargetedKeyboardEvent,
+} from 'preact';
+import { useEffect, useId } from 'preact/hooks';
 
-interface FieldFrameProps {
+export interface FieldFrameProps {
   id: string;
   label: ComponentChildren;
   hint?: ComponentChildren;
+  error?: ComponentChildren;
   children: ComponentChildren;
 }
 
-/** Label above the control, hint below it. */
-function FieldFrame({ id, label, hint, children }: FieldFrameProps) {
+/** Label above the control, then the hint and the error message below it. */
+export function FieldFrame({ id, label, hint, error, children }: FieldFrameProps) {
   return (
     <div class="ui-field">
       <label class="ui-label" for={id}>
         {label}
       </label>
       {children}
-      {hint !== undefined && (
-        <p class="ui-hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
+      <FieldNotes id={id} hint={hint} error={error} />
     </div>
   );
 }
 
-const describedBy = (id: string, hint: unknown) => (hint === undefined ? undefined : `${id}-hint`);
+function FieldNotes({ id, hint, error }: { id: string; hint?: unknown; error?: unknown }) {
+  return (
+    <>
+      {hint !== undefined && (
+        <p class="ui-hint" id={`${id}-hint`}>
+          {hint as ComponentChildren}
+        </p>
+      )}
+      {error !== undefined && (
+        <p class="ui-error" id={`${id}-error`}>
+          {error as ComponentChildren}
+        </p>
+      )}
+    </>
+  );
+}
 
-interface BaseFieldProps {
+/**
+ * `aria-describedby` and `aria-invalid` for a control with the given id, hint
+ * and error.
+ */
+export function controlAria(id: string, hint: unknown, error: unknown) {
+  const ids = [hint !== undefined && `${id}-hint`, error !== undefined && `${id}-error`].filter(
+    Boolean,
+  );
+  return {
+    'aria-describedby': ids.length > 0 ? ids.join(' ') : undefined,
+    'aria-invalid': error !== undefined ? ('true' as const) : undefined,
+  };
+}
+
+export interface BaseFieldProps {
   label: ComponentChildren;
   /** Short help under the control, linked with `aria-describedby`. */
   hint?: ComponentChildren;
+  /**
+   * Error message under the control. While set, the control is marked
+   * `aria-invalid` and has a `danger` border.
+   */
+  error?: ComponentChildren;
   disabled?: boolean;
   name?: string;
   /** Element id for the control. Generated when left out. */
   id?: string;
 }
 
-export interface TextFieldProps extends BaseFieldProps {
+/** Events passed through to the underlying input or text area. */
+export interface TextEvents<E extends HTMLElement> {
+  onKeyDown?: (event: TargetedKeyboardEvent<E>) => void;
+  onPaste?: (event: TargetedClipboardEvent<E>) => void;
+  onFocus?: (event: TargetedFocusEvent<E>) => void;
+  onBlur?: (event: TargetedFocusEvent<E>) => void;
+}
+
+/** Attributes passed through to the underlying input or text area. */
+export interface TextAttributes {
+  placeholder?: string;
+  autoComplete?: string;
+  inputMode?: 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
+  spellcheck?: boolean;
+  required?: boolean;
+  readOnly?: boolean;
+  maxLength?: number;
+  minLength?: number;
+  /** Monospace text, for code, hex values and the like. */
+  mono?: boolean;
+}
+
+export interface TextFieldProps
+  extends BaseFieldProps, TextAttributes, TextEvents<HTMLInputElement> {
   value: string;
   onInput: (value: string) => void;
   type?: 'text' | 'url' | 'email' | 'search' | 'tel';
-  placeholder?: string;
-  autoComplete?: string;
-  spellcheck?: boolean;
-  required?: boolean;
-  maxLength?: number;
-  mono?: boolean;
+  pattern?: string;
+  /** Ref to the `<input>` element. */
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 export function TextField({
   label,
   hint,
+  error,
   id,
   value,
   onInput,
   type = 'text',
   mono = false,
+  inputRef,
   ...rest
 }: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
-    <FieldFrame id={inputId} label={label} hint={hint}>
+    <FieldFrame id={inputId} label={label} hint={hint} error={error}>
       <input
         {...rest}
+        {...controlAria(inputId, hint, error)}
+        ref={inputRef}
         id={inputId}
         class={mono ? 'ui-input ui-mono' : 'ui-input'}
         // Preact types each input type separately and cannot check a union of them.
         type={type as 'text'}
         value={value}
-        aria-describedby={describedBy(inputId, hint)}
         onInput={(event) => onInput(event.currentTarget.value)}
       />
     </FieldFrame>
   );
 }
 
-export interface TextAreaFieldProps extends BaseFieldProps {
+export interface TextAreaFieldProps
+  extends BaseFieldProps, TextAttributes, TextEvents<HTMLTextAreaElement> {
   value: string;
   onInput: (value: string) => void;
   rows?: number;
-  placeholder?: string;
-  spellcheck?: boolean;
-  mono?: boolean;
+  wrap?: 'soft' | 'hard' | 'off';
+  /** Ref to the `<textarea>` element. */
+  inputRef?: Ref<HTMLTextAreaElement>;
 }
 
 export function TextAreaField({
   label,
   hint,
+  error,
   id,
   value,
   onInput,
   rows = 6,
   mono = false,
+  inputRef,
   ...rest
 }: TextAreaFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
-    <FieldFrame id={inputId} label={label} hint={hint}>
+    <FieldFrame id={inputId} label={label} hint={hint} error={error}>
       <textarea
         {...rest}
+        {...controlAria(inputId, hint, error)}
+        ref={inputRef}
         id={inputId}
         class={mono ? 'ui-textarea ui-mono' : 'ui-textarea'}
         rows={rows}
         value={value}
-        aria-describedby={describedBy(inputId, hint)}
         onInput={(event) => onInput(event.currentTarget.value)}
       />
     </FieldFrame>
   );
 }
 
-export interface SelectOption<T extends string> {
+export interface SelectOption<T extends string | number> {
   value: T;
   label: string;
   disabled?: boolean;
 }
 
-export interface SelectFieldProps<T extends string> extends BaseFieldProps {
+export interface SelectFieldProps<T extends string | number> extends BaseFieldProps {
   value: T;
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
 }
 
-export function SelectField<T extends string>({
+/** Select with string or number values. Options are matched on `String(value)`. */
+export function SelectField<T extends string | number>({
   label,
   hint,
+  error,
   id,
   value,
   options,
@@ -137,21 +202,33 @@ export function SelectField<T extends string>({
 }: SelectFieldProps<T>) {
   const autoId = useId();
   const inputId = id ?? autoId;
+
+  useEffect(() => {
+    if (import.meta.env.DEV && !options.some((option) => String(option.value) === String(value))) {
+      console.warn(`SelectField: value ${JSON.stringify(value)} is not one of the options`);
+    }
+  }, [value, options]);
+
   return (
-    <FieldFrame id={inputId} label={label} hint={hint}>
+    <FieldFrame id={inputId} label={label} hint={hint} error={error}>
       <span class="ui-select">
         <select
           {...rest}
+          {...controlAria(inputId, hint, error)}
           id={inputId}
-          value={value}
-          aria-describedby={describedBy(inputId, hint)}
+          value={String(value)}
           onChange={(event) => {
-            const chosen = options.find((option) => option.value === event.currentTarget.value);
+            const text = event.currentTarget.value;
+            const chosen = options.find((option) => String(option.value) === text);
             if (chosen) onChange(chosen.value);
           }}
         >
           {options.map((option) => (
-            <option key={option.value} value={option.value} disabled={option.disabled}>
+            <option
+              key={String(option.value)}
+              value={String(option.value)}
+              disabled={option.disabled}
+            >
               {option.label}
             </option>
           ))}
@@ -161,197 +238,42 @@ export function SelectField<T extends string>({
   );
 }
 
-/**
- * Text shown in a field whose value is parsed from it. `latest` is the last
- * value reported through `report` or received as a prop. The draft follows the
- * prop only when the prop differs from `latest`, so a re-render that is still
- * catching up with a reported value does not overwrite what is being typed.
- */
-function useDraft<T>(value: T, format: (value: T) => string, onChange: (value: T) => void) {
-  const [draft, setDraft] = useState(() => format(value));
-  const latest = useRef(value);
-  useEffect(() => {
-    if (Object.is(value, latest.current)) return;
-    latest.current = value;
-    setDraft(format(value));
-  }, [value]);
-  const report = (next: T) => {
-    if (Object.is(next, latest.current)) return;
-    latest.current = next;
-    onChange(next);
-  };
-  return { draft, setDraft, latest, report };
-}
-
-export interface NumberFieldProps extends BaseFieldProps, NumberLimits {
-  value: number;
-  onChange: (value: number) => void;
-  /** Unit shown after the field, such as "px" or "mm". */
-  unit?: string;
-}
-
-/**
- * Number input. Typing a value inside the limits updates it right away; other
- * text is fitted to the limits, or dropped, when the field loses focus or on
- * Enter. Arrow Up and Arrow Down change the value by `step` (1 by default).
- */
-export function NumberField({
-  label,
-  hint,
-  id,
-  value,
-  onChange,
-  min,
-  max,
-  step,
-  unit,
-  ...rest
-}: NumberFieldProps) {
-  const autoId = useId();
-  const inputId = id ?? autoId;
-  const limits = { min, max, step };
-  const { draft, setDraft, latest, report } = useDraft(value, String, onChange);
-
-  // Reads the input element rather than `draft`, which may not have re-rendered
-  // yet when blur or a key follows input right away. The element is also set
-  // directly, since setting `draft` to its current state does not re-render.
-  const commit = (input: HTMLInputElement) => {
-    const parsed = parseNumber(input.value, limits);
-    const text = String(parsed ?? latest.current);
-    input.value = text;
-    setDraft(text);
-    if (parsed !== null) report(parsed);
-  };
-
-  const onKeyDown = (event: TargetedKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      commit(event.currentTarget);
-      return;
-    }
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-    event.preventDefault();
-    const delta = (step ?? 1) * (event.key === 'ArrowUp' ? 1 : -1);
-    const current = parseNumber(event.currentTarget.value) ?? latest.current;
-    const next = fitNumber(current + delta, limits);
-    setDraft(String(next));
-    report(next);
-  };
-
-  const input = (
-    <input
-      {...rest}
-      id={inputId}
-      class="ui-input"
-      type="text"
-      inputMode="decimal"
-      autoComplete="off"
-      role="spinbutton"
-      aria-valuenow={value}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      aria-describedby={describedBy(inputId, hint)}
-      value={draft}
-      onInput={(event) => {
-        const text = event.currentTarget.value;
-        setDraft(text);
-        const parsed = parseNumber(text);
-        if (parsed !== null && parsed === fitNumber(parsed, limits)) report(parsed);
-      }}
-      onBlur={(event) => commit(event.currentTarget)}
-      onKeyDown={onKeyDown}
-    />
-  );
-
-  return (
-    <FieldFrame id={inputId} label={label} hint={hint}>
-      {unit === undefined ? (
-        input
-      ) : (
-        <span class="ui-input-row">
-          {input}
-          <span class="ui-unit" aria-hidden="true">
-            {unit}
-          </span>
-        </span>
-      )}
-    </FieldFrame>
-  );
-}
-
-export interface ColorFieldProps extends BaseFieldProps {
-  /** Lowercase `#rrggbb`. */
-  value: string;
-  onChange: (value: string) => void;
-}
-
-/** Color swatch that opens the system picker, next to a hex text field. */
-export function ColorField({ label, hint, id, value, onChange, disabled, name }: ColorFieldProps) {
-  const autoId = useId();
-  const inputId = id ?? autoId;
-  const { draft, setDraft, latest, report } = useDraft(value, String, onChange);
-
-  return (
-    <FieldFrame id={inputId} label={label} hint={hint}>
-      <span class="ui-color">
-        <input
-          class="ui-color-swatch"
-          type="color"
-          value={value}
-          disabled={disabled}
-          aria-label={typeof label === 'string' ? `${label}, color picker` : 'Color picker'}
-          onInput={(event) => {
-            const next = event.currentTarget.value.toLowerCase();
-            setDraft(next);
-            report(next);
-          }}
-        />
-        <input
-          id={inputId}
-          class="ui-input"
-          type="text"
-          name={name}
-          value={draft}
-          disabled={disabled}
-          autoComplete="off"
-          spellcheck={false}
-          maxLength={7}
-          aria-describedby={describedBy(inputId, hint)}
-          onInput={(event) => {
-            const text = event.currentTarget.value;
-            setDraft(text);
-            const next = normalizeHex(text);
-            if (next !== null) report(next);
-          }}
-          onBlur={(event) => {
-            event.currentTarget.value = latest.current;
-            setDraft(latest.current);
-          }}
-        />
-      </span>
-    </FieldFrame>
-  );
-}
-
-export interface CheckboxFieldProps {
-  label: ComponentChildren;
+export interface CheckboxFieldProps extends BaseFieldProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  disabled?: boolean;
-  name?: string;
 }
 
-/** Checkbox with its label to the right. The whole row is the touch target. */
-export function CheckboxField({ label, checked, onChange, disabled, name }: CheckboxFieldProps) {
+/**
+ * Checkbox with its label to the right. The row is as wide as its content and
+ * 44 px tall, and all of it toggles the box.
+ */
+export function CheckboxField({
+  label,
+  hint,
+  error,
+  id,
+  checked,
+  onChange,
+  disabled,
+  name,
+}: CheckboxFieldProps) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
   return (
-    <label class="ui-check">
-      <input
-        type="checkbox"
-        name={name}
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.currentTarget.checked)}
-      />
-      <span>{label}</span>
-    </label>
+    <div class="ui-check-field">
+      <label class="ui-check">
+        <input
+          {...controlAria(inputId, hint, error)}
+          id={inputId}
+          type="checkbox"
+          name={name}
+          checked={checked}
+          disabled={disabled}
+          onChange={(event) => onChange(event.currentTarget.checked)}
+        />
+        <span>{label}</span>
+      </label>
+      <FieldNotes id={inputId} hint={hint} error={error} />
+    </div>
   );
 }

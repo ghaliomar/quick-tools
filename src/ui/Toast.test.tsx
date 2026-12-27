@@ -60,6 +60,16 @@ describe('Toast', () => {
     expect(screen.getByRole('status').textContent).toBe('');
   });
 
+  it('puts a repeated message in a new node, so it is announced again', () => {
+    render(<Example />);
+    fireEvent.click(screen.getByText('Copy'));
+    const first = screen.getByText('Copied');
+    fireEvent.click(screen.getByText('Copy'));
+    const second = screen.getByText('Copied');
+    expect(second).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+  });
+
   it('hides on request', () => {
     render(<Example />);
     fireEvent.click(screen.getByText('Copy'));

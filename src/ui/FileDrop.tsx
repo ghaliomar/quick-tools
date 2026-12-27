@@ -6,9 +6,18 @@ import { Button } from './Button';
 export interface FileDropProps {
   /** Called with the files that match `accept`. */
   onFiles: (files: File[]) => void;
-  /** Called with files that do not match `accept`. */
+  /**
+   * Called with what was not passed to `onFiles`: files that do not match
+   * `accept`, dropped folders, and in single-file mode every file after the
+   * first accepted one.
+   */
   onReject?: (files: File[]) => void;
-  /** Accepted types as `.ext`, `type/subtype` or `type/*`. Empty accepts all files. */
+  /**
+   * Accepted types as `.ext`, `type/subtype` or `type/*`. Empty accepts all
+   * files. List extensions as well as MIME types: browsers report an empty
+   * or unrelated type for many text files (`.yaml` has none, `.ts` can be
+   * video/mp2t).
+   */
   accept?: readonly string[];
   multiple?: boolean;
   /** Text of the open button. */
@@ -20,6 +29,37 @@ export interface FileDropProps {
 
 function hasFiles(event: DragEvent): boolean {
   return event.dataTransfer?.types.includes('Files') ?? false;
+}
+
+/** Dropped files, split into files and folders. Folders show up as `File` objects too. */
+export function droppedFiles(data: DataTransfer | null | undefined): {
+  files: File[];
+  folders: File[];
+} {
+  const files: File[] = [];
+  const folders: File[] = [];
+  const items = [...(data?.items ?? [])].filter((item) => item.kind === 'file');
+  if (items.length === 0) return { files: [...(data?.files ?? [])], folders };
+  for (const item of items) {
+    const file = item.getAsFile();
+    if (!file) continue;
+    (item.webkitGetAsEntry?.()?.isDirectory ? folders : files).push(file);
+  }
+  return { files, folders };
+}
+
+/**
+ * Splits files into those for `onFiles` and those for `onReject`. In
+ * single-file mode only the first accepted file is kept.
+ */
+export function sortFiles(
+  files: readonly File[],
+  accept: readonly string[],
+  multiple: boolean,
+): { accepted: File[]; rejected: File[] } {
+  const { accepted, rejected } = splitByAccept(files, accept);
+  if (multiple || accepted.length <= 1) return { accepted, rejected };
+  return { accepted: accepted.slice(0, 1), rejected: [...accepted.slice(1), ...rejected] };
 }
 
 /** A button that opens the file picker, inside an area that also takes dropped files. */
@@ -38,12 +78,10 @@ export function FileDrop({
   // dragenter and dragleave also fire when the pointer crosses child elements.
   const depth = useRef(0);
 
-  const take = (list: FileList | null | undefined) => {
-    const files = [...(list ?? [])];
-    const chosen = multiple ? files : files.slice(0, 1);
-    const { accepted, rejected } = splitByAccept(chosen, accept);
+  const take = (files: readonly File[], folders: readonly File[] = []) => {
+    const { accepted, rejected } = sortFiles(files, accept, multiple);
     if (accepted.length > 0) onFiles(accepted);
-    if (rejected.length > 0) onReject?.(rejected);
+    if (rejected.length + folders.length > 0) onReject?.([...rejected, ...folders]);
   };
 
   const onDragEnter = (event: TargetedDragEvent<HTMLDivElement>) => {
@@ -66,7 +104,8 @@ export function FileDrop({
     event.preventDefault();
     depth.current = 0;
     setActive(false);
-    take(event.dataTransfer?.files);
+    const { files, folders } = droppedFiles(event.dataTransfer);
+    take(files, folders);
   };
 
   return (
@@ -98,7 +137,7 @@ export function FileDrop({
         multiple={multiple}
         disabled={disabled}
         onChange={(event) => {
-          take(event.currentTarget.files);
+          take([...(event.currentTarget.files ?? [])]);
           // Clear the input so choosing the same file again fires change.
           event.currentTarget.value = '';
         }}

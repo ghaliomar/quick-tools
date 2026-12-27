@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   colorTokens,
   contrastRatio,
+  controlPairs,
   fontTokens,
   luminance,
   textPairs,
@@ -61,6 +62,16 @@ describe('contrast', () => {
       ({ text, background }) => {
         const ratio = contrastRatio(colorTokens[text][scheme], colorTokens[background][scheme]);
         expect(ratio).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+  });
+
+  describe.each(['light', 'dark'] as const)('%s controls', (scheme) => {
+    it.each(controlPairs.map(([border, background]) => ({ border, background })))(
+      '$border against $background reaches 3:1',
+      ({ border, background }) => {
+        const ratio = contrastRatio(colorTokens[border][scheme], colorTokens[background][scheme]);
+        expect(ratio).toBeGreaterThanOrEqual(3);
       },
     );
   });

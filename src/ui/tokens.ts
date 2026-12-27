@@ -11,6 +11,8 @@ export const colorTokens = {
   'accent-soft': { light: '#e3f1ea', dark: '#17291f' },
   panel: { light: '#ffffff', dark: '#161b18' },
   'on-accent': { light: '#ffffff', dark: '#111513' },
+  'control-border': { light: '#86908b', dark: '#626c67' },
+  danger: { light: '#b42318', dark: '#f28b82' },
 } as const;
 
 export type ColorToken = keyof typeof colorTokens;
@@ -51,6 +53,20 @@ export const textPairs: readonly (readonly [text: ColorToken, background: ColorT
   ['accent', 'accent-soft'],
   ['on-accent', 'accent'],
   ['bg', 'fg'],
+  ['danger', 'bg'],
+  ['danger', 'panel'],
+  ['danger', 'accent-soft'],
+];
+
+/**
+ * Borders of form controls and the backgrounds they sit on. Each pair must
+ * reach 3:1 in both schemes (WCAG 1.4.11).
+ */
+export const controlPairs: readonly (readonly [border: ColorToken, background: ColorToken])[] = [
+  ['control-border', 'panel'],
+  ['control-border', 'bg'],
+  ['danger', 'panel'],
+  ['danger', 'bg'],
 ];
 
 /** Relative luminance of a `#rrggbb` color, as defined by WCAG 2. */

@@ -56,6 +56,60 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const results = await new AxeBuilder({ page }).include('.ui-toast-region').analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     });
+
+    test('focus rings use the accent color', async ({ page }) => {
+      await openDemo(page);
+      const seen: string[] = [];
+      for (let i = 0; i < 24; i++) {
+        await page.keyboard.press('Tab');
+        const focused = await page.evaluate(() => {
+          const element = document.activeElement;
+          if (!element || element === document.body) return null;
+          const style = getComputedStyle(element);
+          const type = element.getAttribute('role') ?? element.getAttribute('type') ?? '';
+          return {
+            what: `${element.tagName.toLowerCase()} ${type}`.trim(),
+            outline: `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor}`,
+          };
+        });
+        if (!focused) continue;
+        seen.push(focused.what);
+        expect(focused.outline, focused.what).toBe(
+          `2px solid ${rgb(colorTokens.accent[colorScheme])}`,
+        );
+      }
+      // Links, tabs, text and number inputs, selects, color swatches, checkboxes and buttons.
+      for (const kind of [
+        'a',
+        'button tab',
+        'input url',
+        'input spinbutton',
+        'input text',
+        'select',
+        'input color',
+        'input checkbox',
+        'button button',
+      ]) {
+        expect(seen, kind).toContain(kind);
+      }
+    });
+
+    test('form controls have a 3:1 border', async ({ page }) => {
+      await openDemo(page);
+      const borders = await page
+        .locator('.ui-input:not([aria-invalid]), .ui-select select, .ui-textarea, .ui-color-swatch')
+        .evaluateAll((elements) =>
+          elements.map((element) => getComputedStyle(element).borderTopColor),
+        );
+      expect(borders.length).toBeGreaterThan(10);
+      for (const color of borders)
+        expect(color).toBe(rgb(colorTokens['control-border'][colorScheme]));
+      const invalid = await page
+        .getByLabel('With error', { exact: true })
+        .first()
+        .evaluate((element) => getComputedStyle(element).borderTopColor);
+      expect(invalid).toBe(rgb(colorTokens.danger[colorScheme]));
+    });
   });
 }
 
@@ -98,14 +152,29 @@ test('tab row works with the keyboard', async ({ page }) => {
   await expect(link).toHaveAttribute('aria-selected', 'true');
 });
 
-test('focus rings use the accent color', async ({ page }) => {
+test('number field keeps every step when keys arrive faster than renders', async ({ page }) => {
   await openDemo(page);
-  await page.keyboard.press('Tab');
-  const outline = await page.evaluate(() => {
-    const style = getComputedStyle(document.activeElement ?? document.body);
-    return { color: style.outlineColor, width: style.outlineWidth, style: style.outlineStyle };
+  const size = page.getByLabel('Size');
+  await size.evaluate((input) => {
+    for (let i = 0; i < 30; i++) {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    }
   });
-  expect(outline).toEqual({ color: rgb(colorTokens.accent.light), width: '2px', style: 'solid' });
+  await expect(size).toHaveValue('1054');
+  await expect(page.locator('.ui-preview-caption').first()).toHaveText('21 × 21 modules · 1054 px');
+});
+
+test('long toast messages wrap inside a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Show long toast' }).click();
+  const toast = page.locator('.ui-toast');
+  await expect(toast).toBeVisible();
+  await page.waitForFunction(() => document.getAnimations().length === 0);
+  const box = await toast.boundingBox();
+  expect(box?.x).toBeGreaterThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
+  expect(box?.height).toBeGreaterThan(40);
 });
 
 test('file drop lists accepted and rejected files', async ({ page }) => {
@@ -120,7 +189,7 @@ test('file drop lists accepted and rejected files', async ({ page }) => {
   ]);
   const list = page.getByRole('list', { name: 'Files' });
   await expect(list).toContainText('notes.txt');
-  await expect(list).toContainText('photo.png not a text file');
+  await expect(list).toContainText('photo.png not accepted');
 });
 
 test('settings update the preview caption', async ({ page }) => {

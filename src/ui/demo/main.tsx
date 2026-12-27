@@ -213,6 +213,10 @@ function States({ toast }: { toast: ToastState }) {
   const [notes, setNotes] = useState('');
   const [format, setFormat] = useState<'csv' | 'tsv'>('csv');
   const [count, setCount] = useState(12);
+  const [margin, setMargin] = useState<number | null>(null);
+  const [copies, setCopies] = useState(1);
+  const [link, setLink] = useState('ftp://example');
+  const [agree, setAgree] = useState(false);
   const [color, setColor] = useState('#0a7655');
   const [checked, setChecked] = useState(true);
   const [unchecked, setUnchecked] = useState(false);
@@ -232,6 +236,20 @@ function States({ toast }: { toast: ToastState }) {
         />
         <TextField label="Monospace" mono value={hex} onInput={setHex} placeholder="0x00ff" />
         <TextField label="Disabled" value="Cannot edit" onInput={() => undefined} disabled />
+        <TextField
+          label="Read only"
+          value="Can select, cannot edit"
+          onInput={() => undefined}
+          readOnly
+        />
+        <TextField
+          label="With error"
+          type="url"
+          value={link}
+          onInput={setLink}
+          hint="Starts with https://"
+          error={link.startsWith('https://') ? undefined : 'Not an https link.'}
+        />
         <TextAreaField label="Text area" value={notes} onInput={setNotes} rows={3} />
       </Section>
 
@@ -258,7 +276,24 @@ function States({ toast }: { toast: ToastState }) {
           max={100}
           value={count}
           onChange={setCount}
-          hint="From 1 to 100. Arrow keys step by 1."
+          hint="From 1 to 100. Arrow keys step by 1, Page Up and Page Down by 10."
+        />
+        <NumberField
+          label="Margin"
+          nullable
+          unit="mm"
+          min={0}
+          max={50}
+          placeholder="Auto"
+          value={margin}
+          onChange={setMargin}
+          hint="Leave empty for automatic."
+        />
+        <SelectField
+          label="Copies"
+          value={copies}
+          options={[1, 2, 4, 8].map((n) => ({ value: n, label: String(n) }))}
+          onChange={setCopies}
         />
         <NumberField
           label="Disabled number"
@@ -276,6 +311,20 @@ function States({ toast }: { toast: ToastState }) {
           <CheckboxField label="Checked" checked={checked} onChange={setChecked} />
           <CheckboxField label="Not checked" checked={unchecked} onChange={setUnchecked} />
           <CheckboxField label="Disabled" checked={false} onChange={() => undefined} disabled />
+        </div>
+        <div>
+          <CheckboxField
+            label="With hint"
+            hint="Hint text under the checkbox."
+            checked={checked}
+            onChange={setChecked}
+          />
+          <CheckboxField
+            label="With error"
+            checked={agree}
+            onChange={setAgree}
+            error={agree ? undefined : 'Must be checked.'}
+          />
         </div>
       </Section>
 
@@ -338,16 +387,16 @@ function States({ toast }: { toast: ToastState }) {
           </FileDrop>
           {(files.length > 0 || rejected.length > 0) && (
             <ul class="demo-files" aria-label="Files">
-              {files.map((file) => (
-                <li key={file.name}>
+              {files.map((file, index) => (
+                <li key={`${index}-${file.name}`}>
                   <span class="ui-mono">{file.name}</span>{' '}
                   <span class="ui-muted">{formatSize(file.size)}</span>
                 </li>
               ))}
-              {rejected.map((file) => (
-                <li key={file.name}>
+              {rejected.map((file, index) => (
+                <li key={`rejected-${index}-${file.name}`}>
                   <span class="ui-mono">{file.name}</span>{' '}
-                  <span class="ui-muted">not a text file</span>
+                  <span class="ui-muted">not accepted</span>
                 </li>
               ))}
             </ul>
@@ -361,6 +410,15 @@ function States({ toast }: { toast: ToastState }) {
       <Section title="Toast">
         <div class="ui-actions">
           <Button onClick={() => toast.show('Copied')}>Show toast</Button>
+          <Button
+            onClick={() =>
+              toast.show(
+                'A longer message that wraps onto a second line when the window is narrow.',
+              )
+            }
+          >
+            Show long toast
+          </Button>
         </div>
       </Section>
     </>

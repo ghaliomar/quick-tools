@@ -2,9 +2,9 @@ import type { ComponentChildren, TargetedKeyboardEvent } from 'preact';
 import { useId, useRef } from 'preact/hooks';
 
 /**
- * Index of the tab that a key moves to, or null when the key does nothing.
- * Arrow keys wrap around; Home and End go to the first and last tab. Disabled
- * tabs are skipped.
+ * Index of the tab that a key moves to in a horizontal row, or null when the
+ * key does nothing. Left and Right wrap around; Home and End go to the first
+ * and last tab. Disabled tabs are skipped.
  */
 export function nextTabIndex(
   current: number,
@@ -22,10 +22,8 @@ export function nextTabIndex(
   };
   switch (key) {
     case 'ArrowRight':
-    case 'ArrowDown':
       return search(current + 1, 1);
     case 'ArrowLeft':
-    case 'ArrowUp':
       return search(current - 1, -1);
     case 'Home':
       return search(0, 1);
@@ -74,17 +72,14 @@ export function TabRow<T extends string>({
   const autoId = useId();
   const baseId = panelId ?? autoId;
   const row = useRef<HTMLDivElement>(null);
-  const selected = Math.max(
-    0,
-    tabs.findIndex((tab) => tab.value === value),
-  );
+  const disabled = tabs.map((tab) => tab.disabled === true);
+  // The tab in the Tab order: the selected one, or the first enabled tab when
+  // `value` matches no enabled tab.
+  const matched = tabs.findIndex((tab, index) => tab.value === value && !disabled[index]);
+  const focusable = matched >= 0 ? matched : disabled.indexOf(false);
 
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLDivElement>) => {
-    const next = nextTabIndex(
-      selected,
-      event.key,
-      tabs.map((tab) => tab.disabled === true),
-    );
+    const next = nextTabIndex(focusable, event.key, disabled);
     const tab = next === null ? undefined : tabs[next];
     if (next === null || !tab) return;
     event.preventDefault();
@@ -101,9 +96,9 @@ export function TabRow<T extends string>({
           role="tab"
           class="ui-tab"
           id={tabId(baseId, tab.value)}
-          aria-selected={index === selected}
+          aria-selected={index === matched}
           aria-controls={panelId}
-          tabIndex={index === selected ? 0 : -1}
+          tabIndex={index === focusable ? 0 : -1}
           disabled={tab.disabled}
           onClick={() => tab.value !== value && onChange(tab.value)}
         >

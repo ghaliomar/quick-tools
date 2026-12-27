@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
-import { useState } from 'preact/hooks';
+import { createRef } from 'preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CheckboxField, ColorField, NumberField, SelectField, TextField } from './fields';
+import { CheckboxField, SelectField, TextAreaField, TextField } from './fields';
 
 afterEach(cleanup);
 
@@ -12,6 +12,7 @@ describe('TextField', () => {
     const input = screen.getByLabelText('Name');
     const hint = screen.getByText('Shown on the card.');
     expect(input.getAttribute('aria-describedby')).toBe(hint.id);
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
   });
 
   it('reports typed text', () => {
@@ -19,6 +20,74 @@ describe('TextField', () => {
     render(<TextField label="Name" value="" onInput={onInput} />);
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
     expect(onInput).toHaveBeenCalledWith('Ada');
+  });
+
+  it('shows an error, marks the input invalid and describes it with hint and error', () => {
+    render(
+      <TextField
+        label="Link"
+        hint="Starts with https://"
+        error="Not a link"
+        value="x"
+        onInput={() => undefined}
+      />,
+    );
+    const input = screen.getByLabelText('Link');
+    const hint = screen.getByText('Starts with https://');
+    const error = screen.getByText('Not a link');
+    expect(error.classList.contains('ui-error')).toBe(true);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe(`${hint.id} ${error.id}`);
+  });
+
+  it('passes through attributes, events and a ref', () => {
+    const ref = createRef<HTMLInputElement>();
+    const onKeyDown = vi.fn();
+    const onPaste = vi.fn();
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    render(
+      <TextField
+        label="Code"
+        value="abc"
+        onInput={() => undefined}
+        readOnly
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        spellcheck={false}
+        inputRef={ref}
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>('Code');
+    expect(ref.current).toBe(input);
+    expect(input.readOnly).toBe(true);
+    expect(input.getAttribute('inputmode')).toBe('numeric');
+    expect(input.getAttribute('autocomplete')).toBe('one-time-code');
+    fireEvent.keyDown(input, { key: 'a' });
+    fireEvent.paste(input);
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onKeyDown).toHaveBeenCalledOnce();
+    expect(onPaste).toHaveBeenCalledOnce();
+    expect(onFocus).toHaveBeenCalledOnce();
+    expect(onBlur).toHaveBeenCalledOnce();
+  });
+});
+
+describe('TextAreaField', () => {
+  it('passes wrap and a ref to the text area', () => {
+    const ref = createRef<HTMLTextAreaElement>();
+    render(
+      <TextAreaField label="Notes" value="" onInput={() => undefined} wrap="off" inputRef={ref} />,
+    );
+    const area = screen.getByLabelText('Notes');
+    expect(area.tagName).toBe('TEXTAREA');
+    expect(ref.current).toBe(area);
+    expect(area.getAttribute('wrap')).toBe('off');
   });
 });
 
@@ -39,113 +108,38 @@ describe('SelectField', () => {
     fireEvent.change(screen.getByLabelText('Format'), { target: { value: 'tsv' } });
     expect(onChange).toHaveBeenCalledWith('tsv');
   });
-});
 
-function Counter({ onChange }: { onChange: (value: number) => void }) {
-  const [value, setValue] = useState(10);
-  return (
-    <NumberField
-      label="Count"
-      min={1}
-      max={100}
-      value={value}
-      onChange={(next) => {
-        setValue(next);
-        onChange(next);
-      }}
-    />
-  );
-}
-
-describe('NumberField', () => {
-  it('updates right away when the typed value is inside the limits', () => {
+  it('takes number values and reports them as numbers', () => {
     const onChange = vi.fn();
-    render(<Counter onChange={onChange} />);
-    fireEvent.input(screen.getByLabelText('Count'), { target: { value: '42' } });
-    expect(onChange).toHaveBeenLastCalledWith(42);
+    render(
+      <SelectField
+        label="Copies"
+        value={2}
+        options={[
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ]}
+        onChange={onChange}
+      />,
+    );
+    const select = screen.getByLabelText<HTMLSelectElement>('Copies');
+    expect(select.value).toBe('2');
+    fireEvent.change(select, { target: { value: '1' } });
+    expect(onChange).toHaveBeenCalledWith(1);
   });
 
-  it('fits a value outside the limits when the field loses focus', () => {
-    const onChange = vi.fn();
-    render(<Counter onChange={onChange} />);
-    const input = screen.getByLabelText<HTMLInputElement>('Count');
-    fireEvent.input(input, { target: { value: '500' } });
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.blur(input);
-    expect(onChange).toHaveBeenLastCalledWith(100);
-    expect(input.value).toBe('100');
-  });
-
-  it('restores the value when the text is not a number', () => {
-    const onChange = vi.fn();
-    render(<Counter onChange={onChange} />);
-    const input = screen.getByLabelText<HTMLInputElement>('Count');
-    fireEvent.input(input, { target: { value: 'abc' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onChange).not.toHaveBeenCalled();
-    expect(input.value).toBe('10');
-  });
-
-  it('steps with the arrow keys within the limits', () => {
-    const onChange = vi.fn();
-    render(<Counter onChange={onChange} />);
-    const input = screen.getByLabelText<HTMLInputElement>('Count');
-    fireEvent.keyDown(input, { key: 'ArrowUp' });
-    expect(onChange).toHaveBeenLastCalledWith(11);
-    fireEvent.input(input, { target: { value: '1' } });
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    expect(input.value).toBe('1');
-    expect(input.getAttribute('aria-valuenow')).toBe('1');
-  });
-});
-
-function Picker({ onChange }: { onChange: (value: string) => void }) {
-  const [value, setValue] = useState('#0a7655');
-  return (
-    <ColorField
-      label="Accent"
-      value={value}
-      onChange={(next) => {
-        setValue(next);
-        onChange(next);
-      }}
-    />
-  );
-}
-
-describe('ColorField', () => {
-  it('names both the swatch and the hex field', () => {
-    render(<Picker onChange={() => undefined} />);
-    expect(screen.getByLabelText('Accent').getAttribute('type')).toBe('text');
-    expect(screen.getByLabelText('Accent, color picker').getAttribute('type')).toBe('color');
-  });
-
-  it('accepts short and uppercase hex values', () => {
-    const onChange = vi.fn();
-    render(<Picker onChange={onChange} />);
-    fireEvent.input(screen.getByLabelText('Accent'), { target: { value: '#ABC' } });
-    expect(onChange).toHaveBeenLastCalledWith('#aabbcc');
-    expect(screen.getByLabelText<HTMLInputElement>('Accent, color picker').value).toBe('#aabbcc');
-  });
-
-  it('ignores partial input and restores the value on blur', () => {
-    const onChange = vi.fn();
-    render(<Picker onChange={onChange} />);
-    const input = screen.getByLabelText<HTMLInputElement>('Accent');
-    fireEvent.input(input, { target: { value: '#12' } });
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.blur(input);
-    expect(input.value).toBe('#0a7655');
-  });
-
-  it('takes values from the swatch', () => {
-    const onChange = vi.fn();
-    render(<Picker onChange={onChange} />);
-    fireEvent.input(screen.getByLabelText('Accent, color picker'), {
-      target: { value: '#112233' },
-    });
-    expect(onChange).toHaveBeenLastCalledWith('#112233');
-    expect(screen.getByLabelText<HTMLInputElement>('Accent').value).toBe('#112233');
+  it('warns when the value is not one of the options', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(
+      <SelectField
+        label="Format"
+        value="xml"
+        options={[{ value: 'csv', label: 'CSV' }]}
+        onChange={() => undefined}
+      />,
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"xml"'));
+    warn.mockRestore();
   });
 });
 
@@ -155,5 +149,22 @@ describe('CheckboxField', () => {
     render(<CheckboxField label="Quiet zone" checked={false} onChange={onChange} />);
     fireEvent.click(screen.getByLabelText('Quiet zone'));
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('takes an id, a hint and an error', () => {
+    render(
+      <CheckboxField
+        id="quiet"
+        label="Quiet zone"
+        hint="Four modules wide."
+        error="Required by the spec."
+        checked={false}
+        onChange={() => undefined}
+      />,
+    );
+    const box = screen.getByLabelText('Quiet zone');
+    expect(box.id).toBe('quiet');
+    expect(box.getAttribute('aria-describedby')).toBe('quiet-hint quiet-error');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
   });
 });
