@@ -1,7 +1,8 @@
-import { crc32 } from '../../shared/export/crc32';
+import { crc32 } from './export/crc32';
 
-// ZIP files for splits. Entries are stored without compression: PDFs are compressed inside
-// already. Names are UTF-8 (general purpose flag bit 11).
+// ZIP files, as the PDF Toolkit's splits and the Image Toolkit's batches use them. Entries are
+// stored without compression, since PDFs and images are compressed inside already. Names are
+// UTF-8 (general purpose flag bit 11).
 
 export interface ZipEntry {
   name: string;

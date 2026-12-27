@@ -336,6 +336,8 @@ each module. Use these instead of writing new copies.
 - `color.ts`: `validHex`, `normalizeHex` (also reads `#abc` and hex without
   `#`), `hexToRgb`, `luminance` and `contrastRatio` for `#rrggbb` colors.
   `src/ui/` uses these too and does not re-export them.
+- `zip.ts`: `zip` writes a ZIP file with entries stored uncompressed and
+  UTF-8 names, for files that are compressed already (PDFs, images).
 - `export/`: writes a `Drawing` (filled rectangles and text in drawing units)
   as SVG (`svgMarkup`), PDF (`drawingPdf`, or `pdfDocument` for several
   pages), EPS (`drawingEps`) or PNG (`drawingPng`, with `setPngDpi` for the
@@ -414,9 +416,9 @@ Fill & sign is the legacy code on its own page until #32 and #33 rewrite it.
 
 - `model.ts` (the page list, every change a new list, kept for undo),
   `reorder.ts`, `ranges.ts`, `names.ts` (file names and page labels),
-  `images.ts` (image placement, EXIF orientation), `zip.ts` and `settings.ts`
+  `images.ts` (image placement, EXIF orientation) and `settings.ts`
   (`quick-tools:pdf`, in the legacy page's shape) are plain modules with unit
-  tests.
+  tests. Splits are saved with `src/shared/zip.ts`.
 - `writer/types.ts` is the interface the page writes PDFs through:
   `open`, `close`, `addImage` and `build`. `writer/build.ts` implements it with
   `@cantoo/pdf-lib`; the page runs it in `writer/writer.worker.ts` through

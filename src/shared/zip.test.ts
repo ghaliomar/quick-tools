@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readZip } from '../../../tests/golden/pdf.ts';
+import { readZip } from '../../tests/golden/pdf.ts';
 import { zip } from './zip';
 
 describe('zip', () => {
