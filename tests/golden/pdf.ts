@@ -23,7 +23,7 @@ import { runContent, streamHash, streamText, type Drawn } from './pdf-content.ts
 // pages (text, size, rotation, image boxes), form fields with their values and the state and
 // text of each widget's appearance.
 
-/** Fixture files in tests/golden/pdf/fixtures/, made by pdf-fixtures.ts. */
+/** Fixture files in tests/golden/pdf/fixtures/, frozen with the records made from them. */
 export const pdfFixtures = [
   'a.pdf',
   'b.pdf',

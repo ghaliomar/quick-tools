@@ -28,7 +28,7 @@ interface SheetFixture {
 
 const fixture = JSON.parse(fixtureText) as { cases: FixtureCase[]; sheets: SheetFixture[] };
 
-/** The settings tests/shared-exports.spec.ts used for each barcode case. */
+/** The settings each barcode case was recorded with. */
 const cases: {
   name: string;
   format: Format;

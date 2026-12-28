@@ -19,7 +19,9 @@ export const faviconStroke = 2.2;
  * SVG markup of a page icon: the path data stroked in the light `on-accent`
  * color over a rounded square in the light `accent` color. The square is 28
  * units wide around the 24 unit grid, so strokes near the grid's edge stay
- * clear of the rounded corners.
+ * clear of the rounded corners. In a dark color scheme the square takes the
+ * dark `accent` and the stroke the dark `on-accent`: white on the dark accent
+ * is below 4.5:1, and the dark pair is one of the token pairs checked at 4.5:1.
  */
 export function faviconSvg(path: string): string {
   if (!/^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(path)) {
@@ -28,6 +30,7 @@ export function faviconSvg(path: string): string {
   const { accent, 'on-accent': onAccent } = colorTokens;
   return (
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 28 28'>" +
+    `<style>@media (prefers-color-scheme: dark) { rect { fill: ${accent.dark} } path { stroke: ${onAccent.dark} } }</style>` +
     `<rect x='-2' y='-2' width='28' height='28' rx='6' fill='${accent.light}'/>` +
     `<path d='${path.trim()}' fill='none' stroke='${onAccent.light}' stroke-width='${faviconStroke}'` +
     " stroke-linecap='round' stroke-linejoin='round'/>" +
@@ -37,16 +40,46 @@ export function faviconSvg(path: string): string {
 
 /** The icon as a `data:` URL, escaped so it can sit in a double-quoted attribute. */
 export function faviconHref(path: string): string {
-  const svg = faviconSvg(path).replace(/[%#<>"]/g, (c) => encodeURIComponent(c));
+  const svg = faviconSvg(path).replace(/[%#<>"{}]/g, (c) => encodeURIComponent(c));
   return `data:image/svg+xml,${svg}`;
+}
+
+/**
+ * The attributes of each start tag with this name, as lowercase names with
+ * their values, double-quoted, single-quoted or unquoted. An attribute without
+ * a value maps to an empty string.
+ */
+export function tagAttributes(html: string, name: string): Map<string, string>[] {
+  const tags = html.match(new RegExp(`<${name}\\b(?:"[^"]*"|'[^']*'|[^'">])*>`, 'gi')) ?? [];
+  return tags.map((tag) => {
+    const attrs = new Map<string, string>();
+    const body = tag.slice(name.length + 1, -1);
+    for (const m of body.matchAll(
+      /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+    )) {
+      const key = (m[1] ?? '').toLowerCase();
+      if (!attrs.has(key)) attrs.set(key, m[2] ?? m[3] ?? m[4] ?? '');
+    }
+    return attrs;
+  });
+}
+
+/**
+ * The `rel` of a `<link>` that sets the page's favicon: one whose rel tokens
+ * include `icon`, as `icon` and `shortcut icon` do. `apple-touch-icon` and
+ * `mask-icon` are other tokens and are allowed.
+ */
+export function faviconLinkRel(html: string): string | undefined {
+  return tagAttributes(html, 'link')
+    .map((attrs) => attrs.get('rel'))
+    .find((rel) => rel?.toLowerCase().split(/\s+/).includes('icon'));
 }
 
 /** The `src` of each module script in a page shell. */
 function moduleScripts(html: string): string[] {
-  const scripts = html.match(/<script\b[^>]*>/g) ?? [];
-  return scripts
-    .filter((tag) => /\btype="module"/.test(tag))
-    .map((tag) => /\bsrc="([^"]+)"/.exec(tag)?.[1])
+  return tagAttributes(html, 'script')
+    .filter((attrs) => attrs.get('type')?.toLowerCase() === 'module')
+    .map((attrs) => attrs.get('src'))
     .filter((src): src is string => src !== undefined);
 }
 
@@ -57,8 +90,11 @@ function moduleScripts(html: string): string[] {
  * module script, or already has an icon link.
  */
 export function shellIcon(html: string, page: string, tools: readonly Tool[]): string {
-  if (/<link\b[^>]*\brel="[^"]*\bicon\b/i.test(html)) {
-    throw new Error(`${page} has its own icon link; the build adds it from the registry`);
+  const rel = faviconLinkRel(html);
+  if (rel !== undefined) {
+    throw new Error(
+      `${page} has its own favicon link (rel="${rel}"); the build adds the favicon from the registry`,
+    );
   }
   const scripts = moduleScripts(html);
   const [script] = scripts;
@@ -69,7 +105,7 @@ export function shellIcon(html: string, page: string, tools: readonly Tool[]): s
   if (id !== undefined) {
     const tool = tools.find((candidate) => candidate.id === id);
     if (!tool) throw new Error(`${page} loads ${script}, but no tool has the id "${id}"`);
-    return tool.icon;
+    return tool.favicon ?? tool.icon;
   }
   const own = Object.entries(pageIcons).find(([folder]) => script.startsWith(folder));
   if (!own) throw new Error(`${page} loads ${script}, which is no tool and has no icon`);

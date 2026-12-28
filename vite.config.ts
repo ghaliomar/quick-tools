@@ -10,39 +10,11 @@ import type { Tool } from './src/tools/types';
 
 const base = '/quick-tools/';
 const pagesDir = resolve(import.meta.dirname, 'pages');
-const publicDir = resolve(import.meta.dirname, 'public');
 const outDir = resolve(import.meta.dirname, 'dist');
 
 // HTML pages that Vite builds. pages/ mirrors the site: pages/table.html is
-// served at table.html and pages/qr/index.html at qr/. Files in public/ are
-// copied to dist/ unchanged.
+// served at table.html and pages/qr/index.html at qr/.
 const pages = globSync('**/*.html', { cwd: pagesDir }).sort();
-
-// A page in both folders would make the build overwrite one with the other.
-const clashes = pages.filter((page) => existsSync(resolve(publicDir, page)));
-if (clashes.length > 0) {
-  throw new Error(`These pages exist in both pages/ and public/: ${clashes.join(', ')}`);
-}
-
-// Rolldown needs at least one entry. While no page is built by Vite, the build
-// uses an empty placeholder entry and drops its output.
-function placeholderEntry(): Plugin {
-  const id = '\0placeholder-entry';
-  return {
-    name: 'quick-tools:placeholder-entry',
-    apply: 'build',
-    config: () => ({ build: { rolldownOptions: { input: { placeholder: id } } } }),
-    resolveId: (source) => (source === id ? id : null),
-    load: (source) => (source === id ? 'export {};' : null),
-    generateBundle(_options, bundle) {
-      for (const [file, output] of Object.entries(bundle)) {
-        // Removing an output file from the bundle is how a plugin drops it.
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-        if (output.type === 'chunk' && output.facadeModuleId === id) delete bundle[file];
-      }
-    },
-  };
-}
 
 // The index page is rendered to HTML at build time, so its tool list is in
 // the page before any script runs; src/index/main.tsx then hydrates it.
@@ -69,9 +41,12 @@ function prerenderIndex(): Plugin {
 // Each page gets a generated icon: a tool page its tool's icon from meta.ts,
 // found through the /src/tools/<id>/ path of its script, and the other pages
 // the icons in pageIcons (src/tools/favicon.ts). A page with neither fails.
-// The registry uses import.meta.glob, so it is loaded through Vite, once.
+// The registry uses import.meta.glob, so it is loaded through Vite. It is kept
+// until a meta.ts changes (dev server) or the next build starts (watch mode).
 function favicons(): Plugin {
   let registry: Promise<readonly Tool[]> | undefined;
+  const toolsDir = resolve(import.meta.dirname, 'src/tools');
+  const isMeta = (file: string) => file.startsWith(toolsDir + sep) && basename(file) === 'meta.ts';
   const loadTools = () =>
     (registry ??= runnerImport<{ tools: readonly Tool[] }>('/src/tools/registry.ts', {
       root: import.meta.dirname,
@@ -80,6 +55,15 @@ function favicons(): Plugin {
     }).then(({ module }) => module.tools));
   return {
     name: 'quick-tools:favicons',
+    buildStart() {
+      registry = undefined;
+    },
+    configureServer(server) {
+      server.watcher.add(toolsDir);
+      server.watcher.on('all', (_event, file) => {
+        if (isMeta(file)) registry = undefined;
+      });
+    },
     transformIndexHtml: {
       order: 'pre',
       async handler(html, ctx) {
@@ -90,20 +74,18 @@ function favicons(): Plugin {
 }
 
 // GitHub Pages serves a folder's index.html at "folder/" and redirects
-// "folder" to "folder/". The dev server only serves public/ by exact path and
-// the preview server does not redirect, so both get the same behavior here.
+// "folder" to "folder/". The dev and preview servers do not redirect, so both
+// get the same behavior here, for folders in pages/ and in dist/.
 function folderIndexes(): Plugin {
   const handler =
-    (roots: string[]): Connect.NextHandleFunction =>
+    (root: string): Connect.NextHandleFunction =>
     (req, res, next) => {
       const url = new URL(req.url ?? '/', 'http://localhost');
       if (!url.pathname.startsWith(base)) return next();
       const rel = decodeURIComponent(url.pathname.slice(base.length));
-      const found = roots.some((root) => {
-        const dir = resolve(root, rel);
-        const inside = dir === root || dir.startsWith(root + sep);
-        return inside && existsSync(resolve(dir, 'index.html')) && statSync(dir).isDirectory();
-      });
+      const dir = resolve(root, rel);
+      const inside = dir === root || dir.startsWith(root + sep);
+      const found = inside && existsSync(resolve(dir, 'index.html')) && statSync(dir).isDirectory();
       if (!found) return next();
       if (!url.pathname.endsWith('/')) {
         res.statusCode = 301;
@@ -117,10 +99,10 @@ function folderIndexes(): Plugin {
   return {
     name: 'quick-tools:folder-indexes',
     configureServer(server) {
-      server.middlewares.use(handler([pagesDir, publicDir]));
+      server.middlewares.use(handler(pagesDir));
     },
     configurePreviewServer(server) {
-      server.middlewares.use(handler([outDir]));
+      server.middlewares.use(handler(outDir));
     },
   };
 }
@@ -194,7 +176,8 @@ function blockCdns(): Plugin {
 
 export default defineConfig({
   root: pagesDir,
-  publicDir,
+  // Every file of the site comes from pages/, src/ or npm; there is no public/ folder.
+  publicDir: false,
   base,
   appType: 'mpa',
   resolve: {
@@ -220,14 +203,11 @@ export default defineConfig({
     folderIndexes(),
     npmFiles(languages.map((l) => ({ from: langSource(l.code), to: langPath(l.code) }))),
     blockCdns(),
-    ...(pages.length > 0 ? [] : [placeholderEntry()]),
   ],
   build: {
     outDir,
     emptyOutDir: true,
-    ...(pages.length > 0 && {
-      rolldownOptions: { input: pages.map((page) => resolve(pagesDir, page)) },
-    }),
+    rolldownOptions: { input: pages.map((page) => resolve(pagesDir, page)) },
   },
   preview: { port: 4173, strictPort: true },
 });

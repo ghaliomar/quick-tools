@@ -206,19 +206,19 @@ Page-level PDF editing in the browser. Files are not uploaded.
   `quick-tools:pdf`. Files are never stored.
 
 Pages removed from a document are not in the saved file. A PDF library copies
-everything a page refers to, and plenty can lead from one page to another: links, form buttons, page
-actions, comments and their replies, form-field groups, article threads, and
-resource lists shared by every page (which name each page's images). So a
-deleted page, or its images or form values, could otherwise travel along hidden
-inside the saved file. Before copying, each page's resources are cut down to
-what its own content uses, and every reference the page can reach that leads to
-another page, the page tree, another page's comments or a form-field group is
-cut. Internal links and other actions that go to a page of the file (form
-buttons and page actions with a GoTo) are removed as a result; web links are
-kept. Type 3 fonts keep only the resources their glyphs draw with, and
-resources that glyphs or soft masks borrow from the page are kept. PDFs whose
-page structure is damaged (so the previews and the saved file could disagree
-about which page is which) are refused.
+everything a page refers to, and plenty can lead from one page to another:
+links, form buttons, page actions, comments and their replies, form-field
+groups, article threads, and resource lists shared by every page (which name
+each page's images). So a deleted page, or its images or form values, could
+otherwise travel along hidden inside the saved file. Before copying, each
+page's resources are cut down to what its own content uses, and every reference
+the page can reach that leads to another page, the page tree, another page's
+comments or a form-field group is cut. Internal links and other actions that go
+to a page of the file (form buttons and page actions with a GoTo) are removed
+as a result; web links are kept. Type 3 fonts keep only the resources their
+glyphs draw with, and resources that glyphs or soft masks borrow from the page
+are kept. PDFs whose page structure is damaged (so the previews and the saved
+file could disagree about which page is which) are refused.
 
 Keyboard: the page list is one tab stop; arrow keys, <kbd>Home</kbd> and
 <kbd>End</kbd> move between pages and <kbd>Space</kbd> selects.
@@ -463,11 +463,12 @@ uploaded.
   kept in `localStorage` under `quick-tools:ocr`. Files and text are not saved,
   and there is no share link.
 
-On the test fixtures (a 12 pt paragraph at 300 dpi) the character error rate
-is 0% for English, 0% for French and 1% for Arabic; the tests allow 1%, 1% and
-5%. A page of mixed English and Arabic lines reads at 0%, and two pages turned
-2.5 to 3 degrees at under 1% (the tests allow 5% and 3%). A Letter page of dense 11 pt text takes about 3.3 s on an Apple M5 laptop
-once the files have loaded. Phones are several times slower.
+On the test fixtures (a 12 pt paragraph at 300 dpi) the character error rate is
+0% for English, 0% for French and 1% for Arabic; the tests allow 1%, 1% and 5%.
+A page of mixed English and Arabic lines reads at 0%, and two pages turned 2.5
+to 3 degrees at under 1% (the tests allow 5% and 3%). A Letter page of dense 11
+pt text takes about 3.3 s on an Apple M5 laptop once the files have loaded.
+Phones are several times slower.
 
 How it's built: [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0
 and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 7.0.0
@@ -491,8 +492,9 @@ files. The code is in [`src/tools/ocr/`](src/tools/ocr/).
 
 ### Graph Paper ([`graphpaper.html`](https://ghaliomar.com/quick-tools/graphpaper.html))
 
-Printable paper drawn at its exact size. The drawing code is written for this
-page and uses no library.
+Printable paper drawn at its exact size. The page is at the address of the old
+Graph Paper page, so old links work. The drawing code is written for this page
+and uses no library.
 
 - **Paper types.** Square grid with a heavier line every N cells; dot grid;
   hexagons (flat or pointed top) by side length; isometric triangles at 30, 90
@@ -617,7 +619,7 @@ Makes QR codes in the browser. Code in [`src/tools/qr/`](src/tools/qr/).
   have no link, so passwords and contact details stay out of browser history.
 
 Encoding uses [Project Nayuki's QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library)
-(MIT), version 1.8.0. The author publishes no npm package for it, so the
+1.8.0 (MIT). The author publishes no npm package for it, so the
 upstream `qrcodegen.ts` is kept in
 [`src/vendor/qrcodegen/`](src/vendor/qrcodegen/). The comment at the top of the
 file lists the three small changes. To update it, copy the new upstream file
@@ -731,10 +733,10 @@ up in a document or on a slide.
 - **Languages.** WaveDrom (timing diagrams with `signal`, register and
   bit-field diagrams with `reg`, logic diagrams with `assign`), Graphviz DOT,
   and Mermaid 12 (flowchart, sequence, class, state, ER, Gantt, pie, mindmap,
-  timeline, packet, block and the other types in 12.4.1). Each language keeps
-  its own source. The examples menu has a bus transfer, a 32-bit control
-  register, a full adder, a UART receiver state machine, a sequence diagram
-  and a flowchart.
+  timeline, packet, block and the other types in Mermaid 12.4.1). Each
+  language keeps its own source. The examples menu has a bus transfer, a
+  32-bit control register, a full adder, a UART receiver state machine, a
+  sequence diagram and a flowchart.
 - **Live preview.** Draws about 0.5 s after typing stops.
   <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac)
   draws at once. <kbd>Tab</kbd> inserts two spaces; <kbd>Esc</kbd> and then
@@ -893,12 +895,12 @@ keeps its own license:
 | `assets/NotoSans_400Regular-*.ttf`, `assets/dancing-script-*.woff2`, `assets/great-vibes-*.woff2` and `assets/caveat-*.woff2` in the build, from npm | Noto Sans Regular ([`@expo-google-fonts/noto-sans`](https://github.com/expo/google-fonts) 0.4.2), Dancing Script, Great Vibes and Caveat ([`@fontsource`](https://fontsource.org) 6.0.1), used by the PDF Toolkit's Fill & sign | OFL-1.1 | [`src/tools/pdf/sign/LICENSE-fonts.txt`](src/tools/pdf/sign/LICENSE-fonts.txt) |
 | `assets/worker.min-*.js`, `assets/tesseract-core-*-lstm-*.js` and `.wasm`, and the OCR chunks in the build, from npm | [tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 7.0.0 (Tesseract, with Leptonica, libjpeg, libpng, libtiff, libwebp, giflib, zlib and OpenLibm compiled in), with the libraries tesseract.js bundles and [wasm-feature-detect](https://github.com/GoogleChromeLabs/wasm-feature-detect) 1.10.1, used by OCR | Apache-2.0; the compiled-in and bundled libraries under their own permissive licenses | [`src/tools/ocr/LICENSE-tesseract.txt`](src/tools/ocr/LICENSE-tesseract.txt) |
 | `ocr/lang/*.traineddata.gz` in the build, from npm | Tesseract language data (tessdata_best, integer version) for English, French and Arabic from `@tesseract.js-data/eng`, `fra` and `ara` 1.0.0, used by OCR | Apache-2.0 | [`src/tools/ocr/LICENSE-tessdata.txt`](src/tools/ocr/LICENSE-tessdata.txt) |
-| `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://github.com/mathjax/MathJax-fonts), [`@mathjax/mathjax-mhchem-font-extension`](https://github.com/mathjax/MathJax-fonts)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
+| `assets/mathjax-*.js` in the build, from npm | MathJax 4 ([`@mathjax/src`](https://github.com/mathjax/MathJax-src), [`@mathjax/mathjax-tex-font`](https://www.npmjs.com/package/@mathjax/mathjax-tex-font), [`@mathjax/mathjax-mhchem-font-extension`](https://www.npmjs.com/package/@mathjax/mathjax-mhchem-font-extension)) and [mhchemParser](https://github.com/mhchem/mhchemParser), used by the LaTeX Scratchpad | Apache-2.0 | [`src/tools/latex/LICENSE-mathjax.txt`](src/tools/latex/LICENSE-mathjax.txt) |
 | `assets/index-*.js` of the Diagram Scratchpad in the build, from npm | [WaveDrom](https://github.com/wavedrom/wavedrom) 3.11.1 with bit-field, logidrom, onml, tspan and json5 | MIT | [`src/tools/diagram/LICENSE-wavedrom.txt`](src/tools/diagram/LICENSE-wavedrom.txt) |
 | `assets/graphviz-worker-*.js` in the build, from npm | [viz.js](https://github.com/mdaines/viz-js) 3.32.0 (`@viz-js/viz`) with Graphviz 16.1.3 and Expat 2.11.0, used by the Diagram Scratchpad | MIT; Graphviz EPL-2.0 | [`src/tools/diagram/LICENSE-graphviz.txt`](src/tools/diagram/LICENSE-graphviz.txt) |
 | `assets/mermaid-render-*.js`, `assets/mermaid-parser.core-*.js` and the diagram chunks they load, in the build, from npm | [Mermaid](https://github.com/mermaid-js/mermaid) 12.4.1 and its dependencies, among them elkjs (`assets/elk-*.js`), used by the Diagram Scratchpad | MIT; dependencies under MIT, ISC, BSD-3-Clause, Apache-2.0 and EPL-2.0 (elkjs) | [`src/tools/diagram/LICENSE-mermaid.txt`](src/tools/diagram/LICENSE-mermaid.txt) |
 | `assets/jspdf.es.min-*.js` and `assets/svg2pdf.es.min-*.js` in the build, from npm | [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js) 2.10.0 with their dependencies, used by the Diagram Scratchpad | MIT | [`src/tools/diagram/LICENSE-jspdf.txt`](src/tools/diagram/LICENSE-jspdf.txt) |
-| `assets/purify.es-*.js` in the build, from npm, loaded by the Diagram Scratchpad and shared with Mermaid and jsPDF | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 | MPL-2.0 or Apache-2.0 | [`src/tools/diagram/LICENSE-dompurify.txt`](src/tools/diagram/LICENSE-dompurify.txt) |
+| The Diagram Scratchpad's `assets/index-*.js` in the build, from npm, also used by its Mermaid chunks | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2 | MPL-2.0 or Apache-2.0 | [`src/tools/diagram/LICENSE-dompurify.txt`](src/tools/diagram/LICENSE-dompurify.txt) |
 | The Image Toolkit's worker and `assets/*.wasm` codec files in the build, from npm | [jSquash](https://github.com/jamsinclair/jSquash) (`@jsquash/jpeg` 1.6.0, `@jsquash/png` 3.1.1, `@jsquash/oxipng` 2.3.0, `@jsquash/webp` 1.5.0, `@jsquash/avif` 2.1.1, `@jsquash/resize` 2.1.1) with MozJPEG, libwebp, libavif, libaom, OxiPNG and the Rust png and resize crates | Apache-2.0; the codecs BSD, IJG, zlib and MIT | [`src/tools/image/LICENSE-jsquash.txt`](src/tools/image/LICENSE-jsquash.txt) |
 | `assets/libheif-*.js` and `assets/libheif-*.wasm` in the build, unmodified from npm | [libheif](https://github.com/strukturag/libheif) 1.23.7 with libde265 1.0.15, as built by [libheif-js](https://github.com/catdad-experiments/libheif-js) 1.23.7, used by the Image Toolkit | LGPL-3.0 | [`src/tools/image/LICENSE-libheif.txt`](src/tools/image/LICENSE-libheif.txt) |
 | `assets/lite.esm-*.js` in the build, from npm | [exifr](https://github.com/MikeKovarik/exifr) 7.1.3 (lite build), used by the Image Toolkit | MIT | [`src/tools/image/LICENSE-exifr.txt`](src/tools/image/LICENSE-exifr.txt) |

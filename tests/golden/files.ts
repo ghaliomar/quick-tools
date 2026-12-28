@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,9 +7,6 @@ import { fileURLToPath } from 'node:url';
 
 /** Absolute path of tests/golden/. */
 export const goldenRoot = dirname(fileURLToPath(import.meta.url));
-
-/** True when the golden files are being rewritten (`npm run golden`) instead of checked. */
-export const updating = !!process.env.GOLDEN_UPDATE;
 
 /** Absolute path of a golden file, from a path relative to tests/golden/ such as `qr/url-M.json`. */
 export function goldenPath(path: string): string {
@@ -79,65 +76,4 @@ export function listGolden(dir: string): string[] {
     .filter((entry) => entry.isFile())
     .map((entry) => relative(goldenRoot, join(entry.parentPath, entry.name)).split(sep).join('/'))
     .sort();
-}
-
-export function removeGolden(path: string): void {
-  rmSync(goldenPath(path), { force: true });
-}
-
-// An update run (`npm run golden`) stages what it records here, and tests/golden/staging.ts
-// copies it into tests/golden/ only after the whole Playwright run has passed.
-
-/** Where an update run stages its files: inside node_modules, which nothing checks or commits. */
-export const stagingRoot = join(
-  goldenRoot,
-  '..',
-  '..',
-  'node_modules',
-  '.cache',
-  'quick-tools-golden',
-);
-
-/** Stages the files a spec recorded, and the list of every file it produces. */
-export function stageGolden(
-  dir: string,
-  files: Map<string, string | Uint8Array>,
-  expected: string[],
-): void {
-  for (const [path, content] of files) {
-    const file = join(stagingRoot, 'files', ...path.split('/'));
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, content);
-  }
-  mkdirSync(stagingRoot, { recursive: true });
-  writeFileSync(join(stagingRoot, `${dir}.list.json`), JSON.stringify(expected));
-}
-
-export function clearStaging(): void {
-  rmSync(stagingRoot, { recursive: true, force: true });
-}
-
-/**
- * Copies the staged files into tests/golden/ and, in each tool folder that was recorded,
- * deletes the files the spec no longer produces. Returns the number of files copied.
- */
-export function applyStaging(): number {
-  if (!existsSync(stagingRoot)) return 0;
-  let copied = 0;
-  for (const entry of readdirSync(stagingRoot)) {
-    if (!entry.endsWith('.list.json')) continue;
-    const dir = entry.slice(0, -'.list.json'.length);
-    const expected = new Set(
-      JSON.parse(readFileSync(join(stagingRoot, entry), 'utf8')) as string[],
-    );
-    for (const path of expected) {
-      const staged = join(stagingRoot, 'files', ...path.split('/'));
-      if (!existsSync(staged)) continue;
-      writeGolden(path, readFileSync(staged));
-      copied++;
-    }
-    for (const path of listGolden(dir)) if (!expected.has(path)) removeGolden(path);
-  }
-  clearStaging();
-  return copied;
 }
